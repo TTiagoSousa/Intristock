@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-28
+
+### Added
+- **personal-portfolio**: add savings accounts and term deposits with bank rules and automatic interest, and let broker assets and cash go to chosen portfolios
+
 ## [1.3.0] - 2026-11-26
 
 ### Added
@@ -50,7 +55,8 @@ First public release of IntriStock.
 - **Administration**: users, external APIs, taxes, platforms (banks, brokers, exchanges and prop firms from PropFirmMap) and in-app updates, one version at a time.
 - **Deployment**: a one-line installer for a Proxmox VM (Debian 13, PostgreSQL, Garage, ClickHouse, nginx and the services).
 
-[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.0.0...v1.1.0
