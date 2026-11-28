@@ -34,6 +34,8 @@ const TRANSACTION_INCLUDE = {
   },
   currency: CURRENCY,
   bankAccount: { select: { id: true, name: true } },
+  // Gravada pela conta poupança: o período e o estado dele (auto, corrigido)
+  savingsPeriod: { select: { id: true, kind: true, status: true } },
   instrument: {
     select: {
       id: true,
@@ -47,6 +49,19 @@ const TRANSACTION_INCLUDE = {
 };
 
 // Uma ligação sem a chave nem o segredo
+/** O que uma ligação com `fromDate` importou só conta desse dia em diante (ligação → dia), esteja onde estiver. */
+const fromDateWhere = (fromDates?: Map<string, Date>) => {
+  const entries = [...(fromDates ?? new Map<string, Date>()).entries()];
+  if (!entries.length) return {};
+  return {
+    OR: [
+      { connectionId: null },
+      { connectionId: { notIn: entries.map(([id]) => id) } },
+      ...entries.map(([connectionId, from]) => ({ connectionId, date: { gte: from } })),
+    ],
+  };
+};
+
 const CONNECTION_VIEW = {
   omit: { apiKey: true, apiSecret: true },
   include: {
@@ -157,13 +172,13 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     return this.prisma.personalPortfolio.create({ data: { userId, name } });
   }
 
-  // Com `fromDate` (a de uma ligação), só desse dia em diante
+  // As importadas por uma ligação com `fromDate` (ligação → dia), só desse dia em diante
   async findTransactions(
     portfolioId: string,
-    fromDate?: Date | null,
+    fromDates?: Map<string, Date>,
   ): Promise<PortfolioTransactionWithRefs[]> {
     return this.prisma.personalPortfolioTransaction.findMany({
-      where: { portfolioId, ...(fromDate ? { date: { gte: fromDate } } : {}) },
+      where: { portfolioId, ...fromDateWhere(fromDates) },
       orderBy: [{ date: 'desc' }, { externalAt: 'desc' }, { createdAt: 'desc' }],
       omit: NO_REPORT,
       include: TRANSACTION_INCLUDE,
@@ -219,9 +234,8 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     });
   }
 
-  // Os filtros da lista, já com o `fromDate` de cada portefólio de uma ligação (só desse dia)
+  // Os filtros da lista, já com o `fromDate` de cada ligação (o que ela importou, só desse dia)
   private transactionWhere(userId: string, filters: PortfolioTransactionFilters) {
-    const fromDates = [...(filters.fromDates ?? new Map<string, Date>()).entries()];
     return {
       portfolio: {
         userId,
@@ -239,14 +253,7 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
             },
           }
         : {}),
-      ...(fromDates.length
-        ? {
-            OR: [
-              { portfolioId: { notIn: fromDates.map(([id]) => id) } },
-              ...fromDates.map(([portfolioId, from]) => ({ portfolioId, date: { gte: from } })),
-            ],
-          }
-        : {}),
+      ...fromDateWhere(filters.fromDates),
     };
   }
 
@@ -482,8 +489,16 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     });
   }
 
+  // As importadas que lá estão passam também a ser desta ligação (para não entrarem outra vez)
   async attachPortfolio(portfolioId: string, connectionId: string): Promise<PersonalPortfolio> {
-    return this.prisma.personalPortfolio.update({ where: { id: portfolioId }, data: { connectionId } });
+    const [portfolio] = await this.prisma.$transaction([
+      this.prisma.personalPortfolio.update({ where: { id: portfolioId }, data: { connectionId } }),
+      this.prisma.personalPortfolioTransaction.updateMany({
+        where: { portfolioId, externalId: { not: null } },
+        data: { connectionId },
+      }),
+    ]);
+    return portfolio;
   }
 
   // As moedas das transações de um portefólio que não são esta
@@ -541,10 +556,11 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
   }
 
   // Dos `externalIds`, os que já estão nalgum destes portefólios
-  async findKnownExternalIds(portfolioIds: string[], externalIds: string[]) {
+  // As que a ligação já importou (estejam no portefólio que estiverem)
+  async findKnownExternalIds(connectionId: string, externalIds: string[]) {
     if (!externalIds.length) return new Set<string>();
     const rows = await this.prisma.personalPortfolioTransaction.findMany({
-      where: { portfolioId: { in: portfolioIds }, externalId: { in: externalIds } },
+      where: { connectionId, externalId: { in: externalIds } },
       select: { externalId: true },
     });
     return new Set(rows.map((row) => row.externalId!));

@@ -741,3 +741,216 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// --- a conta poupança (as regras do banco e o que ela grava sozinha) ---
+.Savings_Invite{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+
+  @media (max-width: 600px){ flex-direction: column; align-items: flex-start; }
+}
+
+.Savings_Danger{ color: var(--loss); }
+
+.Savings_Figures{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+
+  @media (max-width: 900px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Savings_Figure{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+// Um valor corrigido à mão que não bate com o calculado
+.Savings_Off{ color: var(--warn); }
+
+.Savings_Upcoming{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.Savings_Upcoming_List{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li{
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-2);
+    border-bottom: 1px dashed var(--line);
+
+    > :last-child{ color: var(--text); }
+  }
+}
+
+.Savings_Badge{ margin-left: 8px; }
+
+.Savings_Actions{
+  white-space: nowrap;
+
+  .Row_Action{
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-xs);
+    color: var(--text-3);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+
+    svg{ width: 14px; height: 14px; }
+
+    &:hover{ background-color: var(--surface-3); color: var(--text); }
+    &.Danger:hover{ background-color: var(--loss-soft); color: var(--loss); }
+  }
+}
+
+// O editor: secções com um título, grelhas de campos e as linhas (taxas, reforços)
+.Savings_Editor{ gap: 20px; }
+
+.Savings_Section{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & + &{
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.Savings_Section_Head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.Savings_Section_Title{
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.Savings_Add{
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  svg{ width: 14px; height: 14px; }
+}
+
+.Savings_Grid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 720px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Savings_Rows{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Savings_Rate{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+
+.Savings_Row{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+
+  @media (max-width: 480px){ grid-template-columns: 1fr 1fr; }
+}
+
+.Savings_Row_Check{ align-self: center; padding-top: 16px; }
+.Savings_Remove{ align-self: end; margin-bottom: 4px; }
+
+.Savings_Tiers{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Savings_Tier{
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.Savings_Tier_Tools{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .Global_Dropdown{ max-width: 280px; }
+}
+
+.Savings_Check{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+
+  input{ accent-color: var(--accent); }
+}
+
+.Savings_Review{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// As escolhas dos portefólios de uma ligação (o dinheiro de cada moeda e cada ação)
+.Broker_Allocations{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.Broker_Allocation_Name{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.Broker_Allocation_Select{
+  min-width: 220px;
+}

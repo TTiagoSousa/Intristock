@@ -36,12 +36,14 @@ model Currency {
   subscriptions           PersonalSubscription[]
   debts                   PersonalDebt[]
   portfolioTransactions   PersonalPortfolioTransaction[]
+  brokerAllocations       BrokerAllocation[]
   /// O ativo de dinheiro desta moeda
   cashAsset               Asset?
   hourRates               CurrencyHourRate[]
   timeTrackingConnections TimeTrackingConnection[]
   timeTrackingSettlements TimeTrackingSettlement[]
   timeTrackingPayouts     TimeTrackingPayout[]
+  savingsPlans            PersonalSavingsPlan[]
 
   @@index([shortCode])
 }
@@ -658,6 +660,8 @@ model BankAccount {
   debts                 PersonalDebt[]
   debtMovements         PersonalDebtMovement[]
   portfolioTransactions PersonalPortfolioTransaction[]
+  savingsContributions  PersonalSavingsContribution[]
+  savingsPlans          PersonalSavingsPlan[]
 
   /// O IBAN é único em cada dono (a pessoa ou a empresa), não na instalação toda
   @@unique([userId, iban])
@@ -1106,6 +1110,7 @@ model Asset {
 
   instruments           Instrument[]
   portfolioTransactions PersonalPortfolioTransaction[]
+  brokerAllocations     BrokerAllocation[]
 
   @@index([assetClass, subClass])
   @@index([subClass, ticker])
@@ -2020,7 +2025,13 @@ model PersonalPortfolio {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
-  transactions PersonalPortfolioTransaction[]
+  transactions      PersonalPortfolioTransaction[]
+  /// As regras de conta poupança / depósito (só nos manuais)
+  savingsPlan       PersonalSavingsPlan?           @relation("SavingsPlanPortfolio")
+  savingsMaturityOf PersonalSavingsPlan[]          @relation("SavingsMaturityPortfolio")
+  savingsPayoutOf   PersonalSavingsPlan[]          @relation("SavingsPayoutPortfolio")
+  /// Os ativos e as moedas de uma corretora que vêm para este portefólio
+  brokerAllocations BrokerAllocation[]
 
   @@unique([userId, name])
   @@unique([userId, platformId, externalId])
@@ -2056,64 +2067,254 @@ model BrokerConnection {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  portfolios PersonalPortfolio[]
+  portfolios   PersonalPortfolio[]
+  /// As transações que esta ligação importou (estejam no portefólio que estiverem)
+  transactions PersonalPortfolioTransaction[] @relation("ConnectionTransactions")
+  allocations  BrokerAllocation[]
 
   @@unique([userId, platformId, externalAccountId])
   @@index([platformId])
+}
+
+/// Para que portefólio vai o que uma ligação importa: um ativo (as compras, as vendas, os dividendos e o dinheiro delas)
+/// ou o dinheiro de uma moeda (os depósitos, os levantamentos, os juros, as comissões). Sem nenhuma, fica nos da
+/// corretora. Por ordem: a linha escolhida à mão (`allocationPinned`), o ativo, a moeda, os da corretora.
+model BrokerAllocation {
+  id           String            @id @default(uuid())
+  connectionId String
+  connection   BrokerConnection  @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  /// Um dos dois: o ativo ou a moeda
+  assetId      String?
+  asset        Asset?            @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  currencyId   String?
+  currency     Currency?         @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+  /// O portefólio para onde vai (manual, da mesma pessoa)
+  portfolioId  String
+  portfolio    PersonalPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@unique([connectionId, assetId, currencyId])
+  @@index([portfolioId])
+  @@index([assetId])
+  @@index([currencyId])
 }
 
 /// Cada movimento de um ativo num portefólio. No dinheiro o ativo é o dinheiro da moeda
 /// (Asset liquidity/cash com o `currencyId`); nas ações, a ação (buy, sell, adjust mexem na
 /// quantidade; o dinheiro delas sai e entra no portefólio do dinheiro, transfer_out/in).
 model PersonalPortfolioTransaction {
-  id              String            @id @default(uuid())
-  portfolioId     String
-  portfolio       PersonalPortfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
-  assetId         String
-  asset           Asset             @relation(fields: [assetId], references: [id])
+  id               String                 @id @default(uuid())
+  portfolioId      String
+  portfolio        PersonalPortfolio      @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  assetId          String
+  asset            Asset                  @relation(fields: [assetId], references: [id])
   /// Dinheiro: deposit | withdrawal | interest | fee | tax | dividend | transfer_in | transfer_out
   /// Posições: buy | sell | adjust (só a quantidade, com sinal: splits e afins)
   /// Bens: buy | sell | valuation (o valor do bem nessa data, no `amount`; quantidade 0)
-  kind            String
-  date            DateTime          @db.Date
+  kind             String
+  date             DateTime               @db.Date
   /// Quanto do ativo; no dinheiro é o próprio valor
-  quantity        Decimal
+  quantity         Decimal
   /// Preço por unidade na moeda da transação; vazio no dinheiro
-  price           Decimal?
+  price            Decimal?
   /// O total, na moeda da transação
-  amount          Decimal
-  currencyId      String
-  currency        Currency          @relation(fields: [currencyId], references: [id])
+  amount           Decimal
+  currencyId       String
+  currency         Currency               @relation(fields: [currencyId], references: [id])
   /// A conta pessoal (a poupança) onde está, se for uma delas
-  bankAccountId   String?
-  bankAccount     BankAccount?      @relation(fields: [bankAccountId], references: [id])
-  notes           String?
+  bankAccountId    String?
+  bankAccount      BankAccount?           @relation(fields: [bankAccountId], references: [id])
+  notes            String?
   /// O id na corretora, para não importar duas vezes
-  externalId      String?
+  externalId       String?
   /// A hora das cotações (`CurrencyHourRate`) com que se converte: a da hora em que se gravou.
   /// Vazia nos registos de antes; esses convertem pela cotação do dia (`CurrencyRate`).
-  rateHour        DateTime?         @db.Timestamptz
+  rateHour         DateTime?              @db.Timestamptz
   /// O mercado onde foi (o da corretora), nas compras, vendas, acertos e dividendos
-  instrumentId    String?
-  instrument      Instrument?       @relation(fields: [instrumentId], references: [id], onDelete: SetNull)
+  instrumentId     String?
+  instrument       Instrument?            @relation(fields: [instrumentId], references: [id], onDelete: SetNull)
   /// O tipo original na corretora (DEPOSIT, WITHDRAW, FEE, INTEREST_ON_FREE_CASH…)
-  externalType    String?
+  externalType     String?
   /// O instante exato na corretora (o `date` fica só com o dia)
-  externalAt      DateTime?         @db.Timestamptz
+  externalAt       DateTime?              @db.Timestamptz
   /// Nos bens, como se obteve: purchase | gift | inheritance | other (o preço pode ficar vazio)
-  acquisition     String?
+  acquisition      String?
   /// O relatório da pesquisa de preços que deu o valor (à venda, vendidos, estatísticas, o estado
   /// escolhido e o valor): ver `valuationReport.ts`
-  valuationReport Json?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  valuationReport  Json?
+  /// O período da conta poupança de onde veio (juros, imposto, reforço programado, fim do prazo, penalização); o papel
+  /// está no `externalType` (savings_gross, savings_tax, savings_payout, savings_payout_in, savings_contribution,
+  /// savings_maturity, savings_maturity_in, savings_penalty)
+  savingsPeriodId  String?
+  savingsPeriod    PersonalSavingsPeriod? @relation(fields: [savingsPeriodId], references: [id], onDelete: SetNull)
+  /// A ligação à corretora que a importou: não entra duas vezes, esteja no portefólio que estiver (pode ir para um
+  /// portefólio manual pelas `BrokerAllocation` ou à mão)
+  connectionId     String?
+  connection       BrokerConnection?      @relation("ConnectionTransactions", fields: [connectionId], references: [id], onDelete: SetNull)
+  /// O portefólio foi escolhido à mão nesta linha: as escolhas do ativo e da moeda não lhe mexem
+  allocationPinned Boolean                @default(false)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
 
   @@unique([portfolioId, externalId])
+  @@unique([connectionId, externalId])
+  @@index([savingsPeriodId])
   @@index([portfolioId, date])
   @@index([instrumentId])
   @@index([assetId])
   @@index([currencyId])
   @@index([bankAccountId])
+}
+
+/// Uma conta poupança ou um depósito a prazo (1:1 com um portefólio manual): as regras do banco. Os juros, os reforços
+/// programados e o fim do prazo gravam-se sozinhos (`PersonalSavingsPeriod`) e corrigem-se à mão.
+model PersonalSavingsPlan {
+  portfolioId         String             @id
+  portfolio           PersonalPortfolio  @relation("SavingsPlanPortfolio", fields: [portfolioId], references: [id], onDelete: Cascade)
+  /// savings (conta poupança) | term (depósito a prazo) | term_topup (a prazo com reforços) | plan (plano de poupança)
+  product             String
+  /// A moeda da conta: só as transações nela contam para o saldo
+  currencyId          String
+  currency            Currency           @relation(fields: [currencyId], references: [id])
+  /// A conta bancária pessoal onde está (vai nas transações que se gravam)
+  bankAccountId       String?
+  bankAccount         BankAccount?       @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  startDate           DateTime           @db.Date
+  /// O prazo (vazio = sem prazo), em termUnit
+  termLength          Int?
+  /// days | months (180 dias não são 6 meses)
+  termUnit            String             @default("months")
+  /// none | same_term (no fim, outro prazo igual)
+  renewal             String             @default("none")
+  /// Quantas vezes renova no máximo (vazio = sem limite)
+  maxRenewals         Int?
+  /// No fim do prazo sem renovação: stay (fica, sem render) | portfolio | out (sai dos portefólios)
+  maturityTarget      String             @default("stay")
+  maturityPortfolioId String?
+  maturityPortfolio   PersonalPortfolio? @relation("SavingsMaturityPortfolio", fields: [maturityPortfolioId], references: [id], onDelete: SetNull)
+  minOpening          Decimal?
+  minBalance          Decimal?
+  maxBalance          Decimal?
+  /// none | free | limited
+  topUps              String             @default("free")
+  topUpMin            Decimal?
+  topUpMax            Decimal?
+  /// O máximo de todos os reforços juntos (depois da abertura)
+  topUpTotalMax       Decimal?
+  /// Só se reforça até este dia
+  topUpUntil          DateTime?          @db.Date
+  /// free | partial (antes do fim, só uma parte) | total_only (só tudo) | none (só no fim do prazo)
+  withdrawals         String             @default("free")
+  /// Levantar antes do fim do prazo: none | all_interest | pct_interest (penaltyValue %) | lower_rate (penaltyValue TANB)
+  penalty             String             @default("none")
+  penaltyValue        Decimal?
+  /// De quanto em quanto tempo (em payUnit) se pagam os juros; 0 = no fim do prazo
+  payEvery            Int                @default(1)
+  /// days | months
+  payUnit             String             @default("months")
+  /// O dia do mês do pagamento, em meses (vazio = o do início)
+  payDay              Int?
+  capitalize          Boolean            @default(true)
+  /// Com capitalização: só os juros pagos a partir deste dia ficam (os de antes saem; vazio = todos)
+  capitalizeFrom      DateTime?          @db.Date
+  /// Sem capitalização: stay não se usa; portfolio | out
+  payoutTarget        String             @default("out")
+  payoutPortfolioId   String?
+  payoutPortfolio     PersonalPortfolio? @relation("SavingsPayoutPortfolio", fields: [payoutPortfolioId], references: [id], onDelete: SetNull)
+  /// act_360 | act_365 | 30_360
+  dayCount            String             @default("act_360")
+  /// A retenção de IRS sobre os juros (0 = isenta)
+  taxPct              Decimal            @default(28)
+  /// Daqui em diante grava-se (o de antes já está registado à mão)
+  generateFrom        DateTime           @db.Date
+  /// A última volta da tarefa e o erro dela
+  syncedAt            DateTime?
+  lastError           String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  rates         PersonalSavingsRate[]
+  contributions PersonalSavingsContribution[]
+  periods       PersonalSavingsPeriod[]
+
+  @@index([currencyId])
+  @@index([bankAccountId])
+  @@index([maturityPortfolioId])
+  @@index([payoutPortfolioId])
+}
+
+/// Uma taxa de juro a partir de um dia: fixa (com escalões de saldo opcionais) ou variável (o indexante + o spread)
+model PersonalSavingsRate {
+  id                String              @id @default(uuid())
+  planId            String
+  plan              PersonalSavingsPlan @relation(fields: [planId], references: [portfolioId], onDelete: Cascade)
+  fromDate          DateTime            @db.Date
+  /// fixed | variable
+  kind              String
+  /// A TANB fixa, ou o valor do indexante (a Euribor) neste período
+  ratePct           Decimal
+  spreadPct         Decimal             @default(0)
+  /// O indexante: a Euribor de 3, 6 ou 12 meses (só na variável)
+  indexTenor        Int?
+  /// De quantos em quantos meses se revê (o aviso para escrever o valor novo)
+  reviewEveryMonths Int?
+  /// Os escalões de saldo (só na fixa): [{ upTo: número ou null, ratePct }]
+  tiers             Json?
+  /// marginal | whole
+  tierMode          String              @default("marginal")
+  createdAt         DateTime            @default(now())
+
+  @@unique([planId, fromDate])
+}
+
+/// Um reforço programado: o valor de N em N meses, num dia, de uma conta
+model PersonalSavingsContribution {
+  id            String              @id @default(uuid())
+  planId        String
+  plan          PersonalSavingsPlan @relation(fields: [planId], references: [portfolioId], onDelete: Cascade)
+  amount        Decimal
+  everyMonths   Int                 @default(1)
+  day           Int
+  fromDate      DateTime            @db.Date
+  toDate        DateTime?           @db.Date
+  bankAccountId String?
+  bankAccount   BankAccount?        @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+
+  @@index([planId])
+  @@index([bankAccountId])
+}
+
+/// O que a conta gravou sozinha: um período de juros, um reforço programado, o fim do prazo ou uma penalização. Guarda o
+/// que o motor calculou (para mostrar a diferença do que o banco pagou) e o estado: auto (o motor atualiza), edited
+/// (corrigido à mão: não se mexe) ou skipped (apagado: não volta)
+model PersonalSavingsPeriod {
+  id            String              @id @default(uuid())
+  planId        String
+  plan          PersonalSavingsPlan @relation(fields: [planId], references: [portfolioId], onDelete: Cascade)
+  /// interest | contribution | maturity | penalty
+  kind          String
+  /// interest:2026-12-01 · contribution:<id>:2026-12-05 · maturity:2027-06-01 · penalty:<transação>
+  key           String
+  /// Nos juros, o primeiro dia do período
+  startDate     DateTime?           @db.Date
+  date          DateTime            @db.Date
+  /// O bruto dos juros, ou o valor do reforço, do fim do prazo ou da penalização
+  computedGross Decimal
+  computedTax   Decimal             @default(0)
+  /// A taxa média anual do período (nos juros)
+  ratePct       Decimal?
+  /// auto | edited | skipped
+  status        String              @default("auto")
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  transactions PersonalPortfolioTransaction[]
+
+  @@unique([planId, key])
+  @@index([planId, date])
 }
 
 // --- Empresas: banco de horas (ligações a apps de horas, por agora o solidtime) ---

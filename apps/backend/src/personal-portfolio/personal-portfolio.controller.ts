@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -25,8 +26,11 @@ import {
   PortfolioAllocationQueryDto,
   PortfolioSummaryQueryDto,
   PortfolioTransactionsQueryDto,
+  MoveImportedTransactionDto,
+  SaveBrokerAllocationDto,
   UpdateBrokerConnectionDto,
 } from './dto/personal-portfolio.dto';
+import { UpdateCashTransactionDto } from './dto/personal-savings.dto';
 
 type AuthRequest = Request & { user: JwtUserPayload };
 
@@ -106,6 +110,32 @@ export class PersonalPortfolioController {
     return this.portfolioService.deleteConnection(req.user.id, connectionId);
   }
 
+  // Para que portefólio vai cada ativo e o dinheiro de cada moeda de uma ligação (sem escolha, o da corretora)
+  @Get('connections/:connectionId/allocations')
+  findBrokerAllocations(@Req() req: AuthRequest, @Param('connectionId', ParseUUIDPipe) connectionId: string) {
+    return this.portfolioService.findBrokerAllocations(req.user.id, connectionId);
+  }
+
+  @Put('connections/:connectionId/allocations')
+  saveBrokerAllocation(
+    @Req() req: AuthRequest,
+    @Param('connectionId', ParseUUIDPipe) connectionId: string,
+    @Body() dto: SaveBrokerAllocationDto,
+  ) {
+    return this.portfolioService.saveBrokerAllocation(req.user.id, connectionId, dto);
+  }
+
+  // Uma linha importada vai para outro portefólio (escolhida à mão) ou volta às escolhas (nulo)
+  @Patch('connections/:connectionId/transactions/:transactionId')
+  moveImportedTransaction(
+    @Req() req: AuthRequest,
+    @Param('connectionId', ParseUUIDPipe) connectionId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() dto: MoveImportedTransactionDto,
+  ) {
+    return this.portfolioService.moveImportedTransaction(req.user.id, connectionId, transactionId, dto);
+  }
+
   @Post()
   createPortfolio(@Req() req: AuthRequest, @Body() dto: CreatePortfolioDto) {
     return this.portfolioService.createPortfolio(req.user.id, dto.name);
@@ -159,5 +189,25 @@ export class PersonalPortfolioController {
       portfolioId,
       dto,
     );
+  }
+
+  // Corrigir uma transação de dinheiro de um portefólio manual (as da conta poupança também)
+  @Patch(':portfolioId/transactions/:transactionId')
+  updateCashTransaction(
+    @Req() req: AuthRequest,
+    @Param('portfolioId', ParseUUIDPipe) _portfolioId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() dto: UpdateCashTransactionDto,
+  ) {
+    return this.portfolioService.updateCashTransaction(req.user.id, transactionId, dto);
+  }
+
+  @Delete(':portfolioId/transactions/:transactionId')
+  deleteCashTransaction(
+    @Req() req: AuthRequest,
+    @Param('portfolioId', ParseUUIDPipe) _portfolioId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.portfolioService.deleteCashTransaction(req.user.id, transactionId);
   }
 }

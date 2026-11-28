@@ -15,7 +15,11 @@ export type NotificationKind =
   | 'member_paid'
   | 'member_payment_confirmed'
   // Uma lead do call center chegou à hora de voltar a ligar (a quem a tem atribuída)
-  | 'lead_callback_due';
+  | 'lead_callback_due'
+  // A taxa variável de uma conta poupança chegou à revisão (escrever o valor novo do indexante)
+  | 'savings_rate_review'
+  // Um depósito a prazo acaba daqui a uns dias (sem renovação)
+  | 'savings_maturity';
 
 /** O estado de um aviso que pede uma resposta (os outros ficam nulos). */
 export type NotificationActionStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'done';

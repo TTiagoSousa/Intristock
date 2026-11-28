@@ -284,3 +284,27 @@ export class CreateCashTransactionDto {
   @MaxLength(500)
   notes?: string | null;
 }
+
+/** Para que portefólio vai um ativo ou o dinheiro de uma moeda de uma ligação (nulo = o da corretora). */
+export class SaveBrokerAllocationDto {
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  assetId?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  currencyId?: string | null;
+
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  portfolioId: string | null;
+}
+
+/** Para que portefólio vai uma linha importada (nulo = volta às escolhas do ativo e da moeda). */
+export class MoveImportedTransactionDto {
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  portfolioId: string | null;
+}

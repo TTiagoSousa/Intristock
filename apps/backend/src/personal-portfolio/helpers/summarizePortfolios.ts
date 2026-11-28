@@ -79,13 +79,16 @@ export async function summarizePortfolios(
     repository.findPortfolios(userId),
     repository.findUserTransactions(userId),
   ]);
+  // Ligação → o `fromDate` dela (o que importou conta todo nesse dia, esteja no portefólio que estiver)
   const fromDates = new Map(
-    portfolios.flatMap((p) => (p.connection?.fromDate ? [[p.id, p.connection.fromDate] as const] : [])),
+    portfolios.flatMap((p) =>
+      p.connectionId && p.connection?.fromDate ? [[p.connectionId, p.connection.fromDate] as const] : [],
+    ),
   );
   // Cada transação conta no instante dela (o da corretora; nas manuais, o dia)
   const transactions = allTransactions
     .map((tx) => {
-      const from = fromDates.get(tx.portfolioId);
+      const from = tx.connectionId ? fromDates.get(tx.connectionId) : undefined;
       const clamped = from && tx.date < from;
       return { ...tx, date: clamped ? from : tx.date, at: clamped ? from : (tx.externalAt ?? tx.date) };
     })

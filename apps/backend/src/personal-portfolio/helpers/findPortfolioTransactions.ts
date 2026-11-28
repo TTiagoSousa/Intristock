@@ -2,8 +2,8 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaPersonalPortfolioRepository } from '../repositories/prisma/prisma-personal-portfolio-repository';
 
 /**
- * As transações de um portefólio da pessoa, das mais recentes. Num de uma corretora com
- * `fromDate`, só desse dia em diante.
+ * As transações de um portefólio da pessoa, das mais recentes. As importadas por uma ligação com
+ * `fromDate`, só desse dia em diante (também as que foram para um portefólio manual).
  */
 export async function findPortfolioTransactions(
   userId: string,
@@ -12,8 +12,7 @@ export async function findPortfolioTransactions(
 ) {
   const portfolio = await repository.findPortfolio(userId, portfolioId);
   if (!portfolio) throw new NotFoundException('Portefólio não encontrado');
-  const connection = portfolio.connectionId
-    ? await repository.findConnection(portfolio.connectionId)
-    : null;
-  return repository.findTransactions(portfolioId, connection?.fromDate);
+  const connections = await repository.findConnections(userId);
+  const fromDates = new Map(connections.flatMap((c) => (c.fromDate ? [[c.id, c.fromDate] as const] : [])));
+  return repository.findTransactions(portfolioId, fromDates);
 }

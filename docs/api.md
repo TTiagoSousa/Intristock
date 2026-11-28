@@ -423,6 +423,13 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | GET | `/personal-portfolio/:portfolioId/transactions` | findTransactions | user |
 | POST | `/personal-portfolio/:portfolioId/transactions/cash` | createCashTransaction | user |
 | POST | `/personal-portfolio/:portfolioId/transactions/position` | createPositionTransaction | user |
+| PATCH | `/personal-portfolio/:portfolioId/transactions/:transactionId` | updateCashTransaction | user |
+| DELETE | `/personal-portfolio/:portfolioId/transactions/:transactionId` | deleteCashTransaction | user |
+| GET | `/personal-portfolio/savings/:portfolioId` | find | user |
+| PUT | `/personal-portfolio/savings/:portfolioId?dryRun` | save | user |
+| DELETE | `/personal-portfolio/savings/:portfolioId` | remove | user |
+| POST | `/personal-portfolio/savings/:portfolioId/periods/:periodId/reset` | resetPeriod | user |
+| POST | `/personal-portfolio/savings/:portfolioId/sync` | sync | user |
 | GET | `/personal-portfolio/markets/search` | searchMarkets | user |
 | GET | `/personal-portfolio/markets/price` | marketPrice | user |
 | GET | `/personal-portfolio/allocation` | allocation | user |
@@ -431,7 +438,10 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | POST | `/personal-portfolio/connections` | connectBroker | user |
 | PATCH | `/personal-portfolio/connections/:connectionId` | updateConnection | user |
 | POST | `/personal-portfolio/connections/:connectionId/sync` | syncConnection | user |
-| DELETE | `/personal-portfolio/connections/:connectionId` | deleteConnection | user |
+| DELETE | `/personal-portfolio/connections/:connectionId` | deleteConnection (o que estava em portefólios manuais volta antes aos da corretora) | user |
+| GET | `/personal-portfolio/connections/:connectionId/allocations` | findBrokerAllocations (cada ação e o dinheiro de cada moeda, com o portefólio escolhido — nulo = o da corretora — e os portefólios manuais para onde podem ir) | user |
+| PUT | `/personal-portfolio/connections/:connectionId/allocations` | saveBrokerAllocation (`assetId` ou `currencyId` e `portfolioId`, nulo = o da corretora; o já importado muda já, menos o escolhido à mão) | user |
+| PATCH | `/personal-portfolio/connections/:connectionId/transactions/:transactionId` | moveImportedTransaction (`portfolioId`: a linha — e a perna de dinheiro de uma ordem — vai para um portefólio manual e fica escolhida à mão; nulo devolve-a às escolhas) | user |
 | POST | `/personal-portfolio/goods` | create | user |
 | POST | `/personal-portfolio/goods/prices` | prices | user |
 | GET | `/personal-portfolio/goods/prices/available` | pricesAvailable | user |
@@ -461,6 +471,29 @@ min, max, p10, p25, p75, p90) and the value of the chosen condition (restore p10
 mint p90). A valuation is a manual value or that report with the person's choices (`excludedIds`, `includedIds`,
 `condition`); the server recomputes the stats. `GoodsValuationService` refreshes, every hour, the goods whose
 `valuationNextAt` has passed, with the saved search and the last condition. Opening a good never searches.
+
+Savings accounts and term deposits (`/savings/:portfolioId`, a manual portfolio): `PUT` creates or replaces the bank's
+rules — `product` (savings, term, term_topup, plan), `currencyId`, `bankAccountId`, `startDate`, the term
+(`termLength` in `termUnit` days or months, `renewal` none or same_term, `maxRenewals`, `maturityTarget` stay,
+portfolio or out), the limits (`minOpening`, `minBalance`, `maxBalance`, `topUps` none, free or limited with
+`topUpMin`, `topUpMax`, `topUpTotalMax`, `topUpUntil`), `withdrawals` before the end of the term (free, partial,
+total_only, none) and the `penalty` (none, all_interest, pct_interest or lower_rate with `penaltyValue`), the interest
+(`payEvery` in `payUnit`, 0 = at the end of the term, `payDay`, `capitalize` and `capitalizeFrom`, `payoutTarget`
+out or portfolio, `dayCount` act_360, act_365 or 30_360, `taxPct`), `generateFrom` (what is before it is already
+entered by hand), the `rates` (each from a day: fixed with optional balance `tiers`, marginal or whole, or variable,
+the index value plus `spreadPct`, never below 0, with `reviewEveryMonths`) and the scheduled `contributions`. With
+`dryRun=true` it saves nothing and returns the `changes` to the periods already recorded (computed before and
+after) and the new summary. The engine (`helpers/savings/savingsSchedule.ts`) runs day by day and records, up to
+today, each interest period (`interest` gross, `tax` withheld and, when not capitalized, the net leaving as a
+withdrawal or a transfer to another portfolio), each scheduled top-up (`deposit`) and the end of the term; each row
+carries `savingsPeriodId` and its role in `externalType` (`savings_gross`, `savings_tax`, `savings_payout`…).
+`GET` returns the rules, the summary (balance, accrued interest, next payment, projection to the end of the term,
+the term and its renewals), the periods (computed vs recorded, with the status) and the upcoming ones. A manual
+deposit or withdrawal in the plan's currency must follow the rules; a withdrawal before the end of the term also
+records the penalty (a `fee`, `savings_penalty`). Correcting a recorded row (`PATCH` on the transaction) marks its
+period `edited` (the engine leaves it alone); deleting the main row (the gross interest, the top-up, the end of the
+term) marks it `skipped` and removes the whole period; `reset` hands it back to the engine. `PATCH` and `DELETE`
+on a transaction only take cash rows of a manual portfolio (not the cash leg of a buy, nor goods).
 
 Keys with several accounts (`/setup/api-keys`, `kind` motorcycle_prices): each key is checked with SerpApi
 (`account.json`, no searches used) and stored encrypted; they are used in `position` order, and one that runs out of

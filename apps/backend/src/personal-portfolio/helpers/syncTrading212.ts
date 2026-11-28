@@ -14,6 +14,8 @@ import {
   Trading212Instrument,
 } from './trading212Client';
 import { mapTrading212Cash } from './mapTrading212Cash';
+import type { PrismaBrokerAllocationRepository } from '../repositories/prisma/prisma-broker-allocation-repository';
+import { applyBrokerAllocations } from './allocations/applyBrokerAllocations';
 
 // Os portefólios de uma conta: um por carteira de moeda (o dinheiro, que rende juros) e
 // um para as ações (as posições)
@@ -85,6 +87,10 @@ export const ensureCashPortfolio = (
   repository: PrismaPersonalPortfolioRepository,
 ) => ensurePortfolio(connection, cashPortfolioExternalId(connection.externalAccountId, code), cashName(code), repository);
 
+/** O portefólio das ações da ligação («Trading 212 - Investimentos»). */
+export const ensureInvestPortfolio = (connection: Connection, repository: PrismaPersonalPortfolioRepository) =>
+  ensurePortfolio(connection, investExternalId(connection.externalAccountId), INVEST_NAME, repository);
+
 /**
  * O portefólio antigo (todas as moedas num só) passa a ser o da moeda da conta, e as
  * transações das outras moedas vão para o portefólio de cada uma. Cada volta passa as que
@@ -122,12 +128,15 @@ async function splitLegacyPortfolio(
  *   moeda (`transfer_out`/`transfer_in`); um acerto sem dinheiro (split) só mexe na quantidade;
  * - os dividendos no da moeda, ligados à ação.
  * Cada ação tem o ativo e os mercados dela (`StockPriceService`), e os preços põem-se em
- * dia no fim. Cada linha entra uma vez (pelo id dela na corretora). Devolve quantas entraram.
+ * dia no fim. Cada linha entra uma vez (pelo id dela na corretora e a ligação, esteja no portefólio que estiver) e
+ * depois vai para o portefólio que a pessoa escolheu para o ativo ou a moeda (`applyBrokerAllocations`). Devolve
+ * quantas entraram.
  */
 export async function syncTrading212(
   connectionId: string,
   repository: PrismaPersonalPortfolioRepository,
   stocks: StockPriceService,
+  allocations: PrismaBrokerAllocationRepository,
 ) {
   const connection = await repository.findConnection(connectionId);
   if (!connection) return { imported: 0 };
@@ -225,22 +234,16 @@ export async function syncTrading212(
     return view?.portfolios.map((portfolio) => portfolio.id) ?? [];
   };
 
-  const invest = await ensurePortfolio(
-    connection,
-    investExternalId(connection.externalAccountId),
-    INVEST_NAME,
-    repository,
-  );
+  const invest = await ensureInvestPortfolio(connection, repository);
 
   // As ordens e os dividendos param numa página em que já se conheça tudo e que já vá
   // para lá do mais antigo que ficou de fora numa volta anterior (moeda fora do catálogo):
   // senão, quando a moeda aparecesse, ninguém voltava a lê-lo
-  const knownIn = await portfolioIds();
   const skippedSince = await repository.findSkippedSince(connection.id);
   const allKnown = async (ids: string[], times: number[]) =>
     ids.length > 0 &&
     (!skippedSince || times.some((time) => time < skippedSince.getTime())) &&
-    (await repository.findKnownExternalIds(knownIn, ids)).size === ids.length;
+    (await repository.findKnownExternalIds(connection.id, ids)).size === ids.length;
   // O mais antigo que fica de fora nesta volta (o cursor da seguinte)
   let oldestSkipped: Date | null = null;
   const skip = (currency: string, at: Date) => {
@@ -353,7 +356,11 @@ export async function syncTrading212(
     });
   }
 
-  const imported = await repository.createImportedTransactions(rows);
+  const imported = await repository.createImportedTransactions(
+    rows.map((row) => ({ ...row, connectionId: connection.id })),
+  );
+  // As novas entram nos da corretora; daqui vão para os portefólios escolhidos
+  if (imported) await applyBrokerAllocations(connection, repository, allocations);
   // Só depois de gravar: uma volta que falhe antes deixa o cursor como estava
   await repository.saveSkippedSince(connection.id, oldestSkipped);
   // Os fechos das ações desta ligação, até hoje

@@ -32,7 +32,9 @@ export async function findAllTransactions(
     from: query.from ? new Date(query.from) : undefined,
     to: query.to ? new Date(query.to) : undefined,
     fromDates: new Map(
-      portfolios.flatMap((p) => (p.connection?.fromDate ? [[p.id, p.connection.fromDate] as const] : [])),
+      portfolios.flatMap((p) =>
+        p.connectionId && p.connection?.fromDate ? [[p.connectionId, p.connection.fromDate] as const] : [],
+      ),
     ),
   };
   const take = query.take ?? DEFAULT_TAKE;

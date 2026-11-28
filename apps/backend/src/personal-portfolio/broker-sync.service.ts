@@ -7,6 +7,7 @@ import {
 import { StockPriceService } from 'src/market-data/stock-price.service';
 import { PrismaPersonalPortfolioRepository } from './repositories/prisma/prisma-personal-portfolio-repository';
 import { syncTrading212 } from './helpers/syncTrading212';
+import { PrismaBrokerAllocationRepository } from './repositories/prisma/prisma-broker-allocation-repository';
 import { isConnectionDue } from 'src/common/isConnectionDue';
 
 // De quanto em quanto tempo se vê se há ligações por sincronizar
@@ -30,6 +31,7 @@ export class BrokerSyncService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly repository: PrismaPersonalPortfolioRepository,
     private readonly stocks: StockPriceService,
+    private readonly allocations: PrismaBrokerAllocationRepository,
   ) {}
 
   // Quando cada ligação sincronizou fica na base (`syncedAt`): no arranque só correm as em
@@ -58,7 +60,7 @@ export class BrokerSyncService implements OnModuleInit, OnModuleDestroy {
 
   private async run(connectionId: string) {
     try {
-      const result = await syncTrading212(connectionId, this.repository, this.stocks);
+      const result = await syncTrading212(connectionId, this.repository, this.stocks, this.allocations);
       if (result.imported) this.logger.log(`Corretora ${connectionId}: ${result.imported} movimentos novos`);
       return result;
     } catch (error) {

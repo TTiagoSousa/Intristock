@@ -22,6 +22,8 @@ import '../Earnings/Earnings.scss';
 import './Portfolio.scss';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 import { timeOf } from './transactionTime';
+import Savings_Card from './Savings/Savings_Card';
+import { Cash_Transaction_Actions, Savings_Badge } from './Savings/Cash_Transaction_Actions';
 
 const day = (tx: Portfolio_Transaction) => tx.date.slice(0, 10);
 const signed = (tx: Portfolio_Transaction) => (KIND_SIGN[tx.kind] ?? 0) * Number(tx.amount);
@@ -31,7 +33,8 @@ const quantityFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits:
  * Um portefólio. No de dinheiro: o saldo de hoje, os juros, o que entrou e saiu, as
  * comissões e os juros de cada mês. No de ações: o valor das posições, o custo, o ganho
  * por realizar e o realizado, e as posições ao último fecho. Nos dois, as últimas
- * transações. Os de uma corretora são só de leitura e dizem quando se sincronizaram.
+ * transações. Os de uma corretora são só de leitura e dizem quando se sincronizaram. Num manual, a conta poupança
+ * (as regras do banco: os juros entram sozinhos) e o corrigir e apagar das transações de dinheiro.
  */
 const Portfolio_Page = () => {
   const { portfolioId = '' } = useParams();
@@ -194,6 +197,8 @@ const Portfolio_Page = () => {
         </div>
       )}
 
+      {portfolio && portfolio.source !== 'api' && !holdsPositions && <Savings_Card portfolioId={portfolioId} />}
+
       {holdsPositions && (
         <div className="Card Earnings_Card">
           <div className="Card_Header">
@@ -349,6 +354,7 @@ const Portfolio_Page = () => {
                       <th>{t('portfolio.assetColumn')}</th>
                       <th>{t('portfolio.notes')}</th>
                       <th className="Right">{t('portfolio.amount')}</th>
+                      <th aria-label={t('savings.actions')} />
                     </tr>
                   </thead>
                   <tbody>
@@ -362,10 +368,14 @@ const Portfolio_Page = () => {
                           {formatDay(day(tx), locale)}
                           {timeOf(tx, locale) && <div className="Portfolio_Muted">{timeOf(tx, locale)}</div>}
                         </td>
-                        <td>{t(`portfolio.kind_${tx.kind}`)}</td>
+                        <td>
+                          {t(`portfolio.kind_${tx.kind}`)}
+                          <Savings_Badge tx={tx} />
+                        </td>
                         <Transaction_Asset tx={tx} />
                         <td className="Portfolio_Muted">{tx.notes ?? tx.bankAccount?.name ?? '—'}</td>
                         <Transaction_Amount tx={tx} rated={rated} />
+                        <Cash_Transaction_Actions tx={tx} source={portfolio?.source} />
                       </tr>
                     ))}
                   </tbody>

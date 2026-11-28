@@ -14,6 +14,7 @@ import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Inpu
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import { Transaction_Amount, Transaction_Asset } from './Transaction_Amount';
+import { Cash_Transaction_Actions, Savings_Badge } from './Savings/Cash_Transaction_Actions';
 import { formatDay, localeOf } from '../Earnings/earningsLabels';
 import Platform_Badge from './Platform_Badge';
 import Goods_Popover from './Goods/Goods_Popover';
@@ -184,6 +185,7 @@ const Portfolio_Transactions = () => {
                       <th>{t('portfolio.kindColumn')}</th>
                       <th>{t('portfolio.notes')}</th>
                       <th className="Right">{t('portfolio.amount')}</th>
+                      <th aria-label={t('savings.actions')} />
                     </tr>
                   </thead>
                   <tbody>
@@ -211,9 +213,18 @@ const Portfolio_Transactions = () => {
                           </button>
                         </td>
                         <Transaction_Asset tx={tx} />
-                        <td>{t(`portfolio.kind_${tx.kind}`)}</td>
-                        <td className="Portfolio_Muted">{tx.notes ?? (tx.externalType && tx.externalType !== 'in_kind' ? t('portfolio.fromBroker') : '—')}</td>
+                        <td>
+                          {t(`portfolio.kind_${tx.kind}`)}
+                          <Savings_Badge tx={tx} />
+                        </td>
+                        <td className="Portfolio_Muted">
+                          {tx.notes ??
+                            (tx.externalType && tx.externalType !== 'in_kind' && !tx.savingsPeriod && !tx.externalType.startsWith('savings_')
+                              ? t('portfolio.fromBroker')
+                              : '—')}
+                        </td>
                         <Transaction_Amount tx={tx} rated={rated} />
+                        <Cash_Transaction_Actions tx={tx} />
                       </tr>
                     ))}
                   </tbody>

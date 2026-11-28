@@ -48,6 +48,8 @@ export type ImportedTransactionData = {
   externalId: string;
   externalType: string;
   externalAt: Date;
+  /** A ligação que a importou (não entra duas vezes, esteja no portefólio que estiver) */
+  connectionId?: string;
 };
 
 /** Um ativo de mercado (ação, ETF…) que vem de uma corretora. */
@@ -63,6 +65,7 @@ export type PortfolioTransactionWithRefs = Omit<PersonalPortfolioTransaction, 'v
   asset: { id: string; name: string; assetClass: string; subClass: string };
   currency: PortfolioCurrency;
   bankAccount: { id: string; name: string } | null;
+  savingsPeriod: { id: string; kind: string; status: string } | null;
   // O mercado onde foi (ações) e o de onde vem o preço
   instrument: {
     id: string;
@@ -94,7 +97,7 @@ export type PortfolioTransactionFilters = {
   kind?: string;
   from?: Date;
   to?: Date;
-  // Os portefólios de uma ligação com `fromDate`: só desse dia em diante
+  /** Ligação → o `fromDate` dela: o que importou só conta desse dia */
   fromDates?: Map<string, Date>;
 };
 
@@ -117,6 +120,8 @@ export type PortfolioTransactionData = {
   externalType?: string | null;
   // O instante exato: o da corretora, ou a hora que se escreveu à mão (o `date` fica só com o dia)
   externalAt?: Date | null;
+  // Gravada pela conta poupança (um período de juros, um reforço, o fim do prazo, uma penalização)
+  savingsPeriodId?: string | null;
 };
 
 /** Um bem da pessoa (por agora as motas): o ativo com os detalhes e a atualização automática. */
@@ -144,6 +149,7 @@ export interface PersonalPortfolioRepository {
 
   findTransactions(
     portfolioId: string,
+    fromDates?: Map<string, Date>,
   ): Promise<PortfolioTransactionWithRefs[]>;
   createTransaction(
     data: PortfolioTransactionData,
@@ -197,7 +203,7 @@ export interface PersonalPortfolioRepository {
   createImportedTransactions(rows: ImportedTransactionData[]): Promise<number>;
   findPriceSeries(instrumentIds: string[]): Promise<InstrumentClose[]>;
   findLatestPrices(instrumentIds: string[]): Promise<InstrumentClose[]>;
-  findKnownExternalIds(portfolioIds: string[], externalIds: string[]): Promise<Set<string>>;
+  findKnownExternalIds(connectionId: string, externalIds: string[]): Promise<Set<string>>;
   findAssetByIsin(isin: string): Promise<{ id: string } | null>;
   createMarketAsset(data: MarketAssetData): Promise<{ id: string }>;
   updateApiPortfolio(portfolioId: string, data: { name: string; externalId: string }): Promise<void>;

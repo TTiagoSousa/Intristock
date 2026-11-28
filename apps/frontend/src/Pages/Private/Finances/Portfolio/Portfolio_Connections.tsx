@@ -15,6 +15,7 @@ import { localeOf } from '../Earnings/earningsLabels';
 import { isFullDate } from '../../../../Hooks/Finances/portfolioInput';
 import Broker_Connection_Popover from './Broker_Connection_Popover';
 import Platform_Badge from './Platform_Badge';
+import Broker_Allocations from './Broker_Allocations';
 import '../Earnings/Earnings.scss';
 import './Portfolio.scss';
 
@@ -67,6 +68,15 @@ const Portfolio_Connections = () => {
   const state = useBrokerConnections();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Broker_Connection | null>(null);
+  // As ligações com as escolhas dos portefólios abertas
+  const [allocating, setAllocating] = useState<Set<string>>(new Set());
+  const toggleAllocations = (id: string) =>
+    setAllocating((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const close = () => {
     setEditing(null);
@@ -204,6 +214,13 @@ const Portfolio_Connections = () => {
                       </div>
                       <div className="Portfolio_Connection_Actions">
                         <Simple_Button
+                          text={allocating.has(connection.id) ? t('portfolio.allocationClose') : t('portfolio.allocationOpen')}
+                          onClick={() => toggleAllocations(connection.id)}
+                          variant="Ghost"
+                          small
+                          auto
+                        />
+                        <Simple_Button
                           text={paused ? t('portfolio.resume') : t('portfolio.pause')}
                           onClick={() => void state.update(connection.id, { paused: !paused })}
                           disabled={state.busy === connection.id}
@@ -228,6 +245,10 @@ const Portfolio_Connections = () => {
                         />
                       </div>
                     </div>
+
+                    {allocating.has(connection.id) && (
+                      <Broker_Allocations connectionId={connection.id} platformName={connection.platform.name} />
+                    )}
                   </div>
                 );
               })}

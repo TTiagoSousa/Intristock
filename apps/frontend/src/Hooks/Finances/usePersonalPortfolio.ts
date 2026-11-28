@@ -96,6 +96,8 @@ export interface Portfolio_Transaction {
   currency: Portfolio_Currency;
   asset: { id: string; name: string; assetClass: string; subClass: string };
   bankAccount: { id: string; name: string } | null;
+  // Gravada pela conta poupança: o período e o estado dele (auto, corrigido)
+  savingsPeriod?: { id: string; kind: string; status: 'auto' | 'edited' | 'skipped' } | null;
   notes: string | null;
   // Nas ações: o mercado onde foi (o ticker da corretora) e o de onde vem o preço
   instrument: {
@@ -107,6 +109,9 @@ export interface Portfolio_Transaction {
   // Os que vêm de uma corretora: o tipo dela e o instante exato
   externalType: string | null;
   externalAt: string | null;
+  // Importada por uma ligação (só de leitura, mas pode mudar de portefólio) e se foi escolhida à mão
+  connectionId?: string | null;
+  allocationPinned?: boolean;
   portfolio?: { id: string; name: string; source: 'manual' | 'api'; platform: Portfolio_Platform | null };
 }
 

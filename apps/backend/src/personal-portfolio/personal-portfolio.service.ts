@@ -8,8 +8,15 @@ import {
   MarketPriceQueryDto,
   MarketSearchQueryDto,
   PortfolioTransactionsQueryDto,
+  MoveImportedTransactionDto,
+  SaveBrokerAllocationDto,
   UpdateBrokerConnectionDto,
 } from './dto/personal-portfolio.dto';
+import { PrismaBrokerAllocationRepository } from './repositories/prisma/prisma-broker-allocation-repository';
+import { findBrokerAllocations } from './helpers/allocations/findBrokerAllocations';
+import { saveBrokerAllocation } from './helpers/allocations/saveBrokerAllocation';
+import { moveImportedTransaction } from './helpers/allocations/moveImportedTransaction';
+import { applyBrokerAllocations } from './helpers/allocations/applyBrokerAllocations';
 import { BrokerSyncService } from './broker-sync.service';
 import { connectBroker } from './helpers/connectBroker';
 import { updateBrokerConnection } from './helpers/updateBrokerConnection';
@@ -24,6 +31,9 @@ import { findMarketPrice, searchMarkets } from './helpers/searchMarkets';
 import { summarizePortfolios, type SummaryRange } from './helpers/summarizePortfolios';
 import { StockPriceService } from 'src/market-data/stock-price.service';
 import { findPortfolioAllocation } from './helpers/findPortfolioAllocation';
+import { PersonalSavingsService } from './personal-savings.service';
+import { PrismaPersonalSavingsRepository } from './repositories/prisma/prisma-personal-savings-repository';
+import type { UpdateCashTransactionDto } from './dto/personal-savings.dto';
 
 // Quanto tempo um resumo serve sem nada mudar (hora a hora, menos: o preço da hora mexe)
 const SUMMARY_TTL_MS = 15 * 60 * 1000;
@@ -47,6 +57,9 @@ export class PersonalPortfolioService {
     private readonly currencyService: CurrencyService,
     private readonly brokerSync: BrokerSyncService,
     private readonly stocks: StockPriceService,
+    private readonly savings: PersonalSavingsService,
+    private readonly savingsRepository: PrismaPersonalSavingsRepository,
+    private readonly allocations: PrismaBrokerAllocationRepository,
   ) {}
 
   /**
@@ -134,12 +147,28 @@ export class PersonalPortfolioService {
     return findPortfolioTransactions(userId, portfolioId, this.repository);
   }
 
-  createCashTransaction(
+  // Numa conta poupança vê as regras do banco, grava a penalização e põe a conta em dia (o saldo mudou)
+  async createCashTransaction(
     userId: string,
     portfolioId: string,
     dto: CreateCashTransactionDto,
   ) {
-    return createCashTransaction(userId, portfolioId, dto, this.repository);
+    const created = await createCashTransaction(userId, portfolioId, dto, this.repository, this.savingsRepository);
+    await this.savings.afterCashChange([portfolioId]);
+    return created;
+  }
+
+  // Corrigir uma transação de dinheiro (uma que a conta poupança gravou passa a corrigida)
+  async updateCashTransaction(userId: string, transactionId: string, dto: UpdateCashTransactionDto) {
+    const { portfolioIds } = await this.savings.updateTransaction(userId, transactionId, dto);
+    await this.savings.afterCashChange(portfolioIds);
+    return { updated: true };
+  }
+
+  async deleteCashTransaction(userId: string, transactionId: string) {
+    const { portfolioIds } = await this.savings.deleteTransaction(userId, transactionId);
+    await this.savings.afterCashChange(portfolioIds);
+    return { deleted: true };
   }
 
   // As ligações às corretoras (sem a chave), com se estão a sincronizar agora
@@ -172,11 +201,33 @@ export class PersonalPortfolioService {
     return { ...connection, syncing: false, imported: result.imported };
   }
 
-  // Apaga a ligação e a chave; o portefólio e o que foi importado ficam (só de leitura)
+  // Apaga a ligação e a chave; os portefólios dela e o que foi importado ficam (só de leitura). O que estava nos
+  // portefólios manuais volta antes aos da corretora (senão ficava solto e, ao voltar a ligar, entrava outra vez)
   async deleteConnection(userId: string, connectionId: string) {
-    if (!(await this.repository.findConnectionView(userId, connectionId)))
-      throw new NotFoundException('Ligação não encontrada');
+    const connection = await this.repository.findConnection(connectionId);
+    if (!connection || connection.userId !== userId) throw new NotFoundException('Ligação não encontrada');
+    const changed = await applyBrokerAllocations(connection, this.repository, this.allocations, { reset: true });
     await this.repository.deleteConnection(connectionId);
+    await this.savings.afterCashChange(changed);
     return { deleted: true };
+  }
+
+  // Os ativos e as moedas de uma ligação e para que portefólio vai cada um
+  findBrokerAllocations(userId: string, connectionId: string) {
+    return findBrokerAllocations(userId, connectionId, this.repository, this.allocations);
+  }
+
+  // Escolher o portefólio de um ativo ou de uma moeda: o que já foi importado muda já (uma conta poupança põe-se em dia)
+  async saveBrokerAllocation(userId: string, connectionId: string, dto: SaveBrokerAllocationDto) {
+    const changed = await saveBrokerAllocation(userId, connectionId, dto, this.repository, this.allocations);
+    await this.savings.afterCashChange(changed);
+    return findBrokerAllocations(userId, connectionId, this.repository, this.allocations);
+  }
+
+  // Mudar uma linha importada de portefólio (ou devolvê-la às escolhas)
+  async moveImportedTransaction(userId: string, connectionId: string, transactionId: string, dto: MoveImportedTransactionDto) {
+    const changed = await moveImportedTransaction(userId, connectionId, transactionId, dto.portfolioId, this.repository, this.allocations);
+    await this.savings.afterCashChange(changed);
+    return { moved: true, portfolioIds: changed };
   }
 }
