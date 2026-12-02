@@ -43,12 +43,18 @@ export async function summarizeTimeTracking(
   previousDate.setUTCMonth(previousDate.getUTCMonth() - 1);
   const previousMonth = previousDate.toISOString().slice(0, 7);
 
-  const [connections, entries, settlements] = await Promise.all([
+  // Os registos que os meses do gráfico e os cartões deste mês e do anterior podem ver: um dia
+  // antes do primeiro (os meses são no fuso pedido, que fica a menos de um dia de UTC)
+  const windowStart = new Date(Math.min(firstDate.getTime(), previousDate.getTime()) - DAY_MS);
+  const [connections, recent, olderUnpaid, settlements] = await Promise.all([
     repository.findConnections(companyId),
-    // Todos: o por receber é de sempre, não só do período
-    repository.findEntries({ companyId }),
+    repository.findEntries({ companyId, from: windowStart }),
+    // O por receber é de sempre: dos de antes, só os que ainda têm horas por pagar
+    repository.findUnpaidEntries({ companyId, to: windowStart }),
     repository.findSettlements(companyId, new Date(firstDate.getTime() - DAY_MS)),
   ]);
+  // Do mais recente, como antes (os de antes da janela não caem em nenhum mês nem cartão do mês)
+  const entries = [...recent, ...olderUnpaid];
 
   const monthly = new Map(
     monthsBetween(firstMonth, currentMonth).map((month) => [

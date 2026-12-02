@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma/client/client';
 import { DataTableRecord, PrismaCompanyDataRepository } from '../repositories/prisma/prisma-company-data-repository';
 import { ImportRow } from '../repositories/company-data-repository';
@@ -16,7 +16,8 @@ type ImportError = { row: number; message: string };
  * coluna escolhida (`mapping`; os que não estão ficam de fora). Com coluna
  * chave, as linhas que já existem atualizam-se e as repetidas no ficheiro
  * contam a última; sem ela, acrescentam-se. Tudo numa transação: um erro a
- * meio não deixa meia importação. A ligação fica para a próxima vez.
+ * meio não deixa meia importação. A ligação fica para a próxima vez. Sem
+ * `data.personal` (`canSeePersonal` falso) não se escreve nas colunas pessoais (403).
  */
 export async function importDataFile(
   repository: PrismaCompanyDataRepository,
@@ -24,6 +25,7 @@ export async function importDataFile(
   userId: string,
   file: { buffer: Buffer; size: number; originalname: string },
   config: ImportConfig,
+  canSeePersonal: boolean,
 ) {
   const fileName = sanitizeFileName(file.originalname);
   const columns = table.columns as unknown as DataColumn[];
@@ -39,6 +41,9 @@ export async function importDataFile(
     const index = sheet.headers.indexOf(header);
     const column = byKey.get(key);
     if (index < 0 || !column) continue;
+    if (column.personal && !canSeePersonal) {
+      throw new ForbiddenException(`Só quem vê os dados pessoais importa para a coluna «${column.label}»`);
+    }
     if (mapped.some((m) => m.column.key === key)) {
       throw new BadRequestException(`Dois cabeçalhos do ficheiro vão para a coluna «${column.label}»`);
     }

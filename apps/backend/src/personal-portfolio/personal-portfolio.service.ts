@@ -104,8 +104,11 @@ export class PersonalPortfolioService {
   }
 
   // Uma compra ou venda à mão (ações do Yahoo, cripto da Binance ou da Coinbase)
-  createPositionTransaction(userId: string, portfolioId: string, dto: CreatePositionTransactionDto) {
-    return createPositionTransaction(userId, portfolioId, dto, this.repository, this.stocks);
+  // O dinheiro pode sair de uma conta poupança (as regras dela e a penalização); depois põe-se em dia
+  async createPositionTransaction(userId: string, portfolioId: string, dto: CreatePositionTransactionDto) {
+    const created = await createPositionTransaction(userId, portfolioId, dto, this.repository, this.stocks, this.savingsRepository);
+    if (dto.cash === 'portfolio') await this.savings.afterCashChange([dto.cashPortfolioId ?? portfolioId]);
+    return created;
   }
 
   // Os mercados para uma compra à mão: as ações no Yahoo, os pares numa corretora de cripto

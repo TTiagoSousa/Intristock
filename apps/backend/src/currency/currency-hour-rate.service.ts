@@ -8,7 +8,7 @@ import { AppSettingService } from 'src/app-setting/app-setting.service';
 import { PrismaCurrencyRepository } from './repositories/prisma/prisma-currency-repository';
 import { PrismaCurrencyHourRateRepository } from './repositories/prisma/prisma-currency-hour-rate-repository';
 import { saveCurrentHourRates } from './helpers/saveCurrentHourRates';
-import { backfillDailyHourRates } from './helpers/backfillDailyHourRates';
+import { BackfillMemo, backfillDailyHourRates } from './helpers/backfillDailyHourRates';
 
 // De quanto em quanto tempo se vê se a hora em que estamos já tem cotações:
 // pede-se uma vez por hora, logo nos primeiros minutos dela
@@ -25,6 +25,8 @@ export class CurrencyHourRateService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CurrencyHourRateService.name);
   private timer: NodeJS.Timeout | null = null;
   private running = false;
+  // Até onde o passado já estava completo (para a volta seguinte só ver os dias novos)
+  private readonly backfillMemo: BackfillMemo = { from: '', until: '', currencies: '' };
 
   constructor(
     private readonly currencyRepository: PrismaCurrencyRepository,
@@ -56,6 +58,7 @@ export class CurrencyHourRateService implements OnModuleInit, OnModuleDestroy {
         this.currencyRepository,
         this.hourRateRepository,
         apiConfig,
+        this.backfillMemo,
       );
       if (days) this.logger.log(`Cotações de ${days} dias para trás guardadas`);
     } catch (error) {

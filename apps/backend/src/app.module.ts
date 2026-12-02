@@ -54,8 +54,6 @@ import { RetentionModule } from './retention/retention.module';
     // UserThrottlerGuard (common/throttle)
     ThrottlerModule.forRoot({ throttlers: [DEFAULT_THROTTLE], errorMessage: THROTTLE_MESSAGE }),
     PrismaModule,
-    // Os módulos antigos (auth-employee, employee, job-type) ficam no código mas não
-    // se montam: deixavam rotas vivas, como POST /auth-employee/login
     UserModule,
     AuthUserModule,
     CalculatorModule,

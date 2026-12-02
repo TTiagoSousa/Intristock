@@ -24,5 +24,10 @@ export async function findCompanyPayments(
 
   // O `total` é o número de pagamentos da empresa toda, não o desta página — é
   // dele que o frontend tira quantas páginas existem sem os ir buscar todos
-  return companyPaymentRepository.findAllByCompanyId(companyId, { skip, take });
+  const q = query.q?.trim();
+  return companyPaymentRepository.findAllByCompanyId(
+    companyId,
+    { skip, take },
+    { q: q || undefined, paymentType: query.paymentType },
+  );
 }

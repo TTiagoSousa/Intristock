@@ -16,8 +16,8 @@ export class PlatformService {
     return createPlatform(dto, this.platformRepository, this.countryRepository);
   }
 
-  async findAll() {
-    return findAllPlatforms(this.platformRepository);
+  async findAll(types?: string[]) {
+    return findAllPlatforms(this.platformRepository, types);
   }
 
   /** Por plataforma, as ligações pela API (quantas e de quem), para a lista do admin. */

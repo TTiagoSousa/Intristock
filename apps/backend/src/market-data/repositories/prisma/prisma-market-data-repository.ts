@@ -215,14 +215,26 @@ export class PrismaMarketDataRepository implements MarketDataRepository {
         where: { status, source: { in: SIMULATOR_SOURCES } },
         _count: { _all: true },
       }),
-      // Uma linha por corretora, com a plataforma a que os mercados dela estão ligados
-      this.prisma.instrument.findMany({
-        where: { status, platformId: { not: null } },
-        distinct: ['source'],
-        select: { source: true, platform: { select: { name: true, logo: true } } },
-      }),
+      // Uma linha por corretora, com a plataforma a que os mercados dela estão ligados (agrupado
+      // na base: o `distinct` do Prisma 7 traria os mercados todos e escolhia em memória)
+      this.prisma.instrument
+        .groupBy({
+          by: ['source', 'platformId'],
+          where: { status, platformId: { not: null } },
+          orderBy: [{ source: 'asc' }, { platformId: 'asc' }],
+        })
+        .then(async (pairs) => {
+          const found = await this.prisma.platform.findMany({
+            where: { id: { in: [...new Set(pairs.map((pair) => pair.platformId!))] } },
+            select: { id: true, name: true, logo: true },
+          });
+          const byId = new Map(found.map(({ id, ...platform }) => [id, platform]));
+          return pairs.map((pair) => ({ source: pair.source, platform: byId.get(pair.platformId!) ?? null }));
+        }),
     ]);
-    const platformBySource = new Map(platforms.map((item) => [item.source, item.platform]));
+    // A primeira plataforma de cada corretora (são todas a mesma)
+    const platformBySource = new Map<string, { name: string; logo: string | null } | null>();
+    for (const item of platforms) if (!platformBySource.has(item.source)) platformBySource.set(item.source, item.platform);
 
     return {
       sources: sources

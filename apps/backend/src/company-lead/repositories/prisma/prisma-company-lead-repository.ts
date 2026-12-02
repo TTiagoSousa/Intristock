@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client/client';
+import { DATA_MODULE } from 'src/company-data/helpers/assertDataAccess';
 
 type Tx = Prisma.TransactionClient;
 
@@ -179,24 +180,56 @@ export class PrismaCompanyLeadRepository {
     return result.count;
   }
 
+  /** As leads de uma secção pelas linhas (as que acabaram de entrar, sem voltar a ler o quadro todo). */
+  findLeadsByRowKeys(boardId: string, rowKeys: string[]) {
+    if (!rowKeys.length) return Promise.resolve([]);
+    return this.prisma.companyLead.findMany({ where: { boardId, rowKey: { in: rowKeys } }, select: LEAD_VIEW });
+  }
+
   /**
-   * Uma automação numa lead, só se ainda não se lhe aplicou (dois pedidos ao mesmo tempo não a aplicam duas vezes):
-   * devolve se aplicou.
+   * Uma automação em várias leads de uma vez, só nas a que ainda não se aplicou (dois pedidos ao mesmo tempo não a
+   * aplicam duas vezes: o `updateMany` condicionado só apanha as que ainda não a têm), com um registo cada. Devolve as
+   * que mudaram.
    */
-  async applyRule(
-    leadId: string,
+  async applyRuleToMany(
     ruleId: string,
+    leadIds: string[],
     data: Prisma.CompanyLeadUncheckedUpdateManyInput,
-    event: Omit<Prisma.CompanyLeadEventUncheckedCreateInput, 'leadId'>,
+    event: Omit<Prisma.CompanyLeadEventCreateManyInput, 'leadId'>,
   ) {
+    if (!leadIds.length) return [];
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.companyLead.updateMany({
-        where: { id: leadId, NOT: { appliedRuleIds: { has: ruleId } } },
+      const updated = await tx.companyLead.updateManyAndReturn({
+        where: { id: { in: leadIds }, NOT: { appliedRuleIds: { has: ruleId } } },
         data: { ...data, appliedRuleIds: { push: ruleId } },
+        select: { id: true },
       });
-      if (!updated.count) return false;
-      await tx.companyLeadEvent.create({ data: { ...event, leadId } });
-      return true;
+      if (updated.length) await tx.companyLeadEvent.createMany({ data: updated.map(({ id }) => ({ ...event, leadId: id })) });
+      return updated.map(({ id }) => id);
+    });
+  }
+
+  /**
+   * Mover numa automação, de uma vez: as leads a que ainda não se aplicou passam à coluna (cada uma com a posição dela,
+   * calculada antes, num só `UPDATE … FROM (VALUES …)`) e ficam com o registo. Devolve as que mudaram.
+   */
+  async applyMoveRuleToMany(ruleId: string, stageId: string, moves: { id: string; position: number; fromStageId: string }[], now: Date) {
+    if (!moves.length) return [];
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.companyLead.updateManyAndReturn({
+        where: { id: { in: moves.map((m) => m.id) }, NOT: { appliedRuleIds: { has: ruleId } } },
+        data: { stageId, movedByRuleId: ruleId, stageEnteredAt: now, appliedRuleIds: { push: ruleId } },
+        select: { id: true },
+      });
+      if (!updated.length) return [];
+      const claimed = new Set(updated.map(({ id }) => id));
+      const mine = moves.filter((m) => claimed.has(m.id));
+      const values = Prisma.join(mine.map((m) => Prisma.sql`(${m.id}::text, ${m.position}::double precision)`));
+      await tx.$executeRaw`UPDATE "CompanyLead" AS l SET "position" = v.position FROM (VALUES ${values}) AS v(id, position) WHERE l.id = v.id`;
+      await tx.companyLeadEvent.createMany({
+        data: mine.map((m) => ({ leadId: m.id, ruleId, kind: 'moved', fromStageId: m.fromStageId, toStageId: stageId })),
+      });
+      return mine.map((m) => m.id);
     });
   }
 
@@ -223,18 +256,27 @@ export class PrismaCompanyLeadRepository {
     await this.prisma.companyLeadRule.delete({ where: { id } });
   }
 
-  /** Atribuir numa automação: só se ainda não se lhe aplicou, e a vez passa ao seguinte (na mesma transação). */
-  async applyAssignRule(leadId: string, ruleId: string, assignedToId: string, cursor: number) {
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.companyLead.updateMany({
-        where: { id: leadId, NOT: { appliedRuleIds: { has: ruleId } } },
-        data: { assignedToId, assignedAt: new Date(), appliedRuleIds: { push: ruleId } },
-      });
-      if (!updated.count) return false;
+  /**
+   * Atribuir numa automação, de uma vez: as leads de cada pessoa, só as a que ainda não se aplicou e que continuam sem
+   * ninguém, e a vez passa à seguinte (na mesma transação). Devolve a pessoa de cada lead que mudou.
+   */
+  async applyAssignRuleToMany(ruleId: string, groups: Map<string, string[]>, cursor: number, now: Date) {
+    const assigned = new Map<string, string>();
+    if (!groups.size) return assigned;
+    await this.prisma.$transaction(async (tx) => {
+      for (const [assignedToId, leadIds] of groups) {
+        const updated = await tx.companyLead.updateManyAndReturn({
+          where: { id: { in: leadIds }, assignedToId: null, NOT: { appliedRuleIds: { has: ruleId } } },
+          data: { assignedToId, assignedAt: now, appliedRuleIds: { push: ruleId } },
+          select: { id: true },
+        });
+        for (const { id } of updated) assigned.set(id, assignedToId);
+      }
+      if (!assigned.size) return;
       await tx.companyLeadRule.update({ where: { id: ruleId }, data: { assignCursor: cursor } });
-      await tx.companyLeadEvent.create({ data: { leadId, ruleId, kind: 'assigned' } });
-      return true;
+      await tx.companyLeadEvent.createMany({ data: [...assigned.keys()].map((leadId) => ({ leadId, ruleId, kind: 'assigned' })) });
     });
+    return assigned;
   }
 
   // ── resultados das chamadas ──
@@ -297,31 +339,64 @@ export class PrismaCompanyLeadRepository {
 
   // ── em fundo ──
 
-  /** As secções com automações ligadas (de todas as empresas), para correrem sem ninguém abrir o quadro. */
+  /**
+   * As secções com automações ligadas (das empresas ativas com o call center ligado), para correrem sem ninguém abrir
+   * o quadro.
+   */
   findBoardsWithRules() {
     return this.prisma.companyLeadBoard.findMany({
-      where: { archived: false, rules: { some: { enabled: true } } },
+      where: {
+        archived: false,
+        rules: { some: { enabled: true } },
+        company: { status: 'active', modules: { some: { isActive: true, module: { name: DATA_MODULE, isActive: true } } } },
+      },
       select: BOARD_VIEW,
     });
   }
 
-  /** As leads com o voltar a ligar já na hora e com alguém atribuído (para o aviso). */
+  /**
+   * As leads com o voltar a ligar já na hora e ainda não avisadas para essa hora (`callbackNotifiedAt` antes dela ou
+   * nulo), com alguém atribuído, em secções ativas de empresas ativas com o call center ligado. As mais antigas
+   * primeiro, até 500 por volta (as que ficam saem na seguinte).
+   */
   findDueCallbacks(now: Date) {
     return this.prisma.companyLead.findMany({
-      where: { callbackAt: { lte: now }, assignedToId: { not: null }, archivedAt: null },
+      where: {
+        callbackAt: { lte: now },
+        OR: [{ callbackNotifiedAt: null }, { callbackNotifiedAt: { lt: this.prisma.companyLead.fields.callbackAt } }],
+        assignedToId: { not: null },
+        archivedAt: null,
+        board: {
+          archived: false,
+          company: {
+            status: 'active',
+            modules: { some: { isActive: true, module: { name: DATA_MODULE, isActive: true } } },
+          },
+        },
+      },
       select: {
         id: true,
         rowKey: true,
         callbackAt: true,
+        callbackNotifiedAt: true,
         callbackNote: true,
         assignedToId: true,
-        board: { select: { ...BOARD_VIEW, company: { select: { id: true, slug: true } } } },
+        board: { select: { ...BOARD_VIEW, company: { select: { id: true, slug: true, createdById: true } } } },
       },
+      orderBy: { callbackAt: 'asc' },
       take: 500,
     });
   }
 
-  /** Os avisos já mandados para estes voltar a ligar (a chave é a lead + a hora). */
+  /** Esta hora de voltar a ligar já está avisada (só se não mudou entretanto). */
+  async markCallbackNotified(leadId: string, callbackAt: Date) {
+    await this.prisma.companyLead.updateMany({ where: { id: leadId, callbackAt }, data: { callbackNotifiedAt: callbackAt } });
+  }
+
+  /**
+   * Os avisos já mandados para estes voltar a ligar (a chave é a lead + a hora). Só para as que ainda não têm o
+   * `callbackNotifiedAt` (as avisadas antes de ele existir), para não repetirem o aviso uma vez.
+   */
   async findSentCallbackKeys(keys: string[]) {
     if (!keys.length) return new Set<string>();
     const rows = await this.prisma.notification.findMany({

@@ -10,6 +10,8 @@ import { sellGoods } from './helpers/sellGoods';
 import { updateGoods } from './helpers/updateGoods';
 import { searchGoodsPrices } from './helpers/searchGoodsPrices';
 import { searchLocations } from './helpers/serpApiMarketplace';
+import { PrismaPersonalSavingsRepository } from './repositories/prisma/prisma-personal-savings-repository';
+import { PersonalSavingsService } from './personal-savings.service';
 
 /**
  * Os bens da pessoa nos portefólios (por agora as motas): registar, ver, avaliar (à mão ou
@@ -21,10 +23,15 @@ export class GoodsService {
     private readonly repository: PrismaPersonalPortfolioRepository,
     private readonly apiKeys: ApiKeyService,
     private readonly currencyService: CurrencyService,
+    private readonly savingsRepository: PrismaPersonalSavingsRepository,
+    private readonly savings: PersonalSavingsService,
   ) {}
 
-  create(userId: string, dto: CreateGoodsDto) {
-    return createGoods(userId, dto, this.repository, this.currencyService);
+  // O dinheiro pode sair de uma conta poupança (as regras dela e a penalização); depois põe-se em dia
+  async create(userId: string, dto: CreateGoodsDto) {
+    const { assetId, cashPortfolioId } = await createGoods(userId, dto, this.repository, this.currencyService, this.savingsRepository);
+    if (cashPortfolioId) await this.savings.afterCashChange([cashPortfolioId]);
+    return { assetId };
   }
 
   find(userId: string, assetId: string) {
@@ -42,7 +49,8 @@ export class GoodsService {
   }
 
   async sell(userId: string, assetId: string, dto: SellGoodsDto) {
-    await sellGoods(userId, assetId, dto, this.repository);
+    const { cashPortfolioId } = await sellGoods(userId, assetId, dto, this.repository, this.savingsRepository);
+    if (cashPortfolioId) await this.savings.afterCashChange([cashPortfolioId]);
     return this.find(userId, assetId);
   }
 

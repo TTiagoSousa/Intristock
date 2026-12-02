@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DataColumn } from '../dataTypes';
 import { SHOPIFY_ORDER_FIELDS, SHOPIFY_SHOP } from './shopifyOrders';
 
@@ -20,13 +20,17 @@ export function normalizeShop(raw: string) {
 
 /**
  * A ligação campo → coluna: só campos das encomendas e colunas da tabela, uma coluna por campo, e a coluna chave
- * da tabela tem de vir de algum (é por ela que as encomendas se juntam às linhas).
+ * da tabela tem de vir de algum (é por ela que as encomendas se juntam às linhas). Sem `data.personal`
+ * (`canSeePersonal` falso) um campo pessoal (o email, o telefone, o nome e a morada de envio, as notas) só vai para
+ * uma coluna pessoal — senão ficava à vista de quem não os pode ver (403).
  */
-export function assertConnectionMapping(raw: unknown, table: { columns: unknown; keyColumn: string | null }) {
+export function assertConnectionMapping(raw: unknown, table: { columns: unknown; keyColumn: string | null }, canSeePersonal = true) {
   if (!table.keyColumn) throw new BadRequestException('A tabela precisa de uma coluna chave (o número da encomenda) para receber a ligação');
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('A ligação dos campos não é válida');
-  const columns = new Set((table.columns as DataColumn[]).map((c) => c.key));
+  const byKey = new Map((table.columns as DataColumn[]).map((c) => [c.key, c]));
+  const columns = new Set(byKey.keys());
   const fields = new Set(SHOPIFY_ORDER_FIELDS.map((f) => f.field));
+  const personalFields = new Set(SHOPIFY_ORDER_FIELDS.filter((f) => f.personal).map((f) => f.field));
   const mapping: Record<string, string> = {};
   const used = new Set<string>();
   for (const [field, key] of Object.entries(raw as Record<string, unknown>)) {
@@ -34,6 +38,10 @@ export function assertConnectionMapping(raw: unknown, table: { columns: unknown;
     if (!fields.has(field)) throw new BadRequestException(`Campo desconhecido: ${field}`);
     if (typeof key !== 'string' || !columns.has(key)) throw new BadRequestException('Uma das colunas não é da tabela');
     if (used.has(key)) throw new BadRequestException('Dois campos vão para a mesma coluna');
+    const column = byKey.get(key)!;
+    if (!canSeePersonal && personalFields.has(field) && !column.personal) {
+      throw new ForbiddenException(`O campo ${field} tem dados pessoais: só vai para uma coluna pessoal (a «${column.label}» não é)`);
+    }
     used.add(key);
     mapping[field] = key;
   }

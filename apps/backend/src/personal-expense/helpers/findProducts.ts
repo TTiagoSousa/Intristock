@@ -3,6 +3,7 @@ import { CurrencyService } from 'src/currency/currency.service';
 import { PrismaPersonalExpenseRepository } from '../repositories/prisma/prisma-personal-expense-repository';
 import { ExpenseCurrency } from '../repositories/personal-expense-repository';
 import { ProductsQueryDto } from '../dto/personal-expense.dto';
+import { resolveOptionalPage } from 'src/common/page-query';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -76,10 +77,7 @@ export async function findProducts(
     stats.set(purchase.productId, entry);
   }
 
-  return {
-    currency: target,
-    estimatedRates: converter.estimated(),
-    products: products.map((product) => {
+  const all = products.map((product) => {
       const entry = stats.get(product.id);
       return {
         id: product.id,
@@ -93,6 +91,40 @@ export async function findProducts(
         lastPrice: entry ? round(entry.lastPrice) : null,
         lastDate: entry?.lastDate || null,
       };
-    }),
+    });
+
+  const page = resolveOptionalPage(query);
+  if (!page) return { currency: target, estimatedRates: converter.estimated(), products: all };
+
+  // Às páginas: a pesquisa e a categoria (com as de dentro), do maior gasto para o
+  // menor, e quantos itens tem cada categoria (a árvore do ecrã), de todos
+  const categories = query.categoryId && query.categoryId !== 'none' ? await repository.findItemCategories(userId) : [];
+  const inCategory = new Set(query.categoryId && query.categoryId !== 'none' ? [query.categoryId] : []);
+  for (let grew = inCategory.size > 0; grew; ) {
+    grew = false;
+    for (const category of categories)
+      if (category.parentId && inCategory.has(category.parentId) && !inCategory.has(category.id)) {
+        inCategory.add(category.id);
+        grew = true;
+      }
+  }
+  const term = query.q?.trim().toLowerCase() ?? '';
+  const filtered = all
+    .filter((product) => !term || `${product.name} ${product.brand ?? ''}`.toLowerCase().includes(term))
+    .filter((product) =>
+      query.categoryId === 'none'
+        ? !product.categoryId
+        : !inCategory.size || (product.categoryId !== null && inCategory.has(product.categoryId)),
+    )
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const byCategory: Record<string, number> = {};
+  for (const product of all) if (product.categoryId) byCategory[product.categoryId] = (byCategory[product.categoryId] ?? 0) + 1;
+
+  return {
+    currency: target,
+    estimatedRates: converter.estimated(),
+    items: filtered.slice(page.skip, page.skip + page.take),
+    total: filtered.length,
+    counts: { byCategory, uncategorized: all.filter((product) => !product.categoryId).length },
   };
 }

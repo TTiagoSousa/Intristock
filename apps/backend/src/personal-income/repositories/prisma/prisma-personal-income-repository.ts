@@ -85,21 +85,50 @@ export class PrismaPersonalIncomeRepository implements PersonalIncomeRepository 
     await this.prisma.personalIncomeSource.delete({ where: { id: sourceId } });
   }
 
+  private incomesWhere(userId: string, filters: IncomeFilters) {
+    return {
+      userId,
+      ...(filters.from || filters.to
+        ? { date: { gte: filters.from, lte: filters.to } }
+        : {}),
+      ...(filters.kind ? { kind: filters.kind } : {}),
+      ...(filters.sourceId ? { sourceId: filters.sourceId } : {}),
+      ...(filters.status ? { status: filters.status } : {}),
+    };
+  }
+
+  async countIncomes(userId: string, filters: IncomeFilters): Promise<number> {
+    return this.prisma.personalIncome.count({ where: this.incomesWhere(userId, filters) });
+  }
+
+  async sumReceivedByDay(userId: string, filters: IncomeFilters) {
+    if (filters.status && filters.status !== 'received') return [];
+    const rows = await this.prisma.personalIncome.groupBy({
+      by: ['currencyId', 'date'],
+      where: { ...this.incomesWhere(userId, filters), status: 'received' },
+      _sum: { amount: true },
+    });
+    const currencies = await this.prisma.currency.findMany({
+      where: { id: { in: [...new Set(rows.map((row) => row.currencyId))] } },
+      select: { id: true, shortCode: true, symbol: true },
+    });
+    const byId = new Map(currencies.map((currency) => [currency.id, currency]));
+    return rows.map((row) => ({
+      currency: byId.get(row.currencyId) ?? null,
+      date: row.date,
+      amount: Number(row._sum.amount ?? 0),
+    }));
+  }
+
   async findIncomes(
     userId: string,
     filters: IncomeFilters,
+    page?: { skip: number; take: number },
   ): Promise<IncomeWithRefs[]> {
     return this.prisma.personalIncome.findMany({
-      where: {
-        userId,
-        ...(filters.from || filters.to
-          ? { date: { gte: filters.from, lte: filters.to } }
-          : {}),
-        ...(filters.kind ? { kind: filters.kind } : {}),
-        ...(filters.sourceId ? { sourceId: filters.sourceId } : {}),
-        ...(filters.status ? { status: filters.status } : {}),
-      },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      where: this.incomesWhere(userId, filters),
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      ...(page ?? {}),
       include: {
         source: { select: { id: true, name: true, kind: true } },
         currency: CURRENCY,

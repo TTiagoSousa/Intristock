@@ -1,8 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma/client/client';
 import { rateHourForDate } from 'src/currency/helpers/rateHourForDate';
 import { PortfolioTransactionData } from '../personal-portfolio-repository';
+
+// Quantas linhas por escrita em lote (abaixo do limite de parâmetros do Postgres)
+const WRITE_CHUNK = 1000;
+// O tempo máximo da transação que põe os períodos em dia
+const APPLY_TIMEOUT_MS = 120_000;
+
+const chunks = <T>(list: T[], size: number) => {
+  const out: T[][] = [];
+  for (let index = 0; index < list.length; index += size) out.push(list.slice(index, index + size));
+  return out;
+};
 
 // Um plano com as taxas (pela data) e os reforços programados
 const PLAN_INCLUDE = {
@@ -140,39 +152,54 @@ export class PrismaPersonalSavingsRepository {
    * vez, com a hora das cotações só nas de hoje) e apaga os que já não existem.
    */
   async applyPeriods(planId: string, writes: SavingsPeriodWrite[], removeIds: string[], syncedAt: Date) {
-    const rateHours = new Map<string, Date | null>();
-    for (const write of writes)
-      for (const row of write.transactions ?? []) {
-        const day = row.date.toISOString().slice(0, 10);
-        if (!rateHours.has(day)) rateHours.set(day, await rateHourForDate(this.prisma, row.date));
-      }
-    return this.prisma.$transaction(async (tx) => {
-      if (removeIds.length) {
-        await tx.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: { in: removeIds } } });
-        await tx.personalSavingsPeriod.deleteMany({ where: { id: { in: removeIds }, planId } });
-      }
-      for (const write of writes) {
-        const { transactions, ...data } = write;
-        const period = await tx.personalSavingsPeriod.upsert({
-          where: { planId_key: { planId, key: write.key } },
-          create: { ...data, planId },
-          update: data,
-          select: { id: true },
-        });
-        if (!transactions) continue;
-        await tx.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: period.id } });
-        if (transactions.length)
-          await tx.personalPortfolioTransaction.createMany({
-            data: transactions.map((row) => ({
-              ...row,
-              valuationReport: undefined,
-              savingsPeriodId: period.id,
-              rateHour: rateHours.get(row.date.toISOString().slice(0, 10)) ?? null,
-            })),
-          });
-      }
-      await tx.personalSavingsPlan.update({ where: { portfolioId: planId }, data: { syncedAt, lastError: null } });
-    });
+    // A hora das cotações: só as de hoje a levam (`rateHourForDate`), por isso lê-se uma vez
+    const today = new Date().toISOString().slice(0, 10);
+    const todayHour = writes.some((write) => write.transactions?.some((row) => row.date.toISOString().slice(0, 10) === today))
+      ? await rateHourForDate(this.prisma, new Date())
+      : null;
+    const rateHourOf = (date: Date) => (date.toISOString().slice(0, 10) === today ? todayHour : null);
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        if (removeIds.length) {
+          await tx.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: { in: removeIds } } });
+          await tx.personalSavingsPeriod.deleteMany({ where: { id: { in: removeIds }, planId } });
+        }
+        // Os que já existem atualizam-se um a um (o estado fica: um corrigido ou apagado à mão
+        // só muda o calculado); os novos entram de uma vez, com o id já escolhido
+        const existing = new Map(
+          (
+            await tx.personalSavingsPeriod.findMany({
+              where: { planId, key: { in: writes.map((write) => write.key) } },
+              select: { id: true, key: true },
+            })
+          ).map((period) => [period.key, period.id]),
+        );
+        const created: Prisma.PersonalSavingsPeriodCreateManyInput[] = [];
+        const replaced: string[] = [];
+        const rows: Prisma.PersonalPortfolioTransactionCreateManyInput[] = [];
+        for (const write of writes) {
+          const { transactions, ...data } = write;
+          let id = existing.get(write.key);
+          if (id) {
+            await tx.personalSavingsPeriod.update({ where: { id }, data });
+            if (transactions) replaced.push(id);
+          } else {
+            id = randomUUID();
+            created.push({ ...data, id, planId });
+          }
+          for (const row of transactions ?? [])
+            rows.push({ ...row, valuationReport: undefined, savingsPeriodId: id, rateHour: rateHourOf(row.date) });
+        }
+        for (const ids of chunks(replaced, WRITE_CHUNK))
+          await tx.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: { in: ids } } });
+        for (const data of chunks(created, WRITE_CHUNK)) await tx.personalSavingsPeriod.createMany({ data });
+        for (const data of chunks(rows, WRITE_CHUNK)) await tx.personalPortfolioTransaction.createMany({ data });
+        await tx.personalSavingsPlan.update({ where: { portfolioId: planId }, data: { syncedAt, lastError: null } });
+      },
+      // A primeira volta de uma conta antiga grava anos de períodos: mais do que os 5 s de omissão
+      { maxWait: 10_000, timeout: APPLY_TIMEOUT_MS },
+    );
   }
 
   async markError(planId: string, message: string) {

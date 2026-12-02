@@ -5,6 +5,8 @@ export type NotificationKind =
   | 'version_available'
   // O último backup da VM falhou (só os admins)
   | 'backup_failed'
+  // O último backup bom da VM tem mais de 26 h, ou não há nenhum (só os admins)
+  | 'backup_stale'
   // Convites para uma empresa e as respostas (a quem gere os membros)
   | 'company_invite'
   | 'company_invite_answered'

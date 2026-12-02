@@ -335,10 +335,26 @@ export class PrismaCompanyPaymentRepository implements CompanyPaymentRepository 
   async findAllByCompanyId(
     companyId: string,
     pagination: { skip: number; take: number },
+    filters: { q?: string; paymentType?: string } = {},
   ): Promise<PaginatedCompanyPayments> {
+    // A pesquisa (opcional): a referência, o fornecedor ou o membro, sem contar maiúsculas
+    const contains = filters.q ? { contains: filters.q, mode: 'insensitive' as const } : null;
+    const where: Prisma.CompanyPaymentWhereInput = {
+      companyId,
+      ...(filters.paymentType ? { paymentType: filters.paymentType } : {}),
+      ...(contains
+        ? {
+            OR: [
+              { reference: contains },
+              { supplier: { name: contains } },
+              { member: { name: contains } },
+            ],
+          }
+        : {}),
+    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.companyPayment.findMany({
-        where: { companyId },
+        where,
         orderBy: { paymentDate: 'desc' },
         skip: pagination.skip,
         take: pagination.take,
@@ -353,7 +369,7 @@ export class PrismaCompanyPaymentRepository implements CompanyPaymentRepository 
           items: { include: { item: true } },
         },
       }),
-      this.prisma.companyPayment.count({ where: { companyId } }),
+      this.prisma.companyPayment.count({ where }),
     ]);
 
     return { items, total };

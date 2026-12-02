@@ -7,6 +7,9 @@ import { CurrencyService } from 'src/currency/currency.service';
 import { resolveGoodsValuation } from './resolveGoodsValuation';
 import { convertGoodsValuation } from './convertGoodsValuation';
 import { defaultSearchQuery, goodsName } from './goodsNaming';
+import type { PrismaPersonalSavingsRepository } from '../repositories/prisma/prisma-personal-savings-repository';
+import { checkSavingsMove } from './savings/checkSavingsMove';
+import { recordSavingsPenalty } from './savings/recordSavingsPenalty';
 
 const DAY_MS = 86_400_000;
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -18,13 +21,16 @@ const round = (value: number) => Math.round(value * 100) / 100;
  * de agora. O dinheiro: novo (o depósito e a saída no próprio portefólio), de outro
  * portefólio (a saída lá) ou nenhum — uma oferta, ou uma compra que não se quer ligar a um
  * portefólio —, e aí o valor entra de fora (\`in_kind\`), para a rentabilidade não o contar
- * como ganho.
+ * como ganho. Se o dinheiro sai de um portefólio com as regras de uma conta poupança na
+ * moeda dele, é um levantamento como os à mão: cumpre-as e, antes do fim do prazo, grava
+ * a penalização.
  */
 export async function createGoods(
   userId: string,
   dto: CreateGoodsDto,
   repository: PrismaPersonalPortfolioRepository,
   currencyService: CurrencyService,
+  savings: PrismaPersonalSavingsRepository,
 ) {
   const portfolioId = dto.portfolioId;
   const portfolio = await repository.findPortfolio(userId, portfolioId);
@@ -54,6 +60,14 @@ export async function createGoods(
     if (cashPortfolio.source === 'api') throw new BadRequestException('O dinheiro não pode sair de um portefólio de uma corretora');
   }
 
+  const notes = dto.notes?.trim() || null;
+  const amount = round(price ?? valuation?.value ?? 0);
+  // O dinheiro de um portefólio que já existe: as regras da conta poupança, se as tiver (antes de criar o bem)
+  const move =
+    cash === 'portfolio'
+      ? await checkSavingsMove(cashPortfolioId, currency.id, 'withdrawal', dto.date.slice(0, 10), amount, savings)
+      : { plan: null, penalty: 0 };
+
   const details = { ...dto.details, searchQuery: dto.details.searchQuery?.trim() || defaultSearchQuery(dto.details) };
   const every = dto.valuationEveryDays ?? null;
   const asset = await repository.createGoodsAsset({
@@ -66,9 +80,7 @@ export async function createGoods(
     valuationNextAt: every ? new Date(Date.now() + every * DAY_MS) : null,
   });
 
-  const notes = dto.notes?.trim() || null;
-  const amount = round(price ?? valuation?.value ?? 0);
-  const base = { assetId: asset.id, date, currencyId: currency.id, bankAccountId: null, notes };
+  const base ={ assetId: asset.id, date, currencyId: currency.id, bankAccountId: null, notes };
   const rows: PortfolioTransactionData[] = [];
   const cashAsset = cash === 'new' ? await repository.ensureCashAsset(currency) : null;
   if (cashAsset) rows.push({ ...base, portfolioId, assetId: cashAsset.id, kind: 'deposit', quantity: amount, price: null, amount });
@@ -96,6 +108,11 @@ export async function createGoods(
       amount: round(valuation.value),
       valuationReport: valuation.report,
     });
-  await repository.createTransactions(rows);
-  return { assetId: asset.id };
+  const saved = await repository.createTransactions(rows);
+  const cashRow = saved.find((row) => row.portfolioId === cashPortfolioId && row.kind === 'transfer_out');
+  if (move.plan && cashRow && move.penalty > 0) {
+    const cashOfPlan = await repository.ensureCashAsset(currency);
+    await recordSavingsPenalty(savings, move.plan.portfolioId, cashRow, cashOfPlan.id, move.penalty);
+  }
+  return { assetId: asset.id, cashPortfolioId: cash === 'portfolio' ? cashPortfolioId : null };
 }

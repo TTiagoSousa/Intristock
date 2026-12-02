@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { Prisma } from 'src/generated/prisma/client/client';
 
 /** As cotações de hora a hora das moedas do site (unidades por 1 USD). */
 @Injectable()
@@ -26,32 +27,34 @@ export class PrismaCurrencyHourRateRepository {
     });
   }
 
-  // Todas as horas entre `from` (incluída) e `until` (de fora)
-  async findBetween(from: Date, until: Date, currencyIds: string[]) {
+  // A última hora guardada de cada dia (UTC) e de cada moeda, entre `from` (incluída) e
+  // `until` (de fora): o conversor só lê essa nos valores sem hora própria, por isso não
+  // se carregam as 24 de cada dia. Escolhida na base (`DISTINCT ON`): o `distinct` do
+  // Prisma 7 traz as linhas todas e escolhe em memória.
+  async findLastOfDays(from: Date, until: Date, currencyIds: string[]) {
     if (!currencyIds.length) return [];
-    return this.prisma.currencyHourRate.findMany({
-      where: {
-        hour: { gte: from, lt: until },
-        currencyId: { in: currencyIds },
-      },
-    });
+    return this.prisma.$queryRaw<{ hour: Date; currencyId: string; rate: Prisma.Decimal }[]>`
+      SELECT DISTINCT ON ((r."hour" AT TIME ZONE 'UTC')::date, r."currencyId")
+             r."hour", r."currencyId", r."rate"
+        FROM "CurrencyHourRate" r
+       WHERE r."hour" >= ${from} AND r."hour" < ${until}
+         AND r."currencyId" IN (${Prisma.join(currencyIds)})
+       ORDER BY (r."hour" AT TIME ZONE 'UTC')::date, r."currencyId", r."hour" DESC`;
   }
 
-  // Os dias (YYYY-MM-DD) entre os dois que já têm alguma hora guardada
-  // Os dias em que todas estas moedas têm pelo menos uma hora (uma moeda nova, como a
-  // libra, faz faltar os dias que só têm as outras)
+  // Os dias (YYYY-MM-DD, UTC) entre os dois em que todas estas moedas têm pelo menos uma
+  // hora (uma moeda nova, como a libra, faz faltar os dias que só têm as outras). Contado
+  // na base: voltam só os dias, não as linhas.
   async daysWithRates(from: Date, until: Date, currencyIds: string[]) {
-    const rows = await this.prisma.currencyHourRate.findMany({
-      where: { hour: { gte: from, lt: until }, currencyId: { in: currencyIds } },
-      select: { hour: true, currencyId: true },
-      distinct: ['hour', 'currencyId'],
-    });
-    const byDay = new Map<string, Set<string>>();
-    for (const row of rows) {
-      const day = row.hour.toISOString().slice(0, 10);
-      byDay.set(day, (byDay.get(day) ?? new Set()).add(row.currencyId));
-    }
-    return new Set([...byDay].filter(([, ids]) => ids.size >= currencyIds.length).map(([day]) => day));
+    if (!currencyIds.length) return new Set<string>();
+    const rows = await this.prisma.$queryRaw<{ day: string }[]>`
+      SELECT to_char((r."hour" AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS "day"
+        FROM "CurrencyHourRate" r
+       WHERE r."hour" >= ${from} AND r."hour" < ${until}
+         AND r."currencyId" IN (${Prisma.join(currencyIds)})
+       GROUP BY 1
+      HAVING COUNT(DISTINCT r."currencyId") >= ${currencyIds.length}`;
+    return new Set(rows.map((row) => row.day));
   }
 
   // O dia da primeira transação de um portefólio (de quem for): daí para cá

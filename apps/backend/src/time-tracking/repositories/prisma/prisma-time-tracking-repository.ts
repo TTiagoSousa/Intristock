@@ -437,23 +437,7 @@ export class PrismaTimeTrackingRepository {
       ]);
       return { rows: rows.map(toRated), total };
     }
-    const conditions = [
-      Prisma.sql`c."companyId" = ${filter.companyId}`,
-      Prisma.sql`e."billable" AND e."seconds" > 0`,
-      Prisma.sql`COALESCE(p."isBillable", true) AND COALESCE(cl."billing", '') <> 'none'`,
-    ];
-    if (filter.connectionId) conditions.push(Prisma.sql`e."connectionId" = ${filter.connectionId}`);
-    if (filter.clientId) conditions.push(Prisma.sql`e."clientId" = ${filter.clientId}`);
-    if (filter.personId) conditions.push(Prisma.sql`e."personId" = ${filter.personId}`);
-    if (filter.from) conditions.push(Prisma.sql`e."start" >= ${filter.from}`);
-    if (filter.to) conditions.push(Prisma.sql`e."start" < ${filter.to}`);
-    const paid = Prisma.sql`COALESCE((SELECT SUM(a."seconds") FROM "TimeTrackingAllocation" a WHERE a."entryId" = e."id"), 0)`;
-    conditions.push(status === 'paid' ? Prisma.sql`${paid} >= e."seconds"` : Prisma.sql`${paid} < e."seconds"`);
-    const from = Prisma.sql`"TimeTrackingEntry" e
-      JOIN "TimeTrackingConnection" c ON c."id" = e."connectionId"
-      LEFT JOIN "TimeTrackingProject" p ON p."id" = e."projectId"
-      LEFT JOIN "TimeTrackingClient" cl ON cl."id" = e."clientId"
-      WHERE ${Prisma.join(conditions, ' AND ')}`;
+    const from = this.billedEntriesFrom(filter, status);
     const [ids, [count]] = await Promise.all([
       this.prisma.$queryRaw<{ id: string }[]>`
         SELECT e."id" FROM ${from} ORDER BY e."start" DESC, e."id" DESC LIMIT ${take} OFFSET ${skip}`,
@@ -467,6 +451,44 @@ export class PrismaTimeTrackingRepository {
         })
       : [];
     return { rows: rows.map(toRated), total: count?.total ?? 0 };
+  }
+
+  /**
+   * Todos os registos com horas por pagar (os pagos em parte também), do mais recente: os mesmos
+   * do `status=unpaid` da lista, sem páginas. Escolhidos na base, para não ler os pagos.
+   */
+  async findUnpaidEntries(filter: EntryFilter): Promise<RatedEntry[]> {
+    const ids = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT e."id" FROM ${this.billedEntriesFrom(filter, 'unpaid')}`;
+    if (!ids.length) return [];
+    const rows = await this.prisma.timeTrackingEntry.findMany({
+      where: { id: { in: ids.map((row) => row.id) } },
+      select: RATED_ENTRY,
+      orderBy: { start: 'desc' },
+    });
+    return rows.map(toRated);
+  }
+
+  // O FROM … WHERE dos registos que se cobram (como o `entryBillable`, com horas), pagos por
+  // inteiro (`paid`) ou com horas por pagar (`unpaid`), pela soma das alocações
+  private billedEntriesFrom(filter: EntryFilter, status: 'paid' | 'unpaid') {
+    const conditions = [
+      Prisma.sql`c."companyId" = ${filter.companyId}`,
+      Prisma.sql`e."billable" AND e."seconds" > 0`,
+      Prisma.sql`COALESCE(p."isBillable", true) AND COALESCE(cl."billing", '') <> 'none'`,
+    ];
+    if (filter.connectionId) conditions.push(Prisma.sql`e."connectionId" = ${filter.connectionId}`);
+    if (filter.clientId) conditions.push(Prisma.sql`e."clientId" = ${filter.clientId}`);
+    if (filter.personId) conditions.push(Prisma.sql`e."personId" = ${filter.personId}`);
+    if (filter.from) conditions.push(Prisma.sql`e."start" >= ${filter.from}`);
+    if (filter.to) conditions.push(Prisma.sql`e."start" < ${filter.to}`);
+    const paid = Prisma.sql`COALESCE((SELECT SUM(a."seconds") FROM "TimeTrackingAllocation" a WHERE a."entryId" = e."id"), 0)`;
+    conditions.push(status === 'paid' ? Prisma.sql`${paid} >= e."seconds"` : Prisma.sql`${paid} < e."seconds"`);
+    return Prisma.sql`"TimeTrackingEntry" e
+      JOIN "TimeTrackingConnection" c ON c."id" = e."connectionId"
+      LEFT JOIN "TimeTrackingProject" p ON p."id" = e."projectId"
+      LEFT JOIN "TimeTrackingClient" cl ON cl."id" = e."clientId"
+      WHERE ${Prisma.join(conditions, ' AND ')}`;
   }
 
   // --- liquidações ---

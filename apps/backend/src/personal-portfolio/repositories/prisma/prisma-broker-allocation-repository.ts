@@ -9,7 +9,9 @@ const IMPORTED_ROW = {
   assetId: true,
   currencyId: true,
   kind: true,
+  date: true,
   quantity: true,
+  amount: true,
   externalId: true,
   allocationPinned: true,
   asset: { select: { name: true, ticker: true, isin: true, subClass: true } },
@@ -23,8 +25,9 @@ export type ImportedRow = Prisma.PersonalPortfolioTransactionGetPayload<{ select
 export class PrismaBrokerAllocationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Da mais antiga à mais recente: se houver duas para o mesmo ativo ou moeda (de antes do lock), a última ganha
   async findAllocations(connectionId: string) {
-    return this.prisma.brokerAllocation.findMany({ where: { connectionId } });
+    return this.prisma.brokerAllocation.findMany({ where: { connectionId }, orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }] });
   }
 
   // Todas as linhas que a ligação importou, estejam onde estiverem
@@ -74,6 +77,9 @@ export class PrismaBrokerAllocationRepository {
     portfolioId: string | null,
   ) {
     await this.prisma.$transaction(async (tx) => {
+      // O único (ligação, ativo, moeda) não trava os nulos (no Postgres dois NULL são diferentes): duas escolhas ao
+      // mesmo tempo podiam deixar duas linhas. Uma de cada vez por ligação, até ao fim da transação
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`broker-allocation:${connectionId}`}::text))`;
       await tx.brokerAllocation.deleteMany({
         where: { connectionId, assetId: target.assetId, currencyId: target.currencyId },
       });

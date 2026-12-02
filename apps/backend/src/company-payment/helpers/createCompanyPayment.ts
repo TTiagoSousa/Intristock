@@ -332,7 +332,8 @@ export async function createCompanyPayment(
     companyId,
     paymentType: dto.paymentType,
     partyType: dto.partyType,
-    supplierId: dto.supplierId,
+    // Só a contraparte fornecedor leva fornecedor (um membro ou o sócio com um supplierId ficava contado nos dois)
+    supplierId: dto.partyType === 'supplier' ? dto.supplierId : undefined,
     memberId: dto.partyType === 'member' ? dto.memberId : undefined,
     memberPayId: dto.partyType === 'member' ? dto.memberPayId : undefined,
     memberPayPeriod:

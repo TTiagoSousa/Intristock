@@ -42,6 +42,7 @@ import { logLeadCall } from './helpers/logLeadCall';
 import { createLeadOutcome, updateLeadOutcome } from './helpers/saveLeadOutcome';
 import { bulkLeads } from './helpers/bulkLeads';
 import { summarizeLeads } from './helpers/summarizeLeads';
+import { assertNoPersonalColumns } from './helpers/assertNoPersonalColumns';
 
 const DASHBOARD_MAX_DAYS = 366;
 const timeZoneOf = (raw?: string) => {
@@ -71,6 +72,16 @@ export class CompanyLeadService {
 
   private access(userId: string, companyId: string, permission: LeadPermission) {
     return assertDataAccess(userId, companyId, this.companyRepository, permission, 'Não tens acesso às leads desta empresa');
+  }
+
+  /**
+   * As definições de uma secção (o quadro, as automações, os resultados): gerir as Leads e ver os Dados (a origem e as
+   * colunas vêm deles). Devolve se quem pede vê as colunas pessoais (`data.personal`).
+   */
+  private async settingsAccess(userId: string, companyId: string) {
+    await this.access(userId, companyId, 'leads.manage');
+    const { canSeePersonal } = await assertDataAccess(userId, companyId, this.companyRepository, 'data.view');
+    return canSeePersonal;
   }
 
   private async peopleIds(companyId: string) {
@@ -108,12 +119,16 @@ export class CompanyLeadService {
 
   /**
    * Lê a origem de uma secção, cria as leads das linhas novas e corre as automações (o quadro e a tarefa em fundo
-   * usam o mesmo). Sem •••: as automações veem os dados todos (o que sai para o ecrã esconde-se depois).
+   * usam o mesmo). Sem •••: as automações veem os dados todos (o que sai para o ecrã esconde-se depois). As leads lêem-se
+   * uma vez; das que não passam os filtros só se pedem as linhas das que ainda contam: as que uma automação pôs numa
+   * coluna (ficam à vista) e, só quando o quadro as pede (`show`), as arquivadas e as que saíram. Com a lista cortada
+   * (mais de `MAX_BOARD_ROWS`) não se sabe se uma que não veio passa, por isso pedem-se as outras não arquivadas.
    */
-  async syncBoard(board: LeadBoardRecord, stages: LeadStageRecord[]) {
+  async syncBoard(board: LeadBoardRecord, stages: LeadStageRecord[], show: { archived?: boolean; left?: boolean } = {}) {
     const companyId = board.companyId;
     let leads = await this.repository.findLeads(board.id);
     const rules = await this.repository.findRules(board.id);
+    const wanted = (lead: (typeof leads)[number]) => Boolean(lead.movedByRuleId) || (lead.archivedAt ? show.archived === true : show.left === true);
 
     let read: Awaited<ReturnType<CompanyDataService['readSource']>>;
     let sourceName: string | null = null;
@@ -127,8 +142,13 @@ export class CompanyLeadService {
         search: board.search ?? undefined,
         only: (board.only as ViewFilter | null) ?? undefined,
         limit: MAX_BOARD_ROWS,
-        extraRefs: leads.map((l) => l.rowKey),
+        extraRefs: leads.filter(wanted).map((l) => l.rowKey),
       });
+      if (read.total > read.rows.length) {
+        const have = new Set([...read.rows, ...read.extra].map((r) => r.ref));
+        const more = leads.filter((l) => !l.archivedAt && !have.has(l.rowKey)).map((l) => l.rowKey);
+        if (more.length) read.extra.push(...(await this.data.readSource(companyId, source, true, { limit: 0, extraRefs: more })).extra);
+      }
     } catch (e) {
       // A origem mudou (uma coluna dos filtros saiu, a tabela desapareceu): o quadro abre com o aviso
       if (!(e instanceof BadRequestException || e instanceof NotFoundException)) throw e;
@@ -143,9 +163,11 @@ export class CompanyLeadService {
       const missing = read.rows
         .map((row, index) => ({ rowKey: row.ref, position: UNTOUCHED_POSITION + index }))
         .filter((row) => !known.has(row.rowKey));
-      if (entry && (await this.repository.createMissingLeads(board.id, entry.id, missing))) leads = await this.repository.findLeads(board.id);
-      const applied = await applyLeadRules(this.repository, { leads, rules, columns: read.columns, rows: [...read.rows, ...read.extra] });
-      if (applied) leads = await this.repository.findLeads(board.id);
+      if (entry && (await this.repository.createMissingLeads(board.id, entry.id, missing))) {
+        const created = await this.repository.findLeadsByRowKeys(board.id, missing.map((m) => m.rowKey));
+        leads = [...leads, ...created.filter((l) => !known.has(l.rowKey))];
+      }
+      leads = (await applyLeadRules(this.repository, { leads, rules, columns: read.columns, rows: [...read.rows, ...read.extra] })).leads;
     }
     return { leads, rules, read, sourceName, error };
   }
@@ -154,7 +176,7 @@ export class CompanyLeadService {
     const showArchived = show.archived === true;
     const { company, canSeePersonal } = await this.access(userId, companyId, 'leads.view');
     const { board, stages } = await this.boardWithStages(companyId, boardId);
-    const { leads, rules, read, sourceName, error } = await this.syncBoard(board, stages);
+    const { leads, rules, read, sourceName, error } = await this.syncBoard(board, stages, { archived: showArchived, left: show.left === true });
     const [outcomes, people] = await Promise.all([this.repository.findOutcomes(board.id), findLeadPeople(this.companyRepository, this.repository, company)]);
     const cardColumns = board.cardColumns as string[];
     const keep = [...new Set([board.titleColumn, board.phoneColumn, ...cardColumns].filter((k): k is string => Boolean(k)))];
@@ -188,13 +210,14 @@ export class CompanyLeadService {
   }
 
   async createBoard(userId: string, companyId: string, dto: CreateLeadBoardDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    const canSeePersonal = await this.settingsAccess(userId, companyId);
     const { columns } = await this.data.sourceInfo(companyId, { type: dto.sourceType, id: dto.sourceId });
+    if (!canSeePersonal) assertNoPersonalColumns({ filters: dto.filters, search: dto.search }, columns, 'filters');
     return createLeadBoard(this.repository, companyId, userId, dto, columns);
   }
 
   async updateBoard(userId: string, companyId: string, boardId: string, dto: UpdateLeadBoardDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    const canSeePersonal = await this.settingsAccess(userId, companyId);
     const board = await this.boardOf(companyId, boardId);
     if (Boolean(dto.sourceType) !== Boolean(dto.sourceId)) throw new BadRequestException('A origem precisa do tipo e do id');
     const touchesSettings = ['sourceId', 'filters', 'search', 'only', 'phoneColumn', 'titleColumn', 'cardColumns'].some(
@@ -202,6 +225,13 @@ export class CompanyLeadService {
     );
     const source: DataSource = dto.sourceType && dto.sourceId ? { type: dto.sourceType, id: dto.sourceId } : sourceOf(board);
     const columns = touchesSettings ? (await this.data.sourceInfo(companyId, source)).columns : null;
+    if (!canSeePersonal && columns) {
+      // Os filtros que ficam (os novos, ou os de antes numa origem nova) e a pesquisa, se muda
+      const sourceChanged = dto.sourceId !== undefined && dto.sourceId !== sourceOf(board).id;
+      const filters = dto.filters ?? (sourceChanged ? board.filters : undefined);
+      const search = dto.search !== undefined && dto.search !== board.search ? dto.search : sourceChanged ? board.search : null;
+      assertNoPersonalColumns({ filters, search }, columns, 'filters');
+    }
     return updateLeadBoard(this.repository, board, dto, columns);
   }
 
@@ -245,19 +275,21 @@ export class CompanyLeadService {
   }
 
   async createRule(userId: string, companyId: string, boardId: string, dto: CreateLeadRuleDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    const canSeePersonal = await this.settingsAccess(userId, companyId);
     const { board, stages } = await this.boardWithStages(companyId, boardId);
     const { columns } = await this.data.sourceInfo(companyId, sourceOf(board));
+    if (!canSeePersonal) assertNoPersonalColumns({ filters: dto.conditions }, columns, 'rule');
     return createLeadRule(this.repository, board, stages, userId, dto, columns, await this.peopleIds(companyId));
   }
 
   async updateRule(userId: string, companyId: string, boardId: string, ruleId: string, dto: UpdateLeadRuleDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    const canSeePersonal = await this.settingsAccess(userId, companyId);
     const { board, stages } = await this.boardWithStages(companyId, boardId);
     const rules = await this.repository.findRules(board.id);
     const rule = rules.find((r) => r.id === ruleId);
     if (!rule) throw new NotFoundException('Automação não encontrada');
     const { columns } = await this.data.sourceInfo(companyId, sourceOf(board));
+    if (!canSeePersonal) assertNoPersonalColumns({ filters: dto.conditions }, columns, 'rule');
     return updateLeadRule(this.repository, rules, rule, stages, dto, columns, await this.peopleIds(companyId));
   }
 
@@ -377,13 +409,13 @@ export class CompanyLeadService {
   }
 
   async createOutcome(userId: string, companyId: string, boardId: string, dto: CreateLeadOutcomeDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    await this.settingsAccess(userId, companyId);
     const { board, stages } = await this.boardWithStages(companyId, boardId);
     return createLeadOutcome(this.repository, board.id, stages, await this.repository.findOutcomes(board.id), dto);
   }
 
   async updateOutcome(userId: string, companyId: string, boardId: string, outcomeId: string, dto: UpdateLeadOutcomeDto) {
-    await this.access(userId, companyId, 'leads.manage');
+    await this.settingsAccess(userId, companyId);
     const { board, stages } = await this.boardWithStages(companyId, boardId);
     const outcomes = await this.repository.findOutcomes(board.id);
     const outcome = outcomes.find((o) => o.id === outcomeId);
@@ -444,13 +476,16 @@ export class CompanyLeadService {
     };
   }
 
-  /** O título de cada lead (a coluna do título da secção; sem ela, a chave de A numa unida). */
-  async leadTitles(board: LeadBoardRecord, rowKeys: string[]) {
+  /**
+   * O título de cada lead (a coluna do título da secção; sem ela, a chave de A numa unida), como o vê quem o recebe:
+   * sem `data.personal` (`canSeePersonal` falso) uma coluna pessoal sai em •••.
+   */
+  async leadTitles(board: LeadBoardRecord, rowKeys: string[], canSeePersonal: boolean) {
     const fallback = (rowKey: string) => rowKey.split('|')[0] || rowKey;
     const titles = new Map(rowKeys.map((k) => [k, fallback(k)]));
     if (!board.titleColumn || !rowKeys.length) return titles;
     try {
-      const read = await this.data.readSource(board.companyId, sourceOf(board), true, { limit: 0, extraRefs: rowKeys });
+      const read = await this.data.readSource(board.companyId, sourceOf(board), canSeePersonal, { limit: 0, extraRefs: rowKeys });
       for (const row of read.extra) {
         const value = row.values[board.titleColumn];
         if (value !== null && value !== undefined && value !== '') titles.set(row.ref, String(value));

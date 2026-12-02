@@ -11,8 +11,8 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 const CHECK_STAGGER_MS = 150_000;
 
 /**
- * O aviso aos admins quando o backup da VM falha (o `backup.json` do
- * deploy/proxmox/backup.sh, ver `checkBackupStatus`).
+ * O aviso aos admins quando o backup da VM falha ou o último bom tem mais de 26 h (o
+ * `backup.json` do deploy/proxmox/backup.sh, ver `checkBackupStatus`).
  */
 @Injectable()
 export class BackupWatchService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -42,8 +42,15 @@ export class BackupWatchService implements OnApplicationBootstrap, OnModuleDestr
 
   private async check() {
     try {
-      const at = await checkBackupStatus(this.repository, this.notifications);
-      if (at) this.logger.warn(`O backup de ${at} falhou (admins avisados)`);
+      const alert = await checkBackupStatus(this.repository, this.notifications);
+      if (alert?.kind === 'backup_failed') this.logger.warn(`O backup de ${alert.at} falhou (admins avisados)`);
+      if (alert?.kind === 'backup_stale') {
+        this.logger.warn(
+          alert.lastOkAt
+            ? `O último backup bom é de ${alert.lastOkAt}, há mais de 26 h (admins avisados)`
+            : 'Não há backup.json nesta VM: o backup nunca correu (admins avisados)',
+        );
+      }
     } catch (error) {
       this.logger.warn(`Não deu para ver o estado do backup: ${String(error)}`);
     }

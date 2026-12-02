@@ -14,6 +14,7 @@ export async function updateDataTable(
   repository: PrismaCompanyDataRepository,
   table: DataTableRecord,
   input: { name?: string; columns?: unknown; keyColumn?: string | null },
+  canSeePersonal: boolean,
 ) {
   const data: Prisma.CompanyDataTableUncheckedUpdateInput = {};
   const current = table.columns as unknown as DataColumn[];
@@ -26,7 +27,8 @@ export async function updateDataTable(
   }
 
   if (input.columns !== undefined) {
-    columns = assertColumns(input.columns, current);
+    // Sem data.personal o «pessoal» das colunas que já há não muda (403)
+    columns = assertColumns(input.columns, current, canSeePersonal);
     const kept = new Set(columns.map((c) => c.key));
     const removed = current.filter((c) => !kept.has(c.key));
     if (removed.length) {

@@ -109,6 +109,7 @@ export interface CompanyPaymentRepository {
   findAllByCompanyId(
     companyId: string,
     pagination: { skip: number; take: number },
+    filters?: { q?: string; paymentType?: string },
   ): Promise<PaginatedCompanyPayments>;
   findForMonthlyTotals(
     companyId: string,

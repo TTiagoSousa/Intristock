@@ -6,6 +6,10 @@ import { PrismaPersonalPortfolioRepository } from '../repositories/prisma/prisma
 import { PortfolioTransactionData } from '../repositories/personal-portfolio-repository';
 import { CreatePositionTransactionDto } from '../dto/personal-portfolio.dto';
 import { compareLedger, POSITION_SIGN } from './portfolioLedger';
+import { serializeByKey } from './serializeByKey';
+import type { PrismaPersonalSavingsRepository } from '../repositories/prisma/prisma-personal-savings-repository';
+import { checkSavingsMove } from './savings/checkSavingsMove';
+import { recordSavingsPenalty } from './savings/recordSavingsPenalty';
 
 // Os mercados de cripto que se escolhem à mão
 const CRYPTO_SOURCES = ['binance', 'coinbase'];
@@ -13,21 +17,6 @@ const CRYPTO_SOURCES = ['binance', 'coinbase'];
 const AMOUNT_DIGITS = 8;
 const PRICE_DIGITS = 10;
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
-
-// A fila de cada mercado num portefólio (só neste processo)
-const queues = new Map<string, Promise<unknown>>();
-
-/** Corre `run` depois das que já estão na fila da mesma chave. */
-function serialize<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(run);
-  queues.set(key, next);
-  void next
-    .catch(() => undefined)
-    .then(() => {
-      if (queues.get(key) === next) queues.delete(key);
-    });
-  return next;
-}
 
 /**
  * Uma venda tem de caber no que se tem nesse dia e não pode deixar a posição negativa em
@@ -74,7 +63,10 @@ async function assertCanSell(
  * próprio ou outro. Com dinheiro novo, junta-se o depósito (compra) ou o levantamento
  * (venda) no próprio, para a rentabilidade não contar o dinheiro como ganho. O mercado é
  * uma ação do Yahoo (criada da primeira vez) ou um par da Binance ou da Coinbase; os
- * fechos dele põem-se logo em dia. Não se vende mais do que se tem no portefólio.
+ * fechos dele põem-se logo em dia. Não se vende mais do que se tem no portefólio. Se o
+ * dinheiro sai de (ou vai para) um portefólio com as regras de uma conta poupança na moeda
+ * dele, conta como um levantamento (ou depósito) à mão: tem de as cumprir e, antes do fim
+ * do prazo, grava a penalização.
  */
 export async function createPositionTransaction(
   userId: string,
@@ -82,6 +74,7 @@ export async function createPositionTransaction(
   dto: CreatePositionTransactionDto,
   repository: PrismaPersonalPortfolioRepository,
   stocks: StockPriceService,
+  savings: PrismaPersonalSavingsRepository,
 ) {
   const portfolio = await repository.findPortfolio(userId, portfolioId);
   if (!portfolio) throw new NotFoundException('Portefólio não encontrado');
@@ -154,9 +147,20 @@ export async function createPositionTransaction(
   // Uma de cada vez por mercado no portefólio: duas vendas ao mesmo tempo não podem ver as
   // duas a mesma quantidade. O backend corre num só processo, por isso chega uma fila em
   // memória (a verificação e a gravação ficam juntas dentro dela)
-  const created = await serialize(`${portfolioId}:${listing.instrumentId}`, async () => {
+  const created = await serializeByKey(`${portfolioId}:${listing.instrumentId}`, async () => {
     if (dto.kind === 'sell') await assertCanSell(portfolioId, listing.instrumentId, date, dto.quantity, repository, externalAt);
-    return repository.createTransactions(rows);
+    // O dinheiro de um portefólio que já existe: as regras da conta poupança, se as tiver
+    const move =
+      dto.cash === 'portfolio'
+        ? await checkSavingsMove(cashPortfolioId, currency.id, dto.kind === 'buy' ? 'withdrawal' : 'deposit', dto.date.slice(0, 10), amount, savings)
+        : { plan: null, penalty: 0 };
+    const saved = await repository.createTransactions(rows);
+    const cashRow = saved.find((row) => row.portfolioId === cashPortfolioId && row.kind === 'transfer_out');
+    if (move.plan && cashRow && move.penalty > 0) {
+      const cash = await repository.ensureCashAsset(currency);
+      await recordSavingsPenalty(savings, move.plan.portfolioId, cashRow, cash.id, move.penalty);
+    }
+    return saved;
   });
   // Os fechos deste mercado, até hoje (em fundo: a resposta não espera)
   void stocks.syncPrices([listing.instrumentId]);

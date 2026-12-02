@@ -43,7 +43,7 @@ export interface PlatformRepository {
     countryId?: string;
     isActive?: boolean;
   }): Promise<Platform>;
-  findAll(): Promise<Platform[]>;
+  findAll(types?: string[]): Promise<Platform[]>;
   findById(id: string): Promise<Platform | null>;
   findByType(type: string): Promise<Platform[]>;
   createExternal(data: ExternalPlatformData): Promise<Platform>;

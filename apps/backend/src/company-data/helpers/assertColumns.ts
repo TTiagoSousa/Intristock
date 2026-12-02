@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DATA_COLUMN_TYPES, DataColumn, MAX_COLUMNS } from './dataTypes';
 
 const KEY = /^[a-z0-9_]{1,64}$/;
@@ -17,15 +17,18 @@ export function columnKeyOf(label: string) {
 
 /**
  * Valida e limpa as colunas que vêm do ecrã. As que não trazem `key` ganham uma
- * do nome (sem repetir); as de antes (`existing`) mantêm a sua.
+ * do nome (sem repetir); as de antes (`existing`) mantêm a sua. Sem `data.personal`
+ * (`canSeePersonal` falso) não se muda o «pessoal» de nenhuma coluna de antes — nem
+ * tirando-a e voltando a pô-la com a mesma chave, que as linhas guardam os valores por ela.
  */
-export function assertColumns(input: unknown, existing: DataColumn[] = []): DataColumn[] {
+export function assertColumns(input: unknown, existing: DataColumn[] = [], canSeePersonal = true): DataColumn[] {
   if (!Array.isArray(input) || input.length === 0) throw new BadRequestException('A tabela precisa de pelo menos uma coluna');
   if (input.length > MAX_COLUMNS) throw new BadRequestException(`No máximo ${MAX_COLUMNS} colunas`);
 
   const used = new Set<string>();
   const labels = new Set<string>();
   const existingKeys = new Set(existing.map((c) => c.key));
+  const existingByKey = new Map(existing.map((c) => [c.key, c]));
 
   return input.map((raw, index) => {
     const c = (raw ?? {}) as Partial<DataColumn>;
@@ -46,11 +49,17 @@ export function assertColumns(input: unknown, existing: DataColumn[] = []): Data
     if (used.has(key)) throw new BadRequestException(`Há duas colunas com a chave «${key}»`);
     used.add(key);
 
+    const personal = c.personal === true;
+    const before = existingByKey.get(key);
+    if (!canSeePersonal && before && before.personal !== personal) {
+      throw new ForbiddenException(`Só quem vê os dados pessoais muda o «pessoal» da coluna «${label}»`);
+    }
+
     return {
       key,
       label,
       type: c.type!,
-      personal: c.personal === true,
+      personal,
       hidden: c.hidden === true,
       sourceHeader: typeof c.sourceHeader === 'string' && c.sourceHeader.trim() ? c.sourceHeader.trim().slice(0, 120) : null,
     };

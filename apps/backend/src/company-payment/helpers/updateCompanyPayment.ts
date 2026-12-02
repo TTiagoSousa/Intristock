@@ -45,8 +45,10 @@ export async function updateCompanyPayment(
   }
 
   // --- validação do que vem por referência ---------------------------------
-  if (dto.supplierId) {
-    const supplier = await companySupplierRepository.findById(dto.supplierId);
+  // Só um pagamento a um fornecedor muda de fornecedor (noutra contraparte o supplierId ignora-se)
+  const supplierId = payment.partyType === 'supplier' ? dto.supplierId : undefined;
+  if (supplierId) {
+    const supplier = await companySupplierRepository.findById(supplierId);
 
     if (!supplier || supplier.companyId !== companyId) {
       throw new BadRequestException('O fornecedor não pertence a esta empresa');
@@ -184,7 +186,7 @@ export async function updateCompanyPayment(
       reference: dto.reference,
       paymentDate: dto.paymentDate ? paymentDate : undefined,
       status: dto.status,
-      supplierId: dto.supplierId,
+      supplierId,
       fromBankAccountId: dto.fromBankAccountId,
       toBankAccountId: dto.toBankAccountId,
       exchangeRate: rate?.exchangeRate,

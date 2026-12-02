@@ -84,7 +84,9 @@ export interface PersonalDebtRepository {
   findMovements(
     userId: string,
     filters: DebtMovementFilters,
+    page?: { skip: number; take: number },
   ): Promise<DebtMovementWithRefs[]>;
+  countMovements(userId: string, filters: DebtMovementFilters): Promise<number>;
   findMovement(
     userId: string,
     movementId: string,

@@ -19,7 +19,7 @@ import {
 import { saveIncomeSource } from './helpers/saveIncomeSource';
 import { deleteIncomeSource } from './helpers/deleteIncomeSource';
 import { saveIncome } from './helpers/saveIncome';
-import { findIncomes } from './helpers/findIncomes';
+import { findIncomeRegister } from './helpers/findIncomes';
 import { findExpectedIncomes } from './helpers/findExpectedIncomes';
 import { expectedWindowStart } from './helpers/expectedWindowStart';
 import { summarizeIncomes } from './helpers/summarizeIncomes';
@@ -70,7 +70,7 @@ export class PersonalIncomeService {
   }
 
   findIncomes(userId: string, query: IncomesQueryDto) {
-    return findIncomes(userId, query, this.repository);
+    return findIncomeRegister(userId, query, this.repository);
   }
 
   findExpected(userId: string, query: ExpectedIncomesQueryDto) {

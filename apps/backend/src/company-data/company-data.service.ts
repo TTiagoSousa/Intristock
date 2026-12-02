@@ -50,6 +50,8 @@ export type SourceRow = { ref: string; values: RowData };
 // ela nem as duas tabelas mudarem (a versão é o updatedAt de cada uma)
 const CACHE_MS = 5 * 60_000;
 const CACHE_MAX = 20;
+// No total das junções guardadas (uma unida pode ter centenas de milhares de linhas), como o CandleCache
+const CACHE_MAX_ROWS = 300_000;
 
 @Injectable()
 export class CompanyDataService {
@@ -87,9 +89,9 @@ export class CompanyDataService {
   }
 
   async updateTable(userId: string, companyId: string, tableId: string, dto: UpdateDataTableDto) {
-    await this.access(userId, companyId, 'data.manage');
+    const { canSeePersonal } = await this.access(userId, companyId, 'data.manage');
     const table = await assertTableOfCompany(this.repository, companyId, tableId);
-    return updateDataTable(this.repository, table, dto);
+    return updateDataTable(this.repository, table, dto, canSeePersonal);
   }
 
   async deleteTable(userId: string, companyId: string, tableId: string) {
@@ -99,7 +101,7 @@ export class CompanyDataService {
   }
 
   async importFile(userId: string, companyId: string, tableId: string, file: UploadedDataFile, dto: ImportDataFileDto) {
-    await this.access(userId, companyId, 'data.manage');
+    const { canSeePersonal } = await this.access(userId, companyId, 'data.manage');
     const table = await assertTableOfCompany(this.repository, companyId, tableId);
     let mapping: unknown;
     try {
@@ -113,7 +115,7 @@ export class CompanyDataService {
     const clean = Object.fromEntries(
       Object.entries(mapping as Record<string, unknown>).filter(([, v]) => typeof v === 'string' && v),
     ) as Record<string, string>;
-    return importDataFile(this.repository, table, userId, file, { mapping: clean, skipTotals: dto.skipTotals === 'true' });
+    return importDataFile(this.repository, table, userId, file, { mapping: clean, skipTotals: dto.skipTotals === 'true' }, canSeePersonal);
   }
 
   async imports(userId: string, companyId: string, tableId: string) {
@@ -354,9 +356,13 @@ export class CompanyDataService {
 
     this.joins.delete(view.id);
     this.joins.set(view.id, { version, at: Date.now(), result });
-    // A mais antiga sai primeiro (o Map guarda a ordem de entrada)
-    for (const key of this.joins.keys()) {
-      if (this.joins.size <= CACHE_MAX) break;
+    // A mais antiga sai primeiro (o Map guarda a ordem de entrada), até caber no número de junções e no de
+    // linhas guardadas; a que acabou de entrar fica sempre
+    let cachedRows = 0;
+    for (const entry of this.joins.values()) cachedRows += entry.result.rows.length;
+    for (const [key, entry] of this.joins) {
+      if (key === view.id || (this.joins.size <= CACHE_MAX && cachedRows <= CACHE_MAX_ROWS)) break;
+      cachedRows -= entry.result.rows.length;
       this.joins.delete(key);
     }
     return result;

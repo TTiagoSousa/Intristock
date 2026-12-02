@@ -1,55 +1,50 @@
 import { SourceColumn, SourceRow } from 'src/company-data/company-data.service';
 import { LeadRecord, LeadRuleRecord, PrismaCompanyLeadRepository } from '../repositories/prisma/prisma-company-lead-repository';
-import { compileRules, pickRule } from './leadRules';
+import { compileRules } from './leadRules';
+import { planLeadRules } from './planLeadRules';
 
 /**
  * Corre as automações da secção nas leads dela, com os dados de agora (as linhas que passam os filtros e as das leads
- * que já lá estavam, sem •••): cada lead, a primeira que se aplica. Atribuir vai dando as leads aos operadores da
- * lista, um de cada vez. Devolve quantas se aplicaram.
+ * que ainda contam, sem •••): cada lead, a primeira que se aplica. Atribuir vai dando as leads aos operadores da
+ * lista, um de cada vez. Escolhe tudo em memória (`planLeadRules`) e grava cada automação de uma vez (um `updateMany`
+ * condicionado — só as leads a que ainda não se aplicou — e os registos juntos). Devolve quantas se aplicaram e as
+ * leads já com as mudanças (sem voltar a ler o quadro).
  */
 export async function applyLeadRules(
   repository: PrismaCompanyLeadRepository,
   input: { leads: LeadRecord[]; rules: LeadRuleRecord[]; columns: SourceColumn[]; rows: SourceRow[]; now?: Date },
-) {
+): Promise<{ applied: number; leads: LeadRecord[] }> {
   const rules = compileRules(input.rules, input.columns);
-  if (!rules.length) return 0;
+  if (!rules.length) return { applied: 0, leads: input.leads };
   const now = input.now ?? new Date();
-  const values = new Map(input.rows.map((row) => [row.ref, row.values]));
+
+  // A última posição de cada coluna para onde uma automação move
   const endOf = new Map<string, number>();
-  const cursorOf = new Map(rules.map((r) => [r.id, r.assignCursor ?? 0]));
-  let applied = 0;
+  for (const stageId of new Set(rules.filter((r) => r.action === 'move').map((r) => r.stageId!)))
+    endOf.set(stageId, (await repository.lastPositionInStage(stageId)) ?? 0);
 
-  for (const lead of input.leads) {
-    const row = values.get(lead.rowKey);
-    if (!row) continue;
-    const rule = pickRule(lead, row, rules, now);
-    if (!rule) continue;
+  const plan = planLeadRules({ leads: input.leads, rules, values: new Map(input.rows.map((row) => [row.ref, row.values])), endOf, now });
+  const patches = new Map<string, Partial<LeadRecord>>();
+  const patch = (id: string, ruleId: string, change: Partial<LeadRecord>) => patches.set(id, { ...change, updatedAt: now, appliedRuleIds: [ruleId] });
 
-    if (rule.action === 'archive') {
-      if (await repository.applyRule(lead.id, rule.id, { archivedAt: now }, { kind: 'archived', ruleId: rule.id })) applied++;
-      continue;
-    }
-    if (rule.action === 'assign') {
-      const people = rule.assigneeIds ?? [];
-      const cursor = cursorOf.get(rule.id)! % people.length;
-      if (await repository.applyAssignRule(lead.id, rule.id, people[cursor], (cursor + 1) % people.length)) {
-        cursorOf.set(rule.id, cursor + 1);
-        applied++;
-      }
-      continue;
-    }
-    // No fim da coluna para onde vai
-    const stageId = rule.stageId!;
-    if (!endOf.has(stageId)) endOf.set(stageId, (await repository.lastPositionInStage(stageId)) ?? 0);
-    const position = endOf.get(stageId)! + 1;
-    endOf.set(stageId, position);
-    const done = await repository.applyRule(
-      lead.id,
-      rule.id,
-      { stageId, position, movedByRuleId: rule.id, stageEnteredAt: now },
-      { kind: 'moved', ruleId: rule.id, fromStageId: lead.stageId, toStageId: stageId },
-    );
-    if (done) applied++;
+  for (const [ruleId, leadIds] of plan.archive) {
+    for (const id of await repository.applyRuleToMany(ruleId, leadIds, { archivedAt: now }, { kind: 'archived', ruleId }))
+      patch(id, ruleId, { archivedAt: now });
   }
-  return applied;
+  for (const [ruleId, { groups, cursor }] of plan.assign) {
+    for (const [id, assignedToId] of await repository.applyAssignRuleToMany(ruleId, groups, cursor, now))
+      patch(id, ruleId, { assignedToId, assignedAt: now });
+  }
+  for (const [ruleId, { stageId, moves }] of plan.move) {
+    const position = new Map(moves.map((m) => [m.id, m.position]));
+    for (const id of await repository.applyMoveRuleToMany(ruleId, stageId, moves, now))
+      patch(id, ruleId, { stageId, position: position.get(id)!, movedByRuleId: ruleId, stageEnteredAt: now });
+  }
+
+  if (!patches.size) return { applied: 0, leads: input.leads };
+  const leads = input.leads.map((lead) => {
+    const change = patches.get(lead.id);
+    return change ? { ...lead, ...change, appliedRuleIds: [...lead.appliedRuleIds, ...change.appliedRuleIds!] } : lead;
+  });
+  return { applied: patches.size, leads };
 }

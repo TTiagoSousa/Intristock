@@ -19,9 +19,17 @@ const repositories = (hourRows: HourRow[], dayRows: DayRow[], latest: Date | nul
         (row) => hours.some((h) => h.getTime() === row.hour.getTime()) && ids.includes(row.currencyId),
       ),
     ),
-    findBetween: jest.fn(async (from: Date, until: Date, ids: string[]) =>
-      hourRows.filter((row) => row.hour >= from && row.hour < until && ids.includes(row.currencyId)),
-    ),
+    // Como a base: a última hora de cada dia (UTC) e moeda
+    findLastOfDays: jest.fn((from: Date, until: Date, ids: string[]) => {
+      const last = new Map<string, HourRow>();
+      for (const row of hourRows) {
+        if (row.hour < from || row.hour >= until || !ids.includes(row.currencyId)) continue;
+        const key = `${row.hour.toISOString().slice(0, 10)}|${row.currencyId}`;
+        const current = last.get(key);
+        if (!current || row.hour > current.hour) last.set(key, row);
+      }
+      return Promise.resolve([...last.values()]);
+    }),
   };
   const rateRepository = {
     findMany: jest.fn(async (days: Date[], ids: string[], _target: string) =>

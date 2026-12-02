@@ -19,9 +19,9 @@ export class PrismaPlatformRepository implements PlatformRepository {
     return this.prisma.platform.create({ data });
   }
 
-  async findAll(): Promise<Platform[]> {
+  async findAll(types?: string[]): Promise<Platform[]> {
     return this.prisma.platform.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...(types ? { type: { in: types } } : {}) },
       orderBy: { name: 'asc' },
     });
   }

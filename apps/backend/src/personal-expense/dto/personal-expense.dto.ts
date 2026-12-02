@@ -1,4 +1,5 @@
 import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OptionalPageQueryDto } from 'src/common/page-query';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -214,11 +215,23 @@ export class CreateProductDto {
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
 
-export class ProductsQueryDto {
+// Com `page`, só essa página (a pesquisa e a categoria filtram antes, pelo gasto)
+export class ProductsQueryDto extends OptionalPageQueryDto {
   // A moeda dos totais (as outras pelo `Currency.rate`)
   @IsOptional()
   @IsUUID()
   currencyId?: string;
+
+  // Pesquisa no nome e na marca (só com `page`)
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  // Uma categoria de itens, com as de dentro, ou `none` = sem categoria (só com `page`)
+  @IsOptional()
+  @Matches(/^(none|[0-9a-f-]{36})$/i)
+  categoryId?: string;
 }
 
 export class ExpensesQueryDto {

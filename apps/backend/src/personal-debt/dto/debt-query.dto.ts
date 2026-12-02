@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { DEBT_MOVEMENT_KINDS } from './personal-debt.dto';
+import { OptionalPageQueryDto } from 'src/common/page-query';
 
 export const DEFAULT_SUMMARY_MONTHS = 12;
 export const DEFAULT_SUMMARY_FUTURE = 12;
@@ -18,7 +19,7 @@ export const DEFAULT_DUE_MONTHS = 3;
 export const MAX_DEBT_RANGE_MONTHS = 180;
 
 // Os movimentos, com filtros (as datas inclusive)
-export class DebtMovementsQueryDto {
+export class DebtMovementsQueryDto extends OptionalPageQueryDto {
   @IsOptional()
   @IsUUID()
   debtId?: string;

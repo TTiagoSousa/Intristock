@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { INCOME_KINDS, INCOME_STATUSES } from './personal-income.dto';
+import { OptionalPageQueryDto } from 'src/common/page-query';
 
 export const DEFAULT_SUMMARY_MONTHS = 12;
 export const DEFAULT_SUMMARY_FUTURE = 3;
@@ -19,8 +20,8 @@ export const MAX_SUMMARY_RANGE_MONTHS = 60;
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-// Os ganhos registados, com filtros (as datas inclusive)
-export class IncomesQueryDto {
+// Os ganhos registados, com filtros (as datas inclusive); com `page`, só essa página
+export class IncomesQueryDto extends OptionalPageQueryDto {
   @IsOptional()
   @IsDateString()
   from?: string;

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PropFirmSyncService } from './prop-firm-sync.service';
 import { ExchangeSyncService } from './exchange-sync.service';
 import { CreatePlatformDto } from './dto/create-platform.dto';
+import { FindPlatformsQueryDto } from './dto/find-platforms-query.dto';
 import { JwtUserAuthGuard } from 'src/auth-user/guards/jwt-user-auth.guard';
 import { UserAdminGuard } from 'src/auth-user/guards/user-admin.guard';
 
@@ -23,8 +24,8 @@ export class PlatformController {
   // Com sessão: o ecrã de login não precisa do catálogo
   @Get()
   @UseGuards(JwtUserAuthGuard)
-  findAll() {
-    return this.platformService.findAll();
+  findAll(@Query() query: FindPlatformsQueryDto) {
+    return this.platformService.findAll(query.type);
   }
 
   // As ligações pela API de cada plataforma (as corretoras dos portefólios) e de quem são

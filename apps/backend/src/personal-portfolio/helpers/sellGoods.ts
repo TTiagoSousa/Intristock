@@ -5,6 +5,9 @@ import { SellGoodsDto } from '../dto/goods.dto';
 import { IN_KIND } from './portfolioLedger';
 import { goodsState } from './goodsState';
 import { assertGoodsDate } from './assertGoodsDate';
+import { serializeByKey } from './serializeByKey';
+import type { PrismaPersonalSavingsRepository } from '../repositories/prisma/prisma-personal-savings-repository';
+import { checkSavingsMove } from './savings/checkSavingsMove';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -12,13 +15,27 @@ const round = (value: number) => Math.round(value * 100) / 100;
  * Vende um bem pelo preço escrito à mão, no portefólio onde está. O dinheiro vai para o
  * próprio portefólio e sai logo (dinheiro novo: o levantamento), para outro portefólio, ou
  * para nenhum — e aí o valor sai para fora (`in_kind`). A data é entre a entrada e hoje.
- * A atualização automática pára.
+ * A atualização automática pára. Uma venda de cada vez por bem (`serializeByKey`): a
+ * verificação de que ainda não foi vendido e a gravação ficam juntas, por isso um clique
+ * duplo não o vende duas vezes. O dinheiro que entra num portefólio com as regras de uma
+ * conta poupança na moeda dele é um depósito como os à mão (tem de as cumprir).
  */
-export async function sellGoods(
+export function sellGoods(
   userId: string,
   assetId: string,
   dto: SellGoodsDto,
   repository: PrismaPersonalPortfolioRepository,
+  savings: PrismaPersonalSavingsRepository,
+) {
+  return serializeByKey(`goods:${assetId}`, () => sell(userId, assetId, dto, repository, savings));
+}
+
+async function sell(
+  userId: string,
+  assetId: string,
+  dto: SellGoodsDto,
+  repository: PrismaPersonalPortfolioRepository,
+  savings: PrismaPersonalSavingsRepository,
 ) {
   const asset = await repository.findGoodsAsset(userId, assetId);
   if (!asset) throw new NotFoundException('Bem não encontrado');
@@ -37,6 +54,8 @@ export async function sellGoods(
     if (!cashPortfolio) throw new NotFoundException('Portefólio do dinheiro não encontrado');
     if (cashPortfolio.source === 'api') throw new BadRequestException('O dinheiro não pode ir para um portefólio de uma corretora');
   }
+
+  if (cash === 'portfolio') await checkSavingsMove(cashPortfolioId, buy.currencyId, 'deposit', dto.date.slice(0, 10), amount, savings);
 
   const base = { assetId, date, currencyId: buy.currencyId, bankAccountId: null, notes: dto.notes?.trim() || null };
   const rows: PortfolioTransactionData[] = [
@@ -57,5 +76,5 @@ export async function sellGoods(
   }
   await repository.createTransactions(rows);
   await repository.updateGoodsAsset(assetId, { valuationEveryDays: null, valuationNextAt: null });
-  return { assetId, sold: amount };
+  return { assetId, sold: amount, cashPortfolioId: cash === 'portfolio' ? cashPortfolioId : null };
 }

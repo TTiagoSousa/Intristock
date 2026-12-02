@@ -70,18 +70,28 @@ export class PrismaPersonalDebtRepository implements PersonalDebtRepository {
     await this.prisma.personalDebt.delete({ where: { id: debtId } });
   }
 
+  private movementsWhere(userId: string, filters: DebtMovementFilters) {
+    return {
+      debt: { userId },
+      debtId: filters.debtId,
+      kind: filters.kind,
+      date: { gte: filters.from, lte: filters.to },
+    };
+  }
+
+  async countMovements(userId: string, filters: DebtMovementFilters): Promise<number> {
+    return this.prisma.personalDebtMovement.count({ where: this.movementsWhere(userId, filters) });
+  }
+
   async findMovements(
     userId: string,
     filters: DebtMovementFilters,
+    page?: { skip: number; take: number },
   ): Promise<DebtMovementWithRefs[]> {
     return this.prisma.personalDebtMovement.findMany({
-      where: {
-        debt: { userId },
-        debtId: filters.debtId,
-        kind: filters.kind,
-        date: { gte: filters.from, lte: filters.to },
-      },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      where: this.movementsWhere(userId, filters),
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      ...(page ?? {}),
       include: {
         debt: {
           select: {

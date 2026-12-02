@@ -3,8 +3,8 @@ import { PrismaPersonalPortfolioRepository } from '../repositories/prisma/prisma
 import { CreateCashTransactionDto } from '../dto/personal-portfolio.dto';
 import { transactionInstant } from './transactionInstant';
 import type { PrismaPersonalSavingsRepository } from '../repositories/prisma/prisma-personal-savings-repository';
-import { assertSavingsMove } from './savings/assertSavingsMove';
-import { SAVINGS_PENALTY } from './savings/planSchedule';
+import { checkSavingsMove } from './savings/checkSavingsMove';
+import { recordSavingsPenalty } from './savings/recordSavingsPenalty';
 
 /**
  * Grava uma transação de dinheiro passivo num portefólio da pessoa. O ativo é o
@@ -42,9 +42,7 @@ export async function createCashTransaction(
   }
 
   const externalAt = transactionInstant(dto.date, dto.at);
-  const plan = await savings.findPlan(portfolioId);
-  const savingsPlan = plan && plan.currencyId === currency.id ? plan : null;
-  const penalty = savingsPlan ? await assertSavingsMove(savingsPlan, dto.kind, dto.date.slice(0, 10), dto.amount, savings) : 0;
+  const { plan, penalty } = await checkSavingsMove(portfolioId, currency.id, dto.kind, dto.date.slice(0, 10), dto.amount, savings);
   const asset = await repository.ensureCashAsset(currency);
   const created = await repository.createTransaction({
     portfolioId,
@@ -59,22 +57,6 @@ export async function createCashTransaction(
     bankAccountId: dto.bankAccountId ?? null,
     notes: dto.notes?.trim() || null,
   });
-  if (savingsPlan && penalty > 0) {
-    const date = new Date(dto.date);
-    await savings.createPenalty(savingsPlan.portfolioId, `penalty:${created.id}`, date, penalty, {
-      portfolioId,
-      assetId: asset.id,
-      kind: 'fee',
-      date,
-      externalAt,
-      quantity: penalty,
-      price: null,
-      amount: penalty,
-      currencyId: currency.id,
-      bankAccountId: dto.bankAccountId ?? null,
-      notes: null,
-      externalType: SAVINGS_PENALTY,
-    });
-  }
+  if (plan) await recordSavingsPenalty(savings, plan.portfolioId, created, asset.id, penalty);
   return { ...created, penalty };
 }

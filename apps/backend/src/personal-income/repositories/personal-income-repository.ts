@@ -91,7 +91,16 @@ export interface PersonalIncomeRepository {
   findIncomes(
     userId: string,
     filters: IncomeFilters,
+    page?: { skip: number; take: number },
   ): Promise<IncomeWithRefs[]>;
+  countIncomes(userId: string, filters: IncomeFilters): Promise<number>;
+  // Os recebidos somados por moeda e dia (para o total da lista toda, às páginas)
+  sumReceivedByDay(
+    userId: string,
+    filters: IncomeFilters,
+  ): Promise<
+    { currency: { id: string; shortCode: string; symbol: string } | null; date: Date; amount: number }[]
+  >;
   findIncome(userId: string, incomeId: string): Promise<PersonalIncome | null>;
   createIncome(userId: string, data: IncomeData): Promise<PersonalIncome>;
   updateIncome(incomeId: string, data: IncomeData): Promise<PersonalIncome>;

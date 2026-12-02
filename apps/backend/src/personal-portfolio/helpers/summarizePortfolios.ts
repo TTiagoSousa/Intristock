@@ -138,7 +138,11 @@ export async function summarizePortfolios(
     const market = priceMarketOf(tx.instrument);
     if (market) priceMarkets.set(market.id, market);
   }
-  const series = await repository.findPriceSeries([...priceMarkets.keys()]);
+  // Só os do período e, de antes dele, o último de cada mercado (é o que vale no primeiro
+  // ponto; os outros de antes eram lidos e substituídos)
+  const series = slots.length
+    ? await repository.findPriceSeries([...priceMarkets.keys()], midnight(slots[0].day))
+    : [];
   const units = new Map([...priceMarkets].map(([id, market]) => [id, priceCurrency(market.quote)]));
   const unitCurrencies = new Map(
     (await repository.findCurrenciesByCodes([...new Set([...units.values()].map((unit) => unit.code))])).map(

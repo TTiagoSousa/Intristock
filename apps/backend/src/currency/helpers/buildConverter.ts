@@ -104,7 +104,9 @@ export async function buildConverter(
     ))
       keep(row);
 
-    // Os dias passados dos valores sem hora: todas as horas desses dias, de uma vez
+    // Os dias passados dos valores sem hora: a última hora de cada um, de uma vez. Só essa se
+    // lê (`hourFor`), e a última de cada moeda chega: a do dia é a maior delas, e uma moeda
+    // que não a tenha também não a tinha no dia todo
     const days = [
       ...new Set(
         needs
@@ -117,7 +119,7 @@ export async function buildConverter(
       const wantedDays = new Set(days);
       const until = new Date(`${days[days.length - 1]}T00:00:00.000Z`);
       until.setUTCDate(until.getUTCDate() + 1);
-      for (const row of await hourRateRepository.findBetween(
+      for (const row of await hourRateRepository.findLastOfDays(
         new Date(`${days[0]}T00:00:00.000Z`),
         until,
         currencyIds,

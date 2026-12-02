@@ -5,6 +5,7 @@ import { generateSupplierSlug } from 'src/company-supplier/helpers/generateSuppl
 import { PrismaTimeTrackingRepository } from '../repositories/prisma/prisma-time-tracking-repository';
 import { UpdateTimeTrackingClientDto } from '../dto/time-tracking.dto';
 import { assertTimesheetAccess } from './assertTimesheetAccess';
+import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 
 /**
  * O que um cliente da app é aqui: o cliente (fornecedor) da empresa a que se liga — um que já
@@ -30,6 +31,11 @@ export async function updateTimeTrackingClient(
   if (supplierId && !(await repository.findSupplier(companyId, supplierId)))
     throw new BadRequestException('Esse cliente não é desta empresa');
   if (dto.createSupplier) {
+    // Criar um cliente da empresa é criar um fornecedor: pede também a permissão dele
+    await assertCompanyAccess(userId, companyId, companyRepository, {
+      notYours: 'Não podes criar clientes nesta empresa',
+      permission: 'suppliers.create',
+    });
     const slug = await generateSupplierSlug(companyId, client.name, supplierRepository);
     const supplier = await supplierRepository.create({
       companyId,

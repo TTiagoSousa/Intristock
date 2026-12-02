@@ -261,11 +261,27 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     return this.prisma.personalPortfolioTransaction.count({ where: this.transactionWhere(userId, filters) });
   }
 
-  // Só o que é preciso para somar o dinheiro de todas as da lista (o tipo, o valor, a moeda, o dia)
+  // Para somar o dinheiro de todas as da lista: o valor somado na base por moeda, dia e tipo
+  // (a conversão é pelo dia, por isso dá o mesmo que linha a linha), com a moeda de cada grupo
   async findTransactionListAmounts(userId: string, filters: PortfolioTransactionFilters) {
-    return this.prisma.personalPortfolioTransaction.findMany({
+    const groups = await this.prisma.personalPortfolioTransaction.groupBy({
+      by: ['currencyId', 'date', 'kind'],
       where: this.transactionWhere(userId, filters),
-      select: { kind: true, amount: true, date: true, currency: CURRENCY },
+      _sum: { amount: true },
+    });
+    const currencies = new Map(
+      (
+        await this.prisma.currency.findMany({
+          where: { id: { in: [...new Set(groups.map((group) => group.currencyId))] } },
+          ...CURRENCY,
+        })
+      ).map((currency) => [currency.id, currency]),
+    );
+    return groups.flatMap((group) => {
+      const currency = currencies.get(group.currencyId);
+      return currency
+        ? [{ kind: group.kind, date: group.date, amount: Number(group._sum.amount ?? 0), currency }]
+        : [];
     });
   }
 
@@ -503,12 +519,12 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
 
   // As moedas das transações de um portefólio que não são esta
   async findOtherCurrencies(portfolioId: string, shortCode: string): Promise<PortfolioCurrency[]> {
-    const rows = await this.prisma.personalPortfolioTransaction.findMany({
-      where: { portfolioId, currency: { shortCode: { not: shortCode } } },
-      distinct: ['currencyId'],
-      select: { currency: CURRENCY },
+    // As moedas com alguma transação dele (um EXISTS na base; o `distinct` do Prisma 7
+    // traria as transações todas e escolhia em memória)
+    return this.prisma.currency.findMany({
+      where: { shortCode: { not: shortCode }, portfolioTransactions: { some: { portfolioId } } },
+      ...CURRENCY,
     });
-    return rows.map((row) => row.currency);
   }
 
   async createApiPortfolio(data: {
@@ -532,26 +548,35 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     return result.count;
   }
 
-  // Os fechos de cada dia destes mercados, do mais antigo
-  async findPriceSeries(instrumentIds: string[]): Promise<InstrumentClose[]> {
+  // Os fechos de cada dia destes mercados, do mais antigo. Com `from`, só desse dia em
+  // diante e, antes dele, o último de cada mercado (o que vale no primeiro dia)
+  async findPriceSeries(instrumentIds: string[], from?: Date): Promise<InstrumentClose[]> {
     if (!instrumentIds.length) return [];
-    const rows = await this.prisma.instrumentPrice.findMany({
-      where: { instrumentId: { in: instrumentIds } },
-      orderBy: { date: 'asc' },
-      select: { instrumentId: true, date: true, close: true },
-    });
-    return rows.map((row) => ({ ...row, close: Number(row.close) }));
+    const [before, rows] = await Promise.all([
+      from ? this.findLatestPrices(instrumentIds, from) : Promise.resolve([]),
+      this.prisma.instrumentPrice.findMany({
+        where: { instrumentId: { in: instrumentIds }, ...(from ? { date: { gte: from } } : {}) },
+        orderBy: { date: 'asc' },
+        select: { instrumentId: true, date: true, close: true },
+      }),
+    ]);
+    return [
+      ...before.sort((a, b) => a.date.getTime() - b.date.getTime()),
+      ...rows.map((row) => ({ ...row, close: Number(row.close) })),
+    ];
   }
 
-  // O último fecho guardado de cada um destes mercados
-  async findLatestPrices(instrumentIds: string[]): Promise<InstrumentClose[]> {
+  // O último fecho guardado de cada um destes mercados (com `before`, o último antes desse
+  // dia). Escolhido na base (`DISTINCT ON`): o `distinct` do Prisma 7 traz os fechos todos
+  // e escolhe em memória
+  async findLatestPrices(instrumentIds: string[], before?: Date): Promise<InstrumentClose[]> {
     if (!instrumentIds.length) return [];
-    const rows = await this.prisma.instrumentPrice.findMany({
-      where: { instrumentId: { in: instrumentIds } },
-      orderBy: [{ instrumentId: 'asc' }, { date: 'desc' }],
-      distinct: ['instrumentId'],
-      select: { instrumentId: true, date: true, close: true },
-    });
+    const rows = await this.prisma.$queryRaw<{ instrumentId: string; date: Date; close: Prisma.Decimal }[]>`
+      SELECT DISTINCT ON (p."instrumentId") p."instrumentId", p."date", p."close"
+        FROM "InstrumentPrice" p
+       WHERE p."instrumentId" IN (${Prisma.join(instrumentIds)})
+         ${before ? Prisma.sql`AND p."date" < ${before.toISOString().slice(0, 10)}::date` : Prisma.empty}
+       ORDER BY p."instrumentId", p."date" DESC`;
     return rows.map((row) => ({ ...row, close: Number(row.close) }));
   }
 

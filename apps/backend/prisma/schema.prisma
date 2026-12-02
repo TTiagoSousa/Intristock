@@ -2161,6 +2161,7 @@ model PersonalPortfolioTransaction {
   @@unique([connectionId, externalId])
   @@index([savingsPeriodId])
   @@index([portfolioId, date])
+  @@index([date])
   @@index([instrumentId])
   @@index([assetId])
   @@index([currencyId])
@@ -2742,6 +2743,8 @@ model CompanyLead {
   assignedAt     DateTime?
   /// Voltar a ligar: quando, e o que ficou combinado
   callbackAt     DateTime?
+  // A última hora de voltar a ligar já avisada (o aviso sai uma vez por hora marcada)
+  callbackNotifiedAt DateTime?
   callbackNote   String?
   /// Tentativas de chamada e o resultado da última
   attempts       Int              @default(0)

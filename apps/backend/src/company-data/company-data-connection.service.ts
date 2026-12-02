@@ -92,7 +92,7 @@ export class CompanyDataConnectionService implements OnModuleInit, OnModuleDestr
   }
 
   async create(userId: string, companyId: string, dto: CreateDataConnectionDto) {
-    await this.access(userId, companyId, 'data.manage');
+    const { canSeePersonal } = await this.access(userId, companyId, 'data.manage');
     const shop = normalizeShop(dto.shop);
     const token = dto.token.trim();
     if ((await this.repository.findConnections(companyId)).length >= MAX_CONNECTIONS) throw new BadRequestException(`No máximo ${MAX_CONNECTIONS} ligações`);
@@ -103,7 +103,7 @@ export class CompanyDataConnectionService implements OnModuleInit, OnModuleDestr
     if (dto.tableId) {
       const table = await assertTableOfCompany(this.repository, companyId, dto.tableId);
       if ((await this.repository.findConnectionsUsingTable(table.id)).length) throw new ConflictException('Essa tabela já recebe outra ligação');
-      mapping = assertConnectionMapping(dto.mapping ?? {}, table);
+      mapping = assertConnectionMapping(dto.mapping ?? {}, table, canSeePersonal);
       tableId = table.id;
     } else {
       const name = (dto.newTableName ?? '').trim();
@@ -139,14 +139,14 @@ export class CompanyDataConnectionService implements OnModuleInit, OnModuleDestr
   }
 
   async update(userId: string, companyId: string, id: string, dto: UpdateDataConnectionDto) {
-    await this.access(userId, companyId, 'data.manage');
+    const { canSeePersonal } = await this.access(userId, companyId, 'data.manage');
     const connection = await this.connectionOf(companyId, id);
     const data: Prisma.CompanyDataConnectionUncheckedUpdateInput = {};
     if (dto.status) data.status = dto.status;
     if (dto.syncEveryHours) data.syncEveryHours = dto.syncEveryHours;
     if (dto.mapping) {
       const table = await assertTableOfCompany(this.repository, companyId, connection.tableId);
-      data.mapping = assertConnectionMapping(dto.mapping, table);
+      data.mapping = assertConnectionMapping(dto.mapping, table, canSeePersonal);
     }
     if (dto.token) {
       await checkShopifyShop(connection.baseUrl, dto.token.trim());
