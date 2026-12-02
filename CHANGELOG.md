@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-02
+
+### Fixed
+- **backend**: protect personal data columns and lead settings, stop double goods sales and savings bypass, fix lead callback notices, speed up summaries and rates, paginate personal registers, upgrade vulnerable deps and drop the legacy employee modules
+- **frontend**: keep the payment draft, pause polling in hidden tabs, keep lists on network errors, show date-only values in UTC, confirm deletes and discarding edits, improve accessibility and split translations and area chunks
+- **portfolios**: the broker choices list only counts what is shown since the connection's "View from" date
+- **deploy**: signed releases, a stale backup warning, `intristock-restore`, an encrypted off-site config copy, disk space checks and a backend memory limit
+
 ## [1.4.0] - 2026-11-28
 
 ### Added
@@ -55,7 +63,8 @@ First public release of IntriStock.
 - **Administration**: users, external APIs, taxes, platforms (banks, brokers, exchanges and prop firms from PropFirmMap) and in-app updates, one version at a time.
 - **Deployment**: a one-line installer for a Proxmox VM (Debian 13, PostgreSQL, Garage, ClickHouse, nginx and the services).
 
-[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.1.0...v1.2.0
