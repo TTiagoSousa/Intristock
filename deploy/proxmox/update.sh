@@ -343,6 +343,10 @@ prepare_system() {
 # o que se escrever na app entre o dump e uma falha perde-se na reposição.
 backup_before_migrate() {
   local stamp; stamp="$(date +%Y%m%d-%H%M%S)"
+  # Sem espaço para o dump não se começa: as migrações sem o dump não têm volta
+  mkdir -p "$BACKUP_DIR"
+  require_free_space "$BACKUP_DIR" "$(db_dump_bytes)" "o backup de antes da atualização" \
+    || die "Falta espaço em $BACKUP_DIR para o backup de antes da atualização: liberta espaço e tenta outra vez."
   PRE_DUMP="$(backup_db_file "pre-$TARGET_LABEL" "$stamp")"
   BACKUP_STAMP="$stamp" bash "$SCRIPT_DIR/backup.sh" "pre-$TARGET_LABEL"
   [ -s "$PRE_DUMP" ] || die "O backup de antes da atualização não ficou em $PRE_DUMP."

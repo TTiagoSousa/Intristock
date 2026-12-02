@@ -28,6 +28,20 @@ jobs:
               exit 1
             fi
           done
+      # With the release key in the repository (the one install.sh puts on new VMs), a tag
+      # without a valid signature is refused here too, before any release is published
+      - name: The tag is signed by the release key
+        run: |
+          if [ -f deploy/proxmox/release-signers ]; then
+            git -c gpg.ssh.allowedSignersFile=deploy/proxmox/release-signers verify-tag "${GITHUB_REF_NAME}" \
+              || { echo "::error::${GITHUB_REF_NAME} is not signed by a key in deploy/proxmox/release-signers"; exit 1; }
+          elif [ -f deploy/proxmox/release-key.asc ]; then
+            gpg --batch --quiet --import deploy/proxmox/release-key.asc
+            git verify-tag "${GITHUB_REF_NAME}" \
+              || { echo "::error::${GITHUB_REF_NAME} is not signed by deploy/proxmox/release-key.asc"; exit 1; }
+          else
+            echo "::warning::no release key in the repository (deploy/proxmox/release-signers or release-key.asc): the tag signature was not checked"
+          fi
       - name: The tag is on main
         run: |
           git fetch origin main

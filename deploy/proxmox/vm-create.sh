@@ -23,6 +23,10 @@
 #   NET_MODE (dhcp|static) IP (ex. 192.168.0.70/24) GATEWAY VLAN DNS ONBOOT (1|0)
 #   VM_USER VM_PASSWORD SSH_KEY_FILE INSTALL_REF (latest|main|staging|develop)
 #   REPO_URL REPO_TOKEN APP_URL ADMIN_EMAIL ADMIN_PASSWORD
+#   RELEASE_SIGNERS_FILE  um ficheiro deste host com a chave pública das releases (linhas
+#                   allowed_signers do SSH ou uma chave GPG em ASCII): vai para a VM
+#                   (/etc/intristock/release-signers) e o intristock-update passa a recusar
+#                   tags sem assinatura válida. Os menus não a perguntam: vale nos dois modos.
 # Os validadores check_* só são chamados através do ask().
 # shellcheck disable=SC2329
 set -euo pipefail
@@ -135,6 +139,7 @@ APP_URL="${APP_URL:-}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
 ADMIN_PASSWORD_GENERATED=""
+RELEASE_SIGNERS_FILE="${RELEASE_SIGNERS_FILE:-}"
 VM_PASSWORD_GENERATED=""
 
 # --- diálogos ---------------------------------------------------------------------------
@@ -339,6 +344,7 @@ if [ "$NET_MODE" = static ]; then
 fi
 check_vlan "$VLAN" || die "VLAN inválida: $VLAN"
 check_ssh_file "$SSH_KEY_FILE" || die "Não consigo ler a chave SSH: $SSH_KEY_FILE"
+[ -z "$RELEASE_SIGNERS_FILE" ] || [ -s "$RELEASE_SIGNERS_FILE" ] || die "Não consigo ler a chave das releases: $RELEASE_SIGNERS_FILE"
 check_login "$ADMIN_EMAIL" || die "Login do admin inválido: $ADMIN_EMAIL"
 if [ -n "$APP_URL" ]; then APP_URL="${APP_URL%/}"; check_url "$APP_URL" || die "APP_URL inválido: $APP_URL"; fi
 if [ -z "$VM_PASSWORD" ]; then VM_PASSWORD="$(random_password)"; VM_PASSWORD_GENERATED=1; fi
@@ -540,6 +546,8 @@ fi
   printf 'ADMIN_PASSWORD=%q\n' "$ADMIN_PASSWORD"
   printf 'INSTALL_REF=%q\n' "$INSTALL_REF"
   printf 'CLONE_URL=%q\n' "$CLONE_URL"
+  # A chave das releases (pública): o install.sh põe-na em /etc/intristock
+  [ -z "$RELEASE_SIGNERS_FILE" ] || printf 'RELEASE_SIGNERS=%q\n' "$(cat "$RELEASE_SIGNERS_FILE")"
 } | guest_write /root/intristock-install.env 600 \
   || die "O agente da VM não aceitou a configuração (6 tentativas). Vê a VM: qm terminal $VMID"
 

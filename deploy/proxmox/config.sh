@@ -70,7 +70,7 @@ command -v whiptail >/dev/null || raw_edit backend
 
 # --- o que aparece no menu -------------------------------------------------------------
 
-# FICHEIRO|CHAVE|descrição|tipo — tipo: url, secret, path, number ou text
+# FICHEIRO|CHAVE|descrição|tipo — tipo: url, secret, path (pasta), file, number ou text
 SETTINGS=(
   "backend|FRONTEND_URL|Endereço por onde se abre a app, ex. https://intristock.exemplo.pt (CORS).|url"
   "backend|TZ|Fuso horário do servidor, ex. Europe/Lisbon.|text"
@@ -81,6 +81,7 @@ SETTINGS=(
   "backend|S3_SECRET_KEY|Segredo do storage.|secret"
   "frontend|VITE_API_URL|Onde o site chama a API. Por omissão /api (o nginx desta VM).|text"
   "backup|BACKUP_COPY_DIR|Cópia de cada backup diário para fora do disco da VM: uma pasta já montada (NFS, SMB, um disco), ex. /mnt/backups. Em branco, só em /var/backups/intristock.|path"
+  "backup|BACKUP_COPY_PASSPHRASE_FILE|Ficheiro (só root, chmod 600) com a frase que cifra a configuração copiada para o BACKUP_COPY_DIR (leva a ENCRYPTION_KEY). Em branco, vai em claro e o backup avisa.|file"
   "backup|BACKUP_KEEP_DAYS|Dias que se guardam os backups da base de dados e da configuração (em branco: 14).|number"
   "backup|BACKUP_GARAGE_KEEP_DAYS|Dias que se guardam os backups dos documentos, que são maiores (em branco: 3).|number"
 )
@@ -144,6 +145,15 @@ edit_setting() { # edit_setting CHAVE descrição tipo
       fi
       if [ ! -d "$value" ]; then
         wt --title "Pasta por montar?" --msgbox "A pasta $value não existe agora. Fica gravada, mas o backup falha (e avisa) enquanto não existir." "$(H 9)" "$W" || true
+      fi
+    fi
+    if [ "$kind" = file ] && [ -n "$value" ]; then
+      if [[ "$value" != /* ]] || [[ "$value" =~ [[:space:]] ]]; then
+        wt --title "Valor inválido" --msgbox "Usa um caminho completo, sem espaços, ex. /etc/intristock/backup-passphrase" "$(H 8)" "$W" || true
+        continue
+      fi
+      if [ ! -s "$value" ]; then
+        wt --title "Ficheiro em falta" --msgbox "O ficheiro $value não existe ou está vazio. Fica gravado, mas o backup com cópia externa falha (e avisa) enquanto não existir." "$(H 9)" "$W" || true
       fi
     fi
     if [ "$kind" = number ] && [ -n "$value" ] && ! [[ "$value" =~ ^[0-9]+$ ]]; then

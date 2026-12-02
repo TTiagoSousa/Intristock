@@ -2,11 +2,12 @@
 // Release helper. See CONTRIBUTING.md ("Versions and releases").
 //
 //   npm run release -- --prepare   on develop: compute the version, update the files, write releases/vX.Y.Z/en.md
-//   npm run release -- --push      on main: create the tag vX.Y.Z (signed when git has user.signingkey) and push it
+//   npm run release -- --push      on main: create the signed tag vX.Y.Z and push it, once the CI passed on HEAD
 //
 // Options: --dry-run (change nothing), --version X.Y.Z (force a version), --title "…" (release title),
 // --notes file.md (hand-written English notes instead of the generated ones),
-// --allow-branch <name> (run a step from another branch).
+// --allow-branch <name> (run a step from another branch), --allow-unsigned (push without user.signingkey),
+// --skip-ci-check (push without asking gh whether the CI workflow passed on HEAD).
 //
 // The version follows the Conventional Commits since the last tag: a breaking change ("!" or
 // BREAKING CHANGE) bumps the major, a feat the minor, anything else the patch.
@@ -36,6 +37,8 @@ const forced = option('--version')?.replace(/^v/, '');
 const title = option('--title');
 const notesFile = option('--notes');
 const allowBranch = option('--allow-branch');
+const allowUnsigned = flag('--allow-unsigned');
+const skipCiCheck = flag('--skip-ci-check');
 
 function git(...a) {
   return execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -54,6 +57,33 @@ function canSign() {
 function fail(message) {
   console.error(`release: ${message}`);
   process.exit(1);
+}
+
+/**
+ * The CI workflow passed on `sha` (gh run list): at least one run and every run that
+ * finished (cancelled ones aside, the concurrency group cancels the older ones) a success.
+ * Without gh, or with a run still going or failed, the tag is not pushed.
+ */
+function ciPassed(sha) {
+  let out;
+  try {
+    out = execFileSync('gh', ['run', 'list', '--commit', sha, '--workflow', 'CI', '--json', 'status,conclusion,headBranch,url', '--limit', '20'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    const reason = error.code === 'ENOENT' ? 'gh (the GitHub CLI) is not installed' : String(error.stderr || error.message).trim();
+    fail(`could not check the CI of ${sha.slice(0, 7)}: ${reason}.
+  Install and log in to gh (https://cli.github.com, gh auth login), or pass --skip-ci-check if you checked it yourself.`);
+  }
+  const runs = JSON.parse(out).filter((r) => !['cancelled', 'skipped'].includes(r.conclusion));
+  if (!runs.length) fail(`no CI run for ${sha.slice(0, 7)} yet: push main and wait for the CI (or --skip-ci-check)`);
+  const pending = runs.filter((r) => r.status !== 'completed');
+  if (pending.length) fail(`the CI of ${sha.slice(0, 7)} is still running (${pending[0].url}): wait for it`);
+  const bad = runs.filter((r) => r.conclusion !== 'success');
+  if (bad.length) fail(`the CI of ${sha.slice(0, 7)} did not pass on ${bad.map((r) => `${r.headBranch} (${r.conclusion})`).join(', ')}: ${bad[0].url}`);
+  console.log(`release: CI passed on ${sha.slice(0, 7)} (${runs.map((r) => r.headBranch).join(', ')})`);
 }
 function readJson(file) {
   return JSON.parse(readFileSync(join(root, file), 'utf8'));
@@ -211,12 +241,21 @@ function push() {
   if (!existsSync(join(root, `releases/${tagName}/pt-PT.md`))) fail(`releases/${tagName}/pt-PT.md is missing`);
   const sign = canSign();
   const kind = sign ? 'signed' : 'annotated';
+  if (!sign && !allowUnsigned) {
+    fail(`no signing key (git config user.signingkey), and installs with a release key refuse an unsigned tag.
+  SSH:  git config gpg.format ssh && git config user.signingkey ~/.ssh/id_ed25519.pub
+  GPG:  git config user.signingkey <key id>   (gpg --list-secret-keys --keyid-format long)
+  The public key goes in deploy/proxmox/release-signers (SSH, allowed_signers format) or release-key.asc (GPG).
+  To push an unsigned tag anyway: npm run release -- --push --allow-unsigned`);
+  }
+  if (skipCiCheck) console.warn(`release: --skip-ci-check: the CI of ${head.slice(0, 7)} was not checked`);
+  else ciPassed(head);
   if (dryRun) {
     console.log(`would create the ${kind} tag ${tagName} on ${head.slice(0, 7)} and push it`);
     return;
   }
   if (!sign) {
-    console.warn('release: no signing key (git config user.signingkey): the tag goes unsigned, and installs with a release key refuse it');
+    console.warn('release: --allow-unsigned: the tag goes unsigned, and installs with a release key refuse it');
   }
   // stdio inherit: GPG or the SSH agent may need to ask for the passphrase
   execFileSync('git', ['tag', sign ? '-s' : '-a', tagName, '-F', file, '--cleanup=verbatim'], { cwd: root, stdio: 'inherit' });

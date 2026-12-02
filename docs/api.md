@@ -28,7 +28,7 @@ Validation errors return `400` with the field messages; a missing permission ret
 
 ## Routes
 
-Grouped by backend module (`apps/backend/src/<module>`). The legacy `auth-employee`, `employee` and `job-type` modules are still in the code but are not mounted in `AppModule`, so they have no routes. `scripts/check-api-docs.mjs` (`npm run check`, and a blocking CI step) compares these tables with the mounted controllers.
+Grouped by backend module (`apps/backend/src/<module>`). `scripts/check-api-docs.mjs` (`npm run check`, and a blocking CI step) compares these tables with the mounted controllers.
 
 ### app
 
@@ -162,9 +162,9 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | GET | `/company/:companyId/data/tables` | tables | data.view |
 | POST | `/company/:companyId/data/tables` | createTable | data.manage |
 | GET | `/company/:companyId/data/tables/:id` | table | data.view |
-| PATCH | `/company/:companyId/data/tables/:id` | updateTable | data.manage |
+| PATCH | `/company/:companyId/data/tables/:id` | updateTable (403 ao mudar o `personal` de uma coluna que já existe sem `data.personal`) | data.manage |
 | DELETE | `/company/:companyId/data/tables/:id` | deleteTable (409 se uma tabela unida ou uma secção das Leads a usa) | data.manage |
-| POST | `/company/:companyId/data/tables/:id/import` | importFile (multipart: `file`, `mapping` JSON, `skipTotals`) | data.manage |
+| POST | `/company/:companyId/data/tables/:id/import` | importFile (multipart: `file`, `mapping` JSON, `skipTotals`; 403 se escreve numa coluna pessoal sem `data.personal`) | data.manage |
 | GET | `/company/:companyId/data/tables/:id/imports` | imports | data.view |
 | GET | `/company/:companyId/data/tables/:id/rows` | rows (`?page&take&search&filters`; `filters` = JSON `[{column, op, value}]`, `op` contains/equals/not/empty/notEmpty/gt/gte/lt/lte ou `in` com `values` [nas de texto; "" = vazio], todos com E) | data.view |
 | GET | `/company/:companyId/data/tables/:id/values` | columnValues (`?column&q&search&filters`: os valores de uma coluna de texto e quantas linhas tem cada um, até 200, nas linhas da pesquisa e dos outros filtros; `truncated`) | data.view |
@@ -180,16 +180,16 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | GET | `/company/:companyId/data/views/:id/rows` | viewRows (`?page&take&search&filters&only=all\|matched\|leftOnly\|rightOnly\|duplicates`) | data.view |
 | GET | `/company/:companyId/data/views/:id/values` | viewColumnValues (`?column&q&search&filters&only`, como o das tabelas) | data.view |
 | GET | `/company/:companyId/leads/boards` | boards (as secções das Leads, com o nome da origem) | leads.view |
-| POST | `/company/:companyId/leads/boards` | createBoard (`name`, `sourceType` table|view, `sourceId`, `filters`, `search`, `only`, `phoneColumn`, `titleColumn`, `cardColumns` até 6; entra com as 6 colunas por omissão) | leads.manage |
+| POST | `/company/:companyId/leads/boards` | createBoard (`name`, `sourceType` table|view, `sourceId`, `filters`, `search`, `only`, `phoneColumn`, `titleColumn`, `cardColumns` até 6; entra com as 6 colunas por omissão) | leads.manage + data.view |
 | GET | `/company/:companyId/leads/boards/:boardId` | board (guarda a lead de cada linha que entra e corre as automações; `?archived=true` com as arquivadas, `?left=true` com as que saíram do filtro: as colunas com as contas, os cartões — as linhas que passam os filtros, até 500, e as mexidas que já não passam, `outOfFilter` —, as colunas da origem; `error` se a origem já não serve) | leads.view |
-| PATCH | `/company/:companyId/leads/boards/:boardId` | updateBoard (o nome, a origem, as definições, `position`, `archived`) | leads.manage |
+| PATCH | `/company/:companyId/leads/boards/:boardId` | updateBoard (o nome, a origem, as definições, `position`, `archived`) | leads.manage + data.view |
 | DELETE | `/company/:companyId/leads/boards/:boardId` | deleteBoard (com as leads, os comentários e o histórico) | leads.manage |
 | POST | `/company/:companyId/leads/boards/:boardId/stages` | createStage (`name`; até 12) | leads.manage |
 | PATCH | `/company/:companyId/leads/boards/:boardId/stages/:stageId` | updateStage (`name`, `position` = o lugar no quadro, `cardLimit` 1–500 ou nulo: os cartões à vista, o resto num «Ver mais») | leads.manage |
 | DELETE | `/company/:companyId/leads/boards/:boardId/stages/:stageId` | deleteStage (409 com leads; a de entrada não se apaga) | leads.manage |
 | GET | `/company/:companyId/leads/boards/:boardId/rules` | rules (as automações da secção, pela ordem) | leads.view |
-| POST | `/company/:companyId/leads/boards/:boardId/rules` | createRule (`name`, `conditions` como os filtros, `leadConditions` sobre a lead — `attempts`, `daysInStage`, `assigned`, `callbackDue` —, `fromStageIds`, `action` move|archive|assign, `stageId`, `assigneeIds` (à vez, só às que não têm ninguém), `enabled`; até 20; pelo menos uma condição de um dos lados) | leads.manage |
-| PATCH | `/company/:companyId/leads/boards/:boardId/rules/:ruleId` | updateRule (o que vem; `position` = o lugar na lista) | leads.manage |
+| POST | `/company/:companyId/leads/boards/:boardId/rules` | createRule (`name`, `conditions` como os filtros, `leadConditions` sobre a lead — `attempts`, `daysInStage`, `assigned`, `callbackDue` —, `fromStageIds`, `action` move|archive|assign, `stageId`, `assigneeIds` (à vez, só às que não têm ninguém), `enabled`; até 20; pelo menos uma condição de um dos lados) | leads.manage + data.view |
+| PATCH | `/company/:companyId/leads/boards/:boardId/rules/:ruleId` | updateRule (o que vem; `position` = o lugar na lista) | leads.manage + data.view |
 | DELETE | `/company/:companyId/leads/boards/:boardId/rules/:ruleId` | deleteRule | leads.manage |
 | GET | `/company/:companyId/leads/boards/:boardId/lead` | lead (`?row=<chave da linha>`: a linha toda, o responsável, o voltar a ligar, as tentativas, os comentários e o histórico com as chamadas) | leads.view |
 | POST | `/company/:companyId/leads/boards/:boardId/move` | move (`rowKey`, `stageId`, `position`, `from`; regista a passagem) | leads.work |
@@ -202,8 +202,8 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | POST | `/company/:companyId/leads/boards/:boardId/calls` | logCall (`rowKey`, `outcomeId`, `comment`, `callbackAt`, `callbackNote`: grava a chamada, conta a tentativa, passa a lead para a coluna do resultado e limpa ou marca o voltar a ligar, numa transação) | leads.work |
 | POST | `/company/:companyId/leads/boards/:boardId/bulk` | bulk (`rows` até 200, `action` move|archive|restore|assign, `stageId`, `assignedToId`; tudo ou nada) | leads.work |
 | GET | `/company/:companyId/leads/boards/:boardId/outcomes` | outcomes (os botões de resultado da secção, pela ordem) | leads.view |
-| POST | `/company/:companyId/leads/boards/:boardId/outcomes` | createOutcome (`name`, `stageId`, `answered`, `countsAsAttempt`, `asksCallback`; até 10) | leads.manage |
-| PATCH | `/company/:companyId/leads/boards/:boardId/outcomes/:outcomeId` | updateOutcome (o que vem; `position` = o lugar na lista) | leads.manage |
+| POST | `/company/:companyId/leads/boards/:boardId/outcomes` | createOutcome (`name`, `stageId`, `answered`, `countsAsAttempt`, `asksCallback`; até 10) | leads.manage + data.view |
+| PATCH | `/company/:companyId/leads/boards/:boardId/outcomes/:outcomeId` | updateOutcome (o que vem; `position` = o lugar na lista) | leads.manage + data.view |
 | DELETE | `/company/:companyId/leads/boards/:boardId/outcomes/:outcomeId` | deleteOutcome (as chamadas ficam com o nome) | leads.manage |
 | GET | `/company/:companyId/leads/dashboard` | dashboard (`?from&to` ISO, até 366 dias — sem eles, os últimos 30 —, `boardId`, `tz`: os cartões, as chamadas por dia, por operador e por resultado, e cada coluna — agora, há quanto tempo, entraram, até sair) | leads.view |
 | GET | `/company/:companyId/leads/row-comments/counts` | rowCommentCounts (`?sourceType&sourceId`: os comentários de cada linha, somando as secções que a usam) | leads.view |
@@ -212,7 +212,7 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | GET | `/company/:companyId/data/connections/fields` | fields (os campos de cada API para ligar às colunas: as encomendas da Shopify) | sessão |
 | POST | `/company/:companyId/data/connections/check` | check (`provider` shopify, `shop` a-loja.myshopify.com, `token`: o nome e a moeda da loja) | data.manage |
 | POST | `/company/:companyId/data/connections` | create (`provider`, `shop`, `token` cifrada, e `tableId` + `mapping` campo → coluna — a chave tem de vir — ou `newTableName` + `fields`; `syncEveryHours` 1, 24 ou 168; a primeira volta corre já, em fundo) | data.manage |
-| PATCH | `/company/:companyId/data/connections/:id` | update (`status` active|paused, `syncEveryHours`, `mapping`, `token`) | data.manage |
+| PATCH | `/company/:companyId/data/connections/:id` | update (`status` active|paused, `syncEveryHours`, `mapping`, `token`; no create e no update, 403 se um campo pessoal da Shopify vai para uma coluna não pessoal sem `data.personal`) | data.manage |
 | DELETE | `/company/:companyId/data/connections/:id` | remove (a tabela e as linhas ficam) | data.manage |
 | POST | `/company/:companyId/data/connections/:id/sync` | sync (já: as encomendas mexidas desde o cursor, juntadas pela chave como uma importação) | data.manage |
 
@@ -238,7 +238,7 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | Method | Path | Handler | Access |
 |---|---|---|---|
 | POST | `/company/:companyId/payments` | create | user |
-| GET | `/company/:companyId/payments` | findAll | user |
+| GET | `/company/:companyId/payments` | findAll (`q` na referência, fornecedor e membro; `paymentType` pay|receive|internal_transfer; o `total` conta os filtros) | user |
 | GET | `/company/:companyId/payments/monthly` | monthly | user |
 | PATCH | `/company/:companyId/payments/:paymentId` | update | user |
 | DELETE | `/company/:companyId/payments/:paymentId` | remove | user |
@@ -364,7 +364,7 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | PATCH | `/personal-debt/debts/:debtId` | updateDebt | user |
 | DELETE | `/personal-debt/debts/:debtId` | deleteDebt | user |
 | GET | `/personal-debt/due` | findDue | user |
-| GET | `/personal-debt/movements` | findMovements | user |
+| GET | `/personal-debt/movements` | findMovements (com `page`/`take`, 1–100: `{items, total}`) | user |
 | POST | `/personal-debt/movements` | createMovement | user |
 | PATCH | `/personal-debt/movements/:movementId` | updateMovement | user |
 | DELETE | `/personal-debt/movements/:movementId` | deleteMovement | user |
@@ -381,7 +381,7 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | GET | `/personal-expense/item-categories` | findItemCategories | user |
 | POST | `/personal-expense/item-categories` | createItemCategory | user |
 | PATCH | `/personal-expense/item-categories/:categoryId` | updateItemCategory | user |
-| GET | `/personal-expense/products` | findProducts | user |
+| GET | `/personal-expense/products` | findProducts (com `page`/`take`, mais `q` e `categoryId` — uuid ou `none`: `{currency, estimatedRates, items, total, counts}`) | user |
 | POST | `/personal-expense/products` | createProduct | user |
 | PATCH | `/personal-expense/products/:productId` | updateProduct | user |
 | GET | `/personal-expense/subscriptions` | findSubscriptions | user |
@@ -406,7 +406,7 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | DELETE | `/personal-income/sources/:sourceId` | deleteSource | user |
 | GET | `/personal-income/companies` | findCompanies | user |
 | GET | `/personal-income/expected` | findExpected | user |
-| GET | `/personal-income/incomes` | findIncomes | user |
+| GET | `/personal-income/incomes` | findIncomes (com `page`/`take`, 1–100: `{items, total, received}`, os recebidos por moeda e dia) | user |
 | POST | `/personal-income/incomes` | createIncome | user |
 | PATCH | `/personal-income/incomes/:incomeId` | updateIncome | user |
 | DELETE | `/personal-income/incomes/:incomeId` | deleteIncome | user |
@@ -517,7 +517,7 @@ also returns `total` and `net`: cash in minus cash out of every matching transac
 | Method | Path | Handler | Access |
 |---|---|---|---|
 | POST | `/platform` | create | admin |
-| GET | `/platform` | findAll | user |
+| GET | `/platform` | findAll (`type`: os tipos separados por vírgulas) | user |
 | GET | `/platform/prop-firms/status` | propFirmStatus | admin |
 | POST | `/platform/prop-firms/sync` | syncPropFirms | admin |
 | GET | `/platform/connections` | connections | admin |

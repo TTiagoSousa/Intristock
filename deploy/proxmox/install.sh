@@ -16,7 +16,16 @@
 #   ADMIN_PASSWORD  password dele (omissão: gera-se uma aleatória, mostrada uma vez no fim
 #                   da instalação; não fica escrita em lado nenhum)
 #   TZ_NAME         fuso horário (omissão: Europe/Lisbon)
+#   RELEASE_SIGNERS a chave pública de quem assina as releases: linhas allowed_signers do
+#                   SSH (tiago@exemplo.pt namespaces="git" ssh-ed25519 AAAA…) ou uma
+#                   chave GPG em ASCII. Fica em /etc/intristock/release-signers (ou
+#                   release-key.asc) e o update.sh passa a recusar tags sem assinatura
+#                   válida. Sem ela vale o deploy/proxmox/release-signers do repositório,
+#                   se existir; sem nenhum, o update.sh só avisa.
 set -euo pipefail
+
+# O lib.sh usa RELEASE_SIGNERS para o caminho do ficheiro: o valor recebido fica à parte
+RELEASE_SIGNERS_INPUT="${RELEASE_SIGNERS:-}"
 
 # O Debian cloud só traz o locale C; um LANG herdado faria o perl/apt avisar a cada comando
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -89,6 +98,9 @@ systemctl enable --now postgresql >/dev/null
 
 mkdir -p "$CONFIG_DIR"
 chmod 750 "$CONFIG_DIR"
+
+# A chave das releases (do RELEASE_SIGNERS ou do repositório; sem nenhuma, nada muda)
+install_release_signers "$RELEASE_SIGNERS_INPUT"
 
 if [ -f "$BACKEND_ENV" ]; then
   msg "Configuração existente em $BACKEND_ENV — mantida (segredos e base de dados)."
@@ -225,6 +237,14 @@ if [ -n "$ADMIN_CREATED" ] || [ ! -f "$CREDS_FILE" ]; then
     echo "ENCRYPTION_KEY:  ${ENCRYPTION_KEY}   (nunca mudar)"
   } > "$CREDS_FILE"
   chmod 600 "$CREDS_FILE"
+fi
+
+# O primeiro backup já: o backend avisa os admins quando o último backup bom tem mais de
+# 26 h ou não há backup.json, e uma VM nova não fica a avisar até às 03:30. Uma
+# reinstalação com um backup recente não precisa.
+if [ ! -f "$STATE_DIR/backup.json" ] || ! grep -q '"lastOkAt":"' "$STATE_DIR/backup.json"; then
+  step "Primeiro backup"
+  bash "$SCRIPT_DIR/backup.sh" || warn "O primeiro backup falhou (vê acima); o de amanhã às 03:30 tenta outra vez."
 fi
 
 step "Pronto"

@@ -19,10 +19,19 @@ git add -A && git commit -m "chore(release): vX.Y.Z" && git push origin develop
 git checkout staging && git merge --ff-only develop && git push origin staging
 git checkout main && git merge --ff-only staging && git push origin main
 # wait for the CI
-npm run release -- --push             # annotated tag vX.Y.Z, pushed
+npm run release -- --push             # signed tag vX.Y.Z, pushed once the CI passed on HEAD
 ```
 
-The tag starts `.github/workflows/release.yml`, which checks that the tag matches the versions in the package files and is on `main`, and creates the GitHub Release with the English notes and the Portuguese ones folded below.
+`--push` refuses to go on unless:
+
+- **git can sign the tag** (`user.signingkey`). SSH: `git config gpg.format ssh` and `git config user.signingkey ~/.ssh/id_ed25519.pub`; GPG: `git config user.signingkey <key id>`. `--allow-unsigned` pushes an unsigned annotated tag instead, which installs with a release key refuse.
+- **the CI passed on HEAD**: `gh run list --commit <HEAD> --workflow CI` must show at least one run, none still going and all of them a success (cancelled runs aside). It needs the [GitHub CLI](https://cli.github.com) logged in (`gh auth login`); `--skip-ci-check` skips it when you checked it yourself.
+
+The tag starts `.github/workflows/release.yml`, which checks that the tag matches the versions in the package files and is on `main`, and creates the GitHub Release with the English notes and the Portuguese ones folded below. When the repository has the release key (`deploy/proxmox/release-signers` for SSH, in `allowed_signers` format, or `deploy/proxmox/release-key.asc` for GPG), it also runs `git verify-tag` and refuses an unsigned tag; without it, it only warns.
+
+## Release key
+
+The public key of whoever signs the releases goes in `deploy/proxmox/release-signers` (one `allowed_signers` line, e.g. `you@example.com namespaces="git" ssh-ed25519 AAAA…`) or `deploy/proxmox/release-key.asc` (`gpg --armor --export <id>`). New installs copy it to `/etc/intristock` (`install.sh`, also from `RELEASE_SIGNERS` / `vm-create.sh`'s `RELEASE_SIGNERS_FILE`), and from then on `intristock-update` refuses a tag without a valid signature. Installs made before it only warn until the file is put in `/etc/intristock` by hand (see `deploy/proxmox/README.md`, "Tags assinadas").
 
 ## Release notes
 

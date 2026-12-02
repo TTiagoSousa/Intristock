@@ -77,6 +77,8 @@ SYSTEM_PACKAGES=(
   ca-certificates curl git xz-utils openssl
   nginx postgresql
   build-essential python3 python3-venv gnupg
+  # o ssh-keygen: o git verifica com ele as tags assinadas com SSH (release-signers)
+  openssh-client
   tzdata cron whiptail nano
   unattended-upgrades
 )
@@ -490,6 +492,43 @@ verify_release_tag() {
   return 1
 }
 
+# install_release_signers [CONTEÚDO] — põe a chave pública das releases na VM, para o
+# update.sh passar a recusar tags sem assinatura válida (verify_release_tag). Vem do
+# CONTEÚDO (o RELEASE_SIGNERS do install.sh: linhas allowed_signers do SSH, ou uma chave
+# GPG em ASCII) ou, sem ele, dos ficheiros que o repositório traga
+# (deploy/proxmox/release-signers, deploy/proxmox/release-key.asc) — esses só quando a
+# VM ainda não tem nenhuma chave, para não trocar a que o admin lá pôs. Sem nada, não faz
+# nada (o update.sh continua só a avisar).
+install_release_signers() {
+  local content="${1:-}" dir; dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+  mkdir -p "$CONFIG_DIR"
+  if [ -n "$content" ]; then
+    content="$(printf '%s\n' "$content" | tr -d '\r')"
+    if grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' <<<"$content"; then
+      write_release_key "$RELEASE_KEY" <<<"$content"
+    elif grep -Eq '(^|[[:space:]])(ssh-(ed25519|rsa)|ecdsa-sha2-[a-z0-9-]+|sk-(ssh-ed25519|ecdsa-sha2-[a-z0-9-]+)@openssh\.com)[[:space:]]+[A-Za-z0-9+/=]+' <<<"$content"; then
+      write_release_key "$RELEASE_SIGNERS" <<<"$content"
+    else
+      warn "O RELEASE_SIGNERS não parece uma linha allowed_signers do SSH nem uma chave GPG — ignorado."
+    fi
+    return 0
+  fi
+  if [ -f "$RELEASE_SIGNERS" ] || [ -f "$RELEASE_KEY" ]; then return 0; fi
+  if [ -s "$dir/release-signers" ]; then
+    write_release_key "$RELEASE_SIGNERS" < "$dir/release-signers"
+  elif [ -s "$dir/release-key.asc" ]; then
+    write_release_key "$RELEASE_KEY" < "$dir/release-key.asc"
+  fi
+}
+
+write_release_key() { # write_release_key DESTINO < conteúdo — do root, a app só lê
+  ( umask 022; cat > "$1.new" )
+  chown root:root "$1.new"
+  chmod 644 "$1.new"
+  mv -f "$1.new" "$1"
+  msg "Chave das releases em $1: o update.sh passa a recusar tags sem assinatura válida."
+}
+
 # --- builds (um diretório por versão) ----------------------------------------------------
 
 # O build a correr (o destino do link), ou vazio numa VM antiga, que compilava no repo
@@ -633,11 +672,48 @@ backup_db_file() {
   printf '%s/intristock-%s%s.sql.gz' "$BACKUP_DIR" "${label:+$label-}" "$2"
 }
 
-# dump_db FICHEIRO — pg_dump comprimido, escrito de uma vez
+# require_free_space DIR BYTES O-QUÊ — falha (com o motivo) se o disco de DIR não tem
+# BYTES livres. Se o df não responder, só avisa: o passo seguinte falha sozinho.
+require_free_space() {
+  local avail
+  avail="$(df -P -B1 "$1" 2>/dev/null | awk 'NR==2 {print $4}')"
+  if ! [[ "$avail" =~ ^[0-9]+$ ]]; then
+    warn "Não consegui ver o espaço livre em $1."
+    return 0
+  fi
+  [ "$avail" -ge "$2" ] && return 0
+  warn "Falta espaço em $1 para $3: há $(numfmt --to=iec "$avail") livres e são precisos uns $(numfmt --to=iec "$2")."
+  return 1
+}
+
+# O espaço que o dump comprimido pode precisar: metade do tamanho da base (o gzip de um
+# pg_dump fica muito abaixo disso; os índices nem entram) mais 200 MB de folga
+db_dump_bytes() {
+  local size
+  size="$(runuser -u postgres -- psql -qtAc "SELECT pg_database_size('$DB_NAME')" 2>/dev/null || true)"
+  [[ "$size" =~ ^[0-9]+$ ]] || size=0
+  printf '%s' $(( size / 2 + 200 * 1024 * 1024 ))
+}
+
+# dump_db FICHEIRO — pg_dump comprimido, verificado (gzip -t) e só depois posto no nome
+# final: um dump a meio (disco cheio, pg_dump que falha) nunca fica com o nome bom
 dump_db() {
+  # O pg_dump que falha conta mesmo num chamador sem pipefail (só nesta função)
+  local -
+  set -o pipefail
   mkdir -p "$BACKUP_DIR"
   chmod 700 "$BACKUP_DIR"
-  runuser -u postgres -- pg_dump --clean --if-exists "$DB_NAME" | gzip > "$1.tmp"
+  require_free_space "$BACKUP_DIR" "$(db_dump_bytes)" "o dump da base de dados" || return 1
+  if ! runuser -u postgres -- pg_dump --clean --if-exists "$DB_NAME" | gzip > "$1.tmp"; then
+    rm -f "$1.tmp"
+    warn "O pg_dump da base $DB_NAME falhou."
+    return 1
+  fi
+  if ! gzip -t "$1.tmp"; then
+    rm -f "$1.tmp"
+    warn "O dump da base $DB_NAME ficou estragado (gzip -t)."
+    return 1
+  fi
   chmod 600 "$1.tmp"
   mv -f "$1.tmp" "$1"
 }
@@ -765,6 +841,10 @@ Environment=SYSTEM_UPDATES_DIR=${UPDATES_DIR}
 ExecStart=/usr/local/bin/node dist/src/main.js
 Restart=on-failure
 RestartSec=5
+# Um teto como o do simulador (configure_workers): o MemoryHigh trava, o MemoryMax mata
+# só o backend (o Restart volta a pô-lo de pé) em vez de o OOM killer escolher outro
+MemoryHigh=30%
+MemoryMax=40%
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
@@ -1035,13 +1115,15 @@ EOF
   systemctl enable --now intristock-fetch.timer >/dev/null 2>&1
 }
 
-# intristock-update / intristock-config. Em /usr/bin e não em /usr/local/bin: o PATH
-# de um "sudo" nem sempre inclui /usr/local/bin. Apontam para o repo, que é do root.
+# intristock-update / intristock-config / intristock-restore. Em /usr/bin e não em
+# /usr/local/bin: o PATH de um "sudo" nem sempre inclui /usr/local/bin. Apontam para o
+# repo, que é do root.
 install_commands() {
   local dir; dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
   chmod 755 "$dir"/*.sh
   ln -sf "$dir/update.sh" /usr/bin/intristock-update
   ln -sf "$dir/config.sh" /usr/bin/intristock-config
+  ln -sf "$dir/restore.sh" /usr/bin/intristock-restore
 }
 
 # O backup.env (a cópia externa e os dias que se guardam), criado vazio na primeira vez
@@ -1058,6 +1140,16 @@ BACKUP_COPY_DIR=""
 BACKUP_KEEP_DAYS=""
 # Dias que se guardam as cópias dos documentos do Garage, que são maiores (por omissão 3)
 BACKUP_GARAGE_KEEP_DAYS=""
+EOF
+  fi
+  # Um backup.env de antes desta opção fica com ela, em branco
+  if ! grep -q '^BACKUP_COPY_PASSPHRASE_FILE=' "$BACKUP_ENV"; then
+    cat >> "$BACKUP_ENV" <<'EOF'
+# Um ficheiro (só root, chmod 600) com a frase com que se cifra (gpg --symmetric, AES256)
+# a cópia da configuração que vai para o BACKUP_COPY_DIR: leva a ENCRYPTION_KEY, os
+# segredos JWT e as chaves do S3. Em branco, a cópia vai em claro (o backup avisa).
+# Decifrar: gpg -d intristock-config-<data>.tar.gz.gpg > intristock-config-<data>.tar.gz
+BACKUP_COPY_PASSPHRASE_FILE=""
 EOF
   fi
   chown root:root "$BACKUP_ENV"

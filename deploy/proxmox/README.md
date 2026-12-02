@@ -245,9 +245,18 @@ releases assinadas, põe na VM a chave pública de quem as assina:
 Com um destes ficheiros, uma tag sem assinatura válida é **recusada** antes do checkout
 (nada muda na VM). Os branches (testes) não são verificados.
 
+A instalação pode já pôr a chave: o `install.sh` aceita `RELEASE_SIGNERS` (o conteúdo:
+as linhas `allowed_signers` ou a chave GPG em ASCII) e o `vm-create.sh` aceita
+`RELEASE_SIGNERS_FILE` (um ficheiro do host do Proxmox, que segue para a VM). Sem eles,
+vale o `deploy/proxmox/release-signers` (ou `release-key.asc`) do repositório, se existir
+— só numa VM que ainda não tem chave. As VMs já instaladas não a recebem numa
+atualização: põe-se à mão em `/etc/intristock`.
+
 Do lado de quem faz a release, o `npm run release -- --push` assina a tag (`git tag -s`)
-quando o git tem `user.signingkey` (e, para SSH, `gpg.format ssh`); sem chave cria a tag
-anotada como antes e avisa.
+com o `user.signingkey` do git (e, para SSH, `gpg.format ssh`); sem chave **recusa**
+(`--allow-unsigned` para a pôr na mesma, anotada). Também recusa enquanto o CI do commit
+não tiver passado (`gh run list`; `--skip-ci-check` para saltar). Com a chave no
+repositório, o workflow da release corre o `git verify-tag` antes de publicar.
 
 O `git fetch` das versões é **sem `--force`**: uma tag que a VM já tem não muda em
 silêncio. Se mudar na origem, a atualização falha com "Uma tag que esta VM já tinha
@@ -260,6 +269,7 @@ journalctl -u intristock -f                         # logs do backend
 journalctl -u intristock-downloader -u intristock-simulator -f   # velas e simulações
 systemctl status intristock intristock-downloader intristock-simulator garage clickhouse-server nginx postgresql
 sudo /opt/intristock/deploy/proxmox/backup.sh       # backup agora
+sudo intristock-restore /var/backups/intristock/intristock-<data>.sql.gz   # repor a base
 cat /var/lib/intristock-state/backup.json           # como correu o último
 journalctl -t intristock-backup                     # as falhas
 ```
@@ -278,18 +288,49 @@ Todos os dias às 03:30 (`/etc/cron.d/intristock-backup`, log em
 **Cópia para fora da VM:** no `intristock-config` (secção backup, ou
 `intristock-config backup`), `BACKUP_COPY_DIR` = uma pasta já montada (NFS, SMB, um
 disco), ex. `/mnt/backups`. Cada backup diário é copiado para lá com a mesma retenção. Se
-a pasta não existir (o disco não montou) o backup **falha** — para se ver.
+a pasta não existir (o disco não montou) ou não tiver espaço, o backup **falha** — para
+se ver.
+
+**A configuração vai cifrada para fora:** com `BACKUP_COPY_PASSPHRASE_FILE` (no
+`backup.env`) = um ficheiro só do root com uma frase, a cópia da configuração no
+`BACKUP_COPY_DIR` vai como `intristock-config-<data>.tar.gz.gpg` (`gpg --symmetric`,
+AES256); a de `/var/backups/intristock` fica como está. Guarda a frase fora da VM: sem
+ela a cópia não abre. Sem o ficheiro, a configuração (a `ENCRYPTION_KEY`, os segredos
+JWT, as chaves do S3) vai **em claro** e o backup avisa no log, no journal e no
+`backup.json` (`warning`).
+
+```bash
+sudo sh -c 'umask 077; openssl rand -base64 32 > /etc/intristock/backup-passphrase'
+sudo intristock-config backup      # BACKUP_COPY_PASSPHRASE_FILE="/etc/intristock/backup-passphrase"
+```
+
+**Espaço e verificação:** antes do dump, dos documentos e da cópia externa o backup vê
+o espaço livre (`df`) e falha se não chegar; o dump só fica com o nome final depois de
+passar no `gzip -t`. O `update.sh` faz a mesma conta antes do backup de antes das
+migrações.
 
 **Quando falha:** sai com erro, fica no log do cron, no journal
 (`journalctl -t intristock-backup`) e em `/var/lib/intristock-state/backup.json`
 (`"state":"failed"` e a mensagem). O backend lê esse ficheiro de hora a hora e avisa os
-admins no sino (`backup_failed`, uma vez por falha).
+admins no sino (`backup_failed`, uma vez por falha). Avisa também quando o último backup
+diário bom (`lastOkAt`) tem mais de 26 h ou não há `backup.json` (`backup_stale`, uma vez
+por cada backup bom que fica velho); a instalação faz logo o primeiro backup, para uma VM
+nova não avisar até às 03:30.
 
-Repor (com a app parada: `systemctl stop intristock intristock-downloader intristock-simulator`):
+Repor a base de dados — o `intristock-restore` vê o dump (`gzip -t`), guarda a base atual
+em `intristock-pre-restore-<data>.sql.gz`, para a app, repõe numa base nova com
+`ON_ERROR_STOP` (ao primeiro erro volta a base de antes) e arranca outra vez os serviços:
 
 ```bash
-gunzip -c /var/backups/intristock/<ficheiro>.sql.gz | sudo runuser -u postgres -- psql -d intristock
+sudo intristock-restore /var/backups/intristock/<ficheiro>.sql.gz
+```
+
+Repor a configuração e os documentos (à mão):
+
+```bash
 sudo tar -xzf /var/backups/intristock/intristock-config-<data>.tar.gz -C /
+# a cópia cifrada do BACKUP_COPY_DIR:
+gpg -d intristock-config-<data>.tar.gz.gpg | sudo tar -xz -C /
 # documentos, com o Garage parado (systemctl stop garage):
 sudo tar -xf /var/backups/intristock/intristock-garage-<data>.tar -C /var/lib/garage
 #   o snapshot dos metadados fica em meta/snapshots/<data>: copia-o por cima de
@@ -306,7 +347,9 @@ O simulador corre `núcleos − 1` simulações ao mesmo tempo (`SIMULATOR_PROCE
 `backend.env` muda isso) e o ClickHouse fica com até 40 % da memória: com o simulador,
 4 GB de RAM é o mínimo confortável. O serviço do simulador tem um teto (`MemoryHigh=45%`,
 `MemoryMax=55%` da RAM) e é o primeiro que o OOM killer escolhe (`OOMScoreAdjust=500`); o
-Postgres é o último (`OOMScoreAdjust=-500`, num drop-in do `postgresql@.service`).
+Postgres é o último (`OOMScoreAdjust=-500`, num drop-in do `postgresql@.service`). O
+backend também tem teto (`MemoryHigh=30%`, `MemoryMax=40%`): passado o máximo, morre só
+ele e o systemd volta a arrancá-lo. As units reescrevem-se em cada `intristock-update`.
 
 ### nginx
 

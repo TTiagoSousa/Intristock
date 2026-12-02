@@ -52,6 +52,9 @@ jobs:
         run: node ../../scripts/eslint-changed.mjs backend ${{ github.event.pull_request.base.sha }}
       - name: Build
         run: npx nest build
+      # Last, so the tests and the build still report when it fails
+      - name: npm audit (production dependencies, high and critical)
+        run: npm audit --omit=dev --audit-level=high
 
   frontend:
     name: Frontend
@@ -79,6 +82,8 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: /api
+      - name: npm audit (production dependencies, high and critical)
+        run: npm audit --omit=dev --audit-level=high
 
   database:
     name: Database migrations
@@ -145,6 +150,11 @@ jobs:
         run: |
           pip install ruff==0.17.3
           ruff check --select F,E9 --output-format github intristock_${{ matrix.app }} scripts
+      - name: pip-audit (requirements.txt)
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          pip install pip-audit==2.9.0
+          pip-audit --progress-spinner off -r requirements.txt
 
   shell:
     name: Shell scripts
@@ -152,4 +162,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: shellcheck
-        run: shellcheck -x -P SCRIPTDIR -S warning deploy/proxmox/*.sh
+        run: shellcheck -x -P SCRIPTDIR -S warning deploy/proxmox/*.sh deploy/proxmox/tests/*.sh
+
+  backup:
+    name: Backup and restore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The runner's own PostgreSQL (apt, like the VM's): the scripts run psql and
+      # pg_dump as the postgres user, through the local socket
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          for _ in $(seq 1 30); do pg_isready -q && break; sleep 1; done
+          pg_isready
+      - name: dump_db, then intristock-restore (deploy/proxmox/tests/backup-restore.sh)
+        run: sudo bash deploy/proxmox/tests/backup-restore.sh
