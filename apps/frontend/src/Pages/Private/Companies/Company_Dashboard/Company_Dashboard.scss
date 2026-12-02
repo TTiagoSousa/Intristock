@@ -1,0 +1,40 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+.Company_Dashboard{
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+// A tabela das secções usa o estilo partilhado do Styles/Cards.scss —
+// aqui só o que a distingue
+.Sections_Body{
+  display: flex;
+  flex-direction: column;
+}
+
+.Section_Row{
+  cursor: pointer;
+}
+
+.Section_Name a{
+  font-family: Font.$font_family_sans;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+}
+
+// Os cartões das contas: os do que entrou e saiu abrem os Pagamentos
+.Company_Finance{ margin-bottom: 16px; }
+
+.Company_Finance_Tile{
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover{ border-color: var(--line-strong); }
+  &:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.Company_Finance_Loss{ color: var(--loss); }

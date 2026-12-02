@@ -1,0 +1,956 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+// Os portefólios e os tipos de ativo do popover de adicionar uma transação
+.Portfolio_Choices{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Portfolio_Assets{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Portfolio_Choice{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
+
+  &:hover:not(:disabled){
+    background-color: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+
+  &:disabled{
+    cursor: default;
+    opacity: .55;
+  }
+}
+
+.Portfolio_Choice_Name{
+  font-family: Font.$font_family_sans;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.Portfolio_Choice_Meta{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Portfolio_New{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+
+  label{
+    font-size: 13px;
+    color: var(--text-2);
+  }
+}
+
+.Portfolio_New_Row{
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  .Global_Input{ flex: 1; }
+}
+
+.Portfolio_Pair{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Portfolio_Error{ color: var(--loss); }
+
+// --- o resumo: o gráfico estica até ao fundo da página ---
+// A vista da app só cresce nesta página, para as outras não mudarem
+.Shell_View:has(> .Portfolio_Dashboard){
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.Portfolio_Dashboard{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.Portfolio_Chart_Card{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+
+  .Card_Header{
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
+.Portfolio_Chart_Head,
+.Portfolio_Chart_Now{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.Portfolio_Chart_Now{ align-items: flex-end; }
+
+.Portfolio_Chart_Sub,
+.Portfolio_Chart_Now_Label{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Portfolio_Chart_Now_Value{
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.Portfolio_Chart_Body{
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  display: flex;
+}
+
+.Portfolio_Chart{
+  flex: 1;
+  min-height: 0;
+}
+
+// --- os cartões dos portefólios no resumo: cada um abre a página dele ---
+.Portfolio_Tiles{
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+// O Total, parado à esquerda
+.Portfolio_Tile_Total{
+  flex: 0 0 200px;
+  cursor: default;
+
+  &:hover{ border-color: var(--line); }
+}
+
+// As setas e a fila dos portefólios, que anda por páginas
+.Portfolio_Carousel{
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Portfolio_Carousel_Arrows{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .Icon_Button:disabled{ opacity: .35; cursor: default; }
+}
+
+.Portfolio_Carousel_Track{
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar{ display: none; }
+
+  .Portfolio_Tile{
+    flex: 0 0 220px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 640px){
+  .Portfolio_Tiles{ flex-direction: column; }
+  .Portfolio_Tile_Total{ flex-basis: auto; }
+}
+
+.Portfolio_Tile{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 16px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast);
+
+  &:hover{ border-color: var(--line-strong); }
+  &:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.Portfolio_Tile_Name{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.Portfolio_Tile_Value{
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.Portfolio_Tile_Meta{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Portfolio_Platform_Logo{
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: contain;
+  background-color: var(--surface-2);
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+// --- as listas: o filtro com mais campos, as ligações e os valores ---
+// Sete campos em quatro colunas; o limpar fica na última da segunda linha
+.Earnings_Filter_Card .Earnings_Filters.Portfolio_Filters{
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  .Earnings_Clear{ justify-self: start; }
+
+  @media (max-width: 900px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.Portfolio_Link{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover{ color: var(--accent); }
+}
+
+.Portfolio_Muted{ color: var(--text-3); }
+.Portfolio_In{ color: var(--gain); }
+.Portfolio_Out{ color: var(--text); }
+.Portfolio_Capitalize{ text-transform: capitalize; }
+
+// --- a página de um portefólio ---
+.Portfolio_Head{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+}
+
+.Portfolio_Head_Title{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Portfolio_Stats{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 900px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Portfolio_Stat{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.Portfolio_Stat_Label,
+.Portfolio_Stat_Sub{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Portfolio_Stat_Value{
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+// --- as corretoras ligadas ---
+.Portfolio_Connections{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Portfolio_Connection{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+// Em cima: quem é (logótipo grande, nome, estado, conta) e, à direita, a sincronização
+.Portfolio_Connection_Top{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.Portfolio_Connection_Who{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  .Portfolio_Platform_Logo{
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.Portfolio_Connection_Name{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.Portfolio_Connection_Head{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.Portfolio_Connection_Sync{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.Portfolio_Connection_Sync_Text{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+// Os portefólios que a ligação alimenta, cada um abre a página dele
+.Portfolio_Connection_Portfolios{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.Portfolio_Connection_Chip{
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+
+  &:hover{
+    background-color: var(--surface-3);
+    color: var(--text);
+  }
+
+  &:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+// Em baixo, separado: as definições à esquerda e as ações secundárias à direita
+.Portfolio_Connection_Row{
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.Portfolio_Connection_Settings{
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  .Earnings_Filter{
+    width: 200px;
+  }
+}
+
+.Portfolio_Connection_Actions{
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px){
+  .Portfolio_Connection_Sync{
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .Portfolio_Connection_Sync_Text{
+    align-items: flex-start;
+  }
+
+  .Portfolio_Connection_Settings .Earnings_Filter{
+    width: 100%;
+  }
+}
+
+// --- «Ligar corretora», passo 1: a lista das plataformas dentro do popover ---
+.Broker_Picker{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+// A pesquisa fica por cima da lista, sem caixa à volta
+.Broker_Picker_Search{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+
+  input{
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+
+    &::placeholder{ color: var(--text-3); }
+  }
+
+  &:focus-within{ color: var(--text-2); }
+}
+
+.Broker_Picker_List{
+  height: min(420px, 60svh);
+  overflow-y: auto;
+  padding: 4px 8px 8px;
+  overscroll-behavior: contain;
+}
+
+.Broker_Picker_Group{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  & + &{ margin-top: 8px; }
+}
+
+.Broker_Picker_Group_Title{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.Broker_Picker_Count{
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.Broker_Picker_Item{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+
+  &:disabled{ cursor: default; }
+
+  // A que se liga: em destaque, com o que faz e a seta
+  &.Available{
+    min-height: 52px;
+    padding: 8px 10px;
+    border-color: var(--line);
+    background-color: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+
+    .Broker_Picker_Logo{
+      width: 32px;
+      height: 32px;
+    }
+
+    &:hover,
+    &:focus-visible{
+      border-color: var(--accent-line);
+      background-color: var(--accent-faint);
+      outline: none;
+    }
+
+    &:active{ transform: scale(0.99); }
+  }
+}
+
+.Broker_Picker_Logo{
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  object-fit: contain;
+  background-color: var(--surface-2);
+
+  &.Initial{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    background-color: var(--surface-3);
+  }
+}
+
+.Broker_Picker_Text{
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.Broker_Picker_Name{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Available .Broker_Picker_Name{ font-weight: 500; }
+
+.Broker_Picker_Hint{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Broker_Picker_Arrow{
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.Broker_Picker_Soon{
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Broker_Picker_Empty{
+  display: block;
+  padding: 16px 8px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+// --- enquanto o resumo carrega: o cartão já no sítio, os números e o gráfico a piscar ---
+.Portfolio_Pulse{
+  display: block;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  animation: Portfolio_Pulse 1.4s ease-in-out infinite;
+}
+
+.Portfolio_Pulse_Line{ width: 220px; height: 12px; }
+.Portfolio_Pulse_Value{ width: 120px; height: 22px; }
+.Portfolio_Pulse_Name{ width: 140px; height: 13px; }
+.Portfolio_Pulse_Meta{ width: 80px; height: 10px; }
+.Portfolio_Pulse_Chart{ flex: 1; min-height: 280px; }
+
+@keyframes Portfolio_Pulse{
+  50%{ opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .Portfolio_Pulse{ animation: none; }
+}
+
+// O aviso de vazio (ou de erro) ocupa o lugar do gráfico
+.Portfolio_Chart_Empty{
+  flex: 1;
+  justify-content: center;
+}
+
+// As perdas e as posições já fechadas
+.Portfolio_Loss{ color: var(--loss); }
+.Portfolio_Closed td{ color: var(--text-3); }
+
+// Os períodos do gráfico, por baixo do cabeçalho
+.Portfolio_Ranges{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar{ display: none; }
+}
+
+// Enquanto chega o período novo, o gráfico de antes fica mais apagado
+.Portfolio_Changing{
+  opacity: .5;
+  transition: opacity var(--dur-fast);
+}
+
+// --- a distribuição de hoje, por baixo do gráfico: dois cartões lado a lado ---
+.Portfolio_Allocation{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+
+  @media (max-width: 960px){ grid-template-columns: 1fr; }
+}
+
+.Portfolio_Allocation_Card{
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.Portfolio_Allocation_Body{
+  height: 320px;
+  padding: 12px 16px 16px;
+  display: flex;
+}
+
+.Portfolio_Allocation_Chart{
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+// --- a pesquisa de um mercado numa compra à mão ---
+.Portfolio_Market_Results{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.Portfolio_Market_Result{ padding: 8px 12px; }
+
+// O mercado escolhido, com o Mudar ao lado
+.Portfolio_Market_Chosen{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+// A data e a hora (opcional) lado a lado
+.Portfolio_When{
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.Portfolio_Hidden_Label{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// --- a conta poupança (as regras do banco e o que ela grava sozinha) ---
+.Savings_Invite{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+
+  @media (max-width: 600px){ flex-direction: column; align-items: flex-start; }
+}
+
+.Savings_Danger{ color: var(--loss); }
+
+.Savings_Figures{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+
+  @media (max-width: 900px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Savings_Figure{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+// Um valor corrigido à mão que não bate com o calculado
+.Savings_Off{ color: var(--warn); }
+
+.Savings_Upcoming{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.Savings_Upcoming_List{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li{
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-2);
+    border-bottom: 1px dashed var(--line);
+
+    > :last-child{ color: var(--text); }
+  }
+}
+
+.Savings_Badge{ margin-left: 8px; }
+
+.Savings_Actions{
+  white-space: nowrap;
+
+  .Row_Action{
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-xs);
+    color: var(--text-3);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+
+    svg{ width: 14px; height: 14px; }
+
+    &:hover{ background-color: var(--surface-3); color: var(--text); }
+    &.Danger:hover{ background-color: var(--loss-soft); color: var(--loss); }
+  }
+}
+
+// O editor: secções com um título, grelhas de campos e as linhas (taxas, reforços)
+.Savings_Editor{ gap: 20px; }
+
+.Savings_Section{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & + &{
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.Savings_Section_Head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.Savings_Section_Title{
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.Savings_Add{
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  svg{ width: 14px; height: 14px; }
+}
+
+.Savings_Grid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 720px){ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 480px){ grid-template-columns: 1fr; }
+}
+
+.Savings_Rows{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Savings_Rate{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+
+.Savings_Row{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+
+  @media (max-width: 480px){ grid-template-columns: 1fr 1fr; }
+}
+
+.Savings_Row_Check{ align-self: center; padding-top: 16px; }
+.Savings_Remove{ align-self: end; margin-bottom: 4px; }
+
+.Savings_Tiers{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Savings_Tier{
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.Savings_Tier_Tools{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .Global_Dropdown{ max-width: 280px; }
+}
+
+.Savings_Check{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+
+  input{ accent-color: var(--accent); }
+}
+
+.Savings_Review{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// As escolhas dos portefólios de uma ligação (o dinheiro de cada moeda e cada ação)
+.Broker_Allocations{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.Broker_Allocation_Name{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.Broker_Allocation_Select{
+  min-width: 220px;
+}
