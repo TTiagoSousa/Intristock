@@ -36,8 +36,9 @@ interface Time_Bulk_Pay_Popover_Props {
 
 /**
  * Pagar os registos escolhidos na tabela das horas: «Cliente pagou» faz uma liquidação por
- * cliente (`mode` entries) e «Pagar ao funcionário» um pagamento por pessoa. A data, a conta da
- * empresa (opcional) e, com um só grupo, o valor se não for o das horas.
+ * cliente (`mode` entries) e «Pagar ao funcionário» um pagamento por pessoa, sempre gravados nos
+ * Pagamentos da empresa. A data, a conta e, com um só grupo, o valor se não for o das horas (e, no
+ * cliente, a gorjeta).
  */
 const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCode, onClose, onDone, onPartial }: Time_Bulk_Pay_Popover_Props) => {
   const { t } = useTranslation();
@@ -54,6 +55,7 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
   const [paidAt, setPaidAt] = useState(localToday());
   const [account, setAccount] = useState('');
   const [amount, setAmount] = useState('');
+  const [tip, setTip] = useState('');
   const [saving, setSaving] = useState(false);
 
   // A meio da gravação não se fecha (o Esc e o clique no fundo esperam)
@@ -63,7 +65,8 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
 
   const single = groups.length === 1;
   const amountValue = amount.trim() ? Number(amount.trim().replace(',', '.')) : null;
-  const invalid = !paidAt || (amountValue !== null && (!Number.isFinite(amountValue) || amountValue < 0));
+  const tipValue = tip.trim() ? Number(tip.trim().replace(',', '.')) : null;
+  const badNumber = (value: number | null) => value !== null && (!Number.isFinite(value) || value < 0);
   // Cada pagamento fica na moeda da ligação do grupo: a conta tem de estar nela ou
   // na da empresa (o backend recusa as outras)
   const connectionOf = (group: Bulk_Group) =>
@@ -81,7 +84,9 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
       (row.currencyId === company?.currencyId ||
         (groupCurrencies.size > 0 && [...groupCurrencies].every((id) => id === row.currencyId))),
   );
-  const chosenAccount = accounts.some((row) => row.id === account) ? account : '';
+  // O pagamento grava-se sempre nos Pagamentos: a conta é obrigatória (a primeira por omissão)
+  const chosenAccount = accounts.some((row) => row.id === account) ? account : (accounts[0]?.id ?? '');
+  const invalid = !paidAt || !chosenAccount || badNumber(amountValue) || badNumber(tipValue);
   const total = groups.reduce((sum, group) => sum + group.amount, 0);
 
   const submit = async () => {
@@ -100,14 +105,15 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
             entryIds: group.entryIds,
             paidAt,
             ...custom,
-            ...(chosenAccount && group.linked ? { toBankAccountId: chosenAccount } : {}),
+            ...(single && tipValue ? { tipAmount: tipValue } : {}),
+            toBankAccountId: chosenAccount,
           });
         else
           await timeTrackingApi.payout(companyId, {
             entryIds: group.entryIds,
             paidAt,
             ...custom,
-            ...(chosenAccount ? { fromBankAccountId: chosenAccount } : {}),
+            fromBankAccountId: chosenAccount,
           });
         done.push(group);
       }
@@ -176,6 +182,14 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
           </div>
         )}
 
+        {single && kind === 'client' && (
+          <div className="Form_Field">
+            <label htmlFor="bulk-tip">{t('timeTracking.tipAmount', { currency: currencyCode })}</label>
+            <Global_Input id="bulk-tip" value={tip} onChange={(event) => setTip(event.target.value)} />
+            <span className="Field_Hint">{t('timeTracking.tipHint')}</span>
+          </div>
+        )}
+
         <div className="Form_Field">
           <label htmlFor="bulk-paid-at">{t('timeTracking.settlePaidAt')}</label>
           <Global_Input id="bulk-paid-at" type="date" value={paidAt} onChange={(event) => setPaidAt(event.target.value)} />
@@ -189,15 +203,12 @@ const Time_Bulk_Pay_Popover = ({ companyId, kind, groups: allGroups, currencyCod
             id="bulk-account"
             value={chosenAccount}
             onChange={(value) => setAccount(String(value))}
-            options={[
-              { value: '', label: t('timeTracking.settleNoAccount') },
-              ...accounts.map((row) => ({ value: row.id, label: row.name })),
-            ]}
+            options={accounts.map((row) => ({ value: row.id, label: row.name }))}
           />
           <span className="Field_Hint">
             {accounts.length === 0
-              ? t('timeTracking.noCompanyAccounts')
-              : t(kind === 'client' ? 'timeTracking.bulkClientAccountHint' : 'timeTracking.payoutAccountHint')}
+              ? t('timeTracking.noCompanyAccountsRequired')
+              : t(kind === 'client' ? 'timeTracking.settleAccountHint' : 'timeTracking.payoutAccountHint')}
           </span>
         </div>
       </div>

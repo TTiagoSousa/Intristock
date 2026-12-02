@@ -2,9 +2,19 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
-import { formatDuration, useTimeClients, useTimePeople, useTimeSummary } from '../../../../Hooks/Companies/useTimeTracking';
+import {
+  formatDuration,
+  useTimeClients,
+  useTimePayouts,
+  useTimePeople,
+  useTimeSettlements,
+  useTimeSummary,
+} from '../../../../Hooks/Companies/useTimeTracking';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import Time_Settle_Popover from './Time_Settle_Popover';
+import Time_Payout_Popover from './Time_Payout_Popover';
+import Time_Settlements_Card from './Time_Settlements_Card';
+import Time_Payouts_Card from './Time_Payouts_Card';
 import Month_Chart from '../../../../Components/Charts/Month_Chart/Month_Chart';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Time_Tracking_Shell from './Time_Tracking_Shell';
@@ -24,6 +34,16 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
   const { can } = useCompany();
   const canManage = can('timesheet.manage');
   const [settling, setSettling] = useState(false);
+  const [paying, setPaying] = useState(false);
+  // Os pagamentos dos clientes e às pessoas, para os ver e desfazer (também se desfazem nos Pagamentos)
+  const { data: settlements, reload: reloadSettlements } = useTimeSettlements(company.id);
+  const { data: payouts, reload: reloadPayouts } = useTimePayouts(company.id);
+  const reloadAll = () => {
+    reload();
+    reloadClients();
+    reloadSettlements();
+    reloadPayouts();
+  };
   // Os clientes e as pessoas vêm logo para quem pode marcar como pago: assim o
   // botão abre a janela de imediato (antes parecia não fazer nada enquanto carregavam)
   const { data: clients, reload: reloadClients } = useTimeClients(canManage ? company.id : undefined);
@@ -35,7 +55,6 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
   const compact = (value: number) =>
     new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
   const monthDate = (month: string) => new Date(`${month}-01T00:00:00Z`);
-  const base = `/Companies/${company.slug}/horas`;
 
   if (data && data.connections === 0) {
     return (
@@ -88,12 +107,21 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
       <div className="Page_Head">
         <h1>{t('timeTracking.title')}</h1>
         {canManage && (
-          <Simple_Button
-            text={t('timeTracking.settleAction')}
-            onClick={() => setSettling(true)}
-            disabled={!clients || !people}
-            auto
-          />
+          <div className="Page_Head_Actions">
+            <Simple_Button
+              text={t('timeTracking.payoutAction')}
+              onClick={() => setPaying(true)}
+              disabled={!people}
+              variant="Ghost"
+              auto
+            />
+            <Simple_Button
+              text={t('timeTracking.settleAction')}
+              onClick={() => setSettling(true)}
+              disabled={!clients || !people}
+              auto
+            />
+          </div>
         )}
       </div>
       {error && <span className="Time_Tracking_Message Bad">{error}</span>}
@@ -107,8 +135,20 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
           onClose={() => setSettling(false)}
           onDone={() => {
             setSettling(false);
-            reload();
-            reloadClients();
+            reloadAll();
+          }}
+        />
+      )}
+      {paying && people && (
+        <Time_Payout_Popover
+          companyId={company.id}
+          people={people}
+          currencyCode={code}
+          initial={{}}
+          onClose={() => setPaying(false)}
+          onDone={() => {
+            setPaying(false);
+            reloadAll();
           }}
         />
       )}
@@ -172,7 +212,6 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
                 </button>
               ))}
             </div>
-            <Simple_Button text={t('timeTracking.seeHours')} onClick={() => navigate(`${base}/registo`)} variant="Ghost" small auto />
           </div>
         </div>
         <div className="Time_Tracking_Chart">
@@ -265,6 +304,9 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
           </div>
         </div>
       </div>
+
+      <Time_Settlements_Card companyId={company.id} settlements={settlements} canManage={canManage} onChanged={reloadAll} />
+      <Time_Payouts_Card companyId={company.id} payouts={payouts} canManage={canManage} onChanged={reloadAll} />
     </>
   );
 };

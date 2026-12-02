@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
-import { CLIENT_BILLING, type Client_Billing, type Time_Client } from '../../../../Hooks/Companies/useTimeTracking';
+import {
+  CLIENT_BILLING,
+  CLIENT_BILLING_CYCLES,
+  type Client_Billing,
+  type Client_Billing_Cycle,
+  type Time_Client,
+} from '../../../../Hooks/Companies/useTimeTracking';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
 
 export interface Time_Client_Input {
@@ -11,6 +17,7 @@ export interface Time_Client_Input {
   createSupplier?: 'individual' | 'company';
   hourlyRate: number | null;
   billing: Client_Billing;
+  billingCycle: Client_Billing_Cycle;
   withholdingPct: number | null;
 }
 
@@ -46,6 +53,7 @@ const Time_Client_Popover = ({ client, suppliers, appRate, currencyCode, saving,
   const [supplier, setSupplier] = useState(client.supplier?.id ?? '');
   const [rate, setRate] = useState(client.hourlyRate === null ? '' : String(client.hourlyRate));
   const [billing, setBilling] = useState<Client_Billing>(client.billing);
+  const [cycle, setCycle] = useState<Client_Billing_Cycle>(client.billingCycle);
   const [withholding, setWithholding] = useState(client.withholdingPct === null ? '' : String(client.withholdingPct));
 
   const rateValue = parseNumber(rate);
@@ -63,6 +71,7 @@ const Time_Client_Popover = ({ client, suppliers, appRate, currencyCode, saving,
           : { supplierId: supplier || null }),
       hourlyRate: rateValue,
       billing,
+      billingCycle: cycle,
       withholdingPct: withholdingValue,
     });
   };
@@ -120,6 +129,20 @@ const Time_Client_Popover = ({ client, suppliers, appRate, currencyCode, saving,
           </div>
           <span className="Field_Hint">{t(`timeTracking.billingHint_${billing}`)}</span>
         </div>
+
+        {billing !== 'none' && (
+          <div className="Form_Field">
+            <label id={`${groupId}-cycle`}>{t('timeTracking.billingCycle')}</label>
+            <div className="Tabs" role="group" aria-labelledby={`${groupId}-cycle`}>
+              {CLIENT_BILLING_CYCLES.map((option) => (
+                <button key={option} type="button" className={cycle === option ? 'Active' : ''} aria-pressed={cycle === option} onClick={() => setCycle(option)}>
+                  {t(`timeTracking.billingCycle_${option}`)}
+                </button>
+              ))}
+            </div>
+            <span className="Field_Hint">{t(`timeTracking.billingCycleHint_${cycle}`)}</span>
+          </div>
+        )}
 
         {billing === 'freelance' && (
           <div className="Form_Field">

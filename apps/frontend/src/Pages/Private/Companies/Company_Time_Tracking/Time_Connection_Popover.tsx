@@ -27,6 +27,8 @@ const Time_Connection_Popover = ({ companyId, onClose, onConnected }: Time_Conne
   const [account, setAccount] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState('');
   const [every, setEvery] = useState<number>(1);
+  // Os registos só a partir deste dia (vazio = todos)
+  const [importFrom, setImportFrom] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,7 +54,14 @@ const Time_Connection_Popover = ({ companyId, onClose, onConnected }: Time_Conne
     setBusy(true);
     setError(null);
     try {
-      await timeTrackingApi.connect(companyId, { provider: 'solidtime', baseUrl, token, organizationId, syncEveryHours: every });
+      await timeTrackingApi.connect(companyId, {
+        provider: 'solidtime',
+        baseUrl,
+        token,
+        organizationId,
+        syncEveryHours: every,
+        ...(importFrom ? { importFrom } : {}),
+      });
       onConnected();
     } catch (reason) {
       setError(getErrorMessage(reason));
@@ -131,6 +140,11 @@ const Time_Connection_Popover = ({ companyId, onClose, onConnected }: Time_Conne
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="Form_Field">
+              <label htmlFor="time-connect-import">{t('timeTracking.importFrom')}</label>
+              <Global_Input id="time-connect-import" type="date" value={importFrom} onChange={(event) => setImportFrom(event.target.value)} />
+              <span className="Field_Hint">{t('timeTracking.importFromNewHint')}</span>
             </div>
           </>
         )}

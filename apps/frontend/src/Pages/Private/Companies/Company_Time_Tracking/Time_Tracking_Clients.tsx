@@ -162,9 +162,10 @@ const Clients_Body = ({ company }: { company: { id: string } }) => {
   };
 
   const billingLabel = (client: Time_Client) =>
-    client.billing === 'freelance' && client.withholdingPct !== null
+    (client.billing === 'freelance' && client.withholdingPct !== null
       ? t('timeTracking.billingWithWithholding', { pct: client.withholdingPct })
-      : t(`timeTracking.billing_${client.billing}`);
+      : t(`timeTracking.billing_${client.billing}`)) +
+    (client.billing === 'none' ? '' : ` · ${t(`timeTracking.billingCycle_${client.billingCycle}`)}`);
 
   return (
     <>

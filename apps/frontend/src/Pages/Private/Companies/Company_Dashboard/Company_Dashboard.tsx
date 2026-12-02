@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
+import Company_Finance_Cards from './Company_Finance_Cards';
 import './Company_Dashboard.scss';
 
 // Secções de gestão da empresa. Só as que já têm página é que aparecem aqui —
@@ -56,6 +57,8 @@ const Company_Dashboard = () => {
           </span>
         </div>
       </div>
+
+      <Company_Finance_Cards company={company} />
 
       <div className="Sections_Card">
         <div className="Card_Header">

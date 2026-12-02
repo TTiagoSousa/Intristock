@@ -26,6 +26,8 @@ export interface Time_Connection {
   organizationName: string;
   status: 'active' | 'error' | 'paused';
   syncEveryHours: number;
+  // Os registos vêm só a partir deste dia (ISO; nulo = todos)
+  importFrom: string | null;
   lastError: string | null;
   syncedAt: string | null;
   createdAt: string;
@@ -43,6 +45,9 @@ export interface Time_Organization {
 
 export const CLIENT_BILLING = ['freelance', 'invoice', 'none'] as const;
 export type Client_Billing = (typeof CLIENT_BILLING)[number];
+// monthly = paga as horas de cada mês; hours = paga as horas por pagar quando paga
+export const CLIENT_BILLING_CYCLES = ['monthly', 'hours'] as const;
+export type Client_Billing_Cycle = (typeof CLIENT_BILLING_CYCLES)[number];
 
 export interface Time_Client {
   id: string;
@@ -53,6 +58,7 @@ export interface Time_Client {
   supplier: { id: string; name: string; slug: string } | null;
   hourlyRate: number | null;
   billing: Client_Billing;
+  billingCycle: Client_Billing_Cycle;
   withholdingPct: number | null;
   // As horas que o cliente pagou adiantadas e ainda não se gastaram
   creditSeconds: number;
@@ -175,7 +181,8 @@ export interface Payout_Input {
   amount?: number;
   withholdingPct?: number | null;
   paidAt: string;
-  fromBankAccountId?: string;
+  // O pagamento grava-se sempre nos Pagamentos da empresa, desta conta
+  fromBankAccountId: string;
   note?: string;
 }
 
@@ -196,6 +203,8 @@ export interface Time_Settlement {
   grossAmount: number;
   withholdingPct: number | null;
   netAmount: number;
+  // O que o cliente deu a mais (gorjeta)
+  tipAmount: number | null;
   currency: Time_Currency;
   note: string | null;
   companyPayment: { id: string; amount: number; status: string } | null;
@@ -212,9 +221,46 @@ export interface Settlement_Input {
   hours?: number;
   amount?: number;
   withholdingPct?: number | null;
+  tipAmount?: number;
   paidAt: string;
-  toBankAccountId?: string;
+  // O recebimento grava-se sempre nos Pagamentos da empresa, nesta conta
+  toBankAccountId: string;
   note?: string;
+}
+
+/** O que um cliente ainda deve: as horas de um mês (paga ao mês) ou todas as por pagar (paga pelas horas). */
+export interface Pending_Receivable {
+  clientId: string;
+  clientName: string;
+  supplier: { id: string; name: string; slug: string } | null;
+  cycle: Client_Billing_Cycle;
+  // YYYY-MM nos que pagam ao mês
+  period: string | null;
+  from: string;
+  to: string;
+  seconds: number;
+  entries: number;
+  amount: number;
+  withholdingPct: number | null;
+  netAmount: number;
+  currency: Time_Currency | null;
+}
+
+/** O que falta a empresa pagar a uma pessoa pelas horas de um mês. */
+export interface Pending_Payable {
+  personId: string;
+  personName: string;
+  // Ligada a um membro ou ao dono (sem isso o pagamento não se grava)
+  linked: boolean;
+  period: string;
+  from: string;
+  to: string;
+  seconds: number;
+  entries: number;
+  amount: number;
+  withholdingPct: number | null;
+  netAmount: number;
+  currency: Time_Currency | null;
 }
 
 const path = (companyId: string, rest: string) => End_Points.Time_Tracking_Endpoint(companyId, rest);
@@ -303,6 +349,12 @@ export const useTimePayouts = (companyId: string | undefined, query: { personId?
     personId: query.personId || undefined,
   });
 
+export const useTimePending = (companyId: string | undefined) =>
+  useResource<{ receivables: Pending_Receivable[]; payables: Pending_Payable[] }>(
+    companyId ? path(companyId, 'pending') : null,
+    { tz: browserTimeZone() },
+  );
+
 export const useTimeConnections = (companyId: string | undefined) =>
   useResource<Time_Connection[]>(companyId ? path(companyId, 'connections') : null, {});
 
@@ -317,9 +369,20 @@ export const timeTrackingApi = {
       .then((response) => response.data),
   connect: (
     companyId: string,
-    body: { provider: 'solidtime'; baseUrl: string; token: string; organizationId: string; syncEveryHours: number },
+    body: {
+      provider: 'solidtime';
+      baseUrl: string;
+      token: string;
+      organizationId: string;
+      syncEveryHours: number;
+      importFrom?: string;
+    },
   ) => http.post<Time_Connection>(path(companyId, 'connections'), body).then((response) => response.data),
-  updateConnection: (companyId: string, id: string, body: { paused?: boolean; syncEveryHours?: number; token?: string }) =>
+  updateConnection: (
+    companyId: string,
+    id: string,
+    body: { paused?: boolean; syncEveryHours?: number; token?: string; importFrom?: string | null },
+  ) =>
     http.patch<Time_Connection>(path(companyId, `connections/${id}`), body).then((response) => response.data),
   deleteConnection: (companyId: string, id: string) => http.delete(path(companyId, `connections/${id}`)),
   sync: (companyId: string, id: string) =>
@@ -334,6 +397,7 @@ export const timeTrackingApi = {
       createSupplier?: 'individual' | 'company';
       hourlyRate?: number | null;
       billing?: Client_Billing;
+      billingCycle?: Client_Billing_Cycle;
       withholdingPct?: number | null;
     },
   ) => http.patch(path(companyId, `clients/${id}`), body),

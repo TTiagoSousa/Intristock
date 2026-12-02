@@ -2651,5 +2651,31 @@
   },
   "workspace": {
     "backToApp": "Back to IntriStock"
+  },
+  "pendingPayments": {
+    "title": "Time tracking pending",
+    "subtitle": "To receive {{receive}} · to pay {{pay}}",
+    "receivables": "To receive from clients",
+    "payables": "To pay people",
+    "who": "Who",
+    "period": "Period",
+    "amount": "Amount",
+    "received": "Received",
+    "pay": "Pay",
+    "hoursRange": "Hours from {{from}} to {{to}}"
+  },
+  "companyFinance": {
+    "income": "Income this month",
+    "expenses": "Expenses this month",
+    "net": "Net this month",
+    "netYear": "Net {{year}}",
+    "netYearFoot_one": "{{count}} month counted",
+    "netYearFoot_other": "{{count}} months counted",
+    "vsPrevious": "{{amount}} vs last month",
+    "toReceive": "To receive",
+    "toReceiveFoot_one": "{{count}} time tracking item pending",
+    "toReceiveFoot_other": "{{count}} time tracking items pending",
+    "toPay": "To pay",
+    "toPayFoot": "This month's salaries and people's hours"
   }
 }

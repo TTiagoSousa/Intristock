@@ -2651,5 +2651,31 @@
   },
   "workspace": {
     "backToApp": "Voltar ao IntriStock"
+  },
+  "pendingPayments": {
+    "title": "Pendentes do banco de horas",
+    "subtitle": "Por receber {{receive}} · por pagar {{pay}}",
+    "receivables": "Por receber dos clientes",
+    "payables": "Por pagar às pessoas",
+    "who": "Quem",
+    "period": "Período",
+    "amount": "Valor",
+    "received": "Recebido",
+    "pay": "Pagar",
+    "hoursRange": "Horas de {{from}} a {{to}}"
+  },
+  "companyFinance": {
+    "income": "Receitas este mês",
+    "expenses": "Despesas este mês",
+    "net": "Líquido este mês",
+    "netYear": "Líquido de {{year}}",
+    "netYearFoot_one": "{{count}} mês com pagamentos contados",
+    "netYearFoot_other": "{{count}} meses contados",
+    "vsPrevious": "{{amount}} vs mês passado",
+    "toReceive": "Por receber",
+    "toReceiveFoot_one": "{{count}} pendente do banco de horas",
+    "toReceiveFoot_other": "{{count}} pendentes do banco de horas",
+    "toPay": "Por pagar",
+    "toPayFoot": "Salários do mês e horas às pessoas"
   }
 }

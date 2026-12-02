@@ -4,20 +4,14 @@ import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import {
   formatDuration,
   useTimeClients,
+  useTimeConnections,
   useTimeEntries,
-  useTimeHours,
   useTimePeople,
-  useTimeSettlements,
-  useTimePayouts,
-  type Hours_Group,
   type Time_Entry,
 } from '../../../../Hooks/Companies/useTimeTracking';
-import Time_Payouts_Card from './Time_Payouts_Card';
 import Time_Bulk_Pay_Popover, { type Bulk_Group } from './Time_Bulk_Pay_Popover';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
-import Time_Settle_Popover from './Time_Settle_Popover';
-import Time_Settlements_Card from './Time_Settlements_Card';
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
@@ -26,7 +20,6 @@ import { localeOf } from '../../../../utils/locale';
 
 type Period = 'month' | 'previous' | 'two' | 'custom';
 const PERIODS: Period[] = ['month', 'previous', 'two', 'custom'];
-const GROUPS: Hours_Group[] = ['month', 'day', 'client'];
 const ENTRIES_PAGE = 20;
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -52,7 +45,6 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
   const [custom, setCustom] = useState(rangeOf('month'));
   const [clientId, setClientId] = useState('');
   const [personId, setPersonId] = useState('');
-  const [group, setGroup] = useState<Hours_Group>('month');
   const [status, setStatus] = useState<'' | 'paid' | 'unpaid'>('');
   const [page, setPage] = useState(1);
 
@@ -60,14 +52,11 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
   const validRange = range.from && range.to && range.from <= range.to ? range : { from: '', to: '' };
   const { can } = useCompany();
   const canManage = can('timesheet.manage');
-  const [settling, setSettling] = useState(false);
-  const { data, error, reload } = useTimeHours(company.id, { ...validRange, clientId, personId, group });
-  const { data: settlements, reload: reloadSettlements } = useTimeSettlements(company.id, { clientId });
-  const { data: payouts, reload: reloadPayouts } = useTimePayouts(company.id, { personId });
+  const { data: connections } = useTimeConnections(company.id);
   // Os registos escolhidos na tabela (ficam ao mudar de página; saem ao mudar os filtros)
   const [selected, setSelected] = useState<Map<string, Time_Entry>>(new Map());
   const [bulk, setBulk] = useState<'client' | 'worker' | null>(null);
-  const { data: entries, reload: reloadEntries } = useTimeEntries(company.id, {
+  const { data: entries, error, reload: reloadEntries } = useTimeEntries(company.id, {
     ...validRange,
     clientId,
     personId,
@@ -76,10 +65,7 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
   });
   const { data: clients, reload: reloadClients } = useTimeClients(company.id);
   const reloadData = () => {
-    reload();
     reloadEntries();
-    reloadSettlements();
-    reloadPayouts();
     reloadClients();
   };
   const reloadAll = () => {
@@ -89,16 +75,10 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
   const { data: people } = useTimePeople(company.id);
 
   // Sem ligações não há moeda: só o número, sem inventar «€»
-  const code = data?.currency?.shortCode ?? '';
+  const code = connections?.[0]?.currency.shortCode ?? '';
   const format = (value: number) => formatMaybeIn(value, code);
   const day = (value: string) =>
     new Date(`${value}T00:00:00Z`).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const periodLabel = (value: string | null) =>
-    !value
-      ? ''
-      : value.length === 7
-        ? new Date(`${value}-01T00:00:00Z`).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-        : day(value);
   const time = (value: string) => new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const resetPage = () => {
     setPage(1);
@@ -161,13 +141,11 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
       group.amount += (workerOpen / 3600) * rate;
     }
   }
-  const totals = data?.totals;
 
   return (
     <>
       <div className="Page_Head">
         <h1>{t('timeTracking.hoursTitle')}</h1>
-        {canManage && <Simple_Button text={t('timeTracking.settleAction')} onClick={() => setSettling(true)} auto />}
       </div>
 
       <div className="Card Time_Tracking_Toolbar">
@@ -252,92 +230,13 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
       </div>
       {error && <span className="Time_Tracking_Message Bad">{error}</span>}
 
-      <div className="Grid Auto_190">
-        <div className="Card Tile">
-          <span className="Eyebrow">{t('timeTracking.totalHours')}</span>
-          <span className="Tile_Value">{totals ? formatDuration(totals.seconds) : '—'}</span>
-          <div className="Tile_Foot">
-            {totals ? t('timeTracking.billableHours', { hours: formatDuration(totals.billableSeconds) }) : ''}
-          </div>
-        </div>
-        <div className="Card Tile">
-          <span className="Eyebrow">{t('timeTracking.totalWorth')}</span>
-          <span className="Tile_Value">{totals ? format(totals.amount) : '—'}</span>
-          <div className="Tile_Foot">{totals ? t('timeTracking.entriesCount', { count: totals.entries }) : ''}</div>
-        </div>
-        <div className="Card Tile">
-          <span className="Eyebrow">{t('timeTracking.totalPaid')}</span>
-          <span className="Tile_Value">{totals ? format(totals.paidAmount) : '—'}</span>
-          <div className="Tile_Foot">{totals ? formatDuration(totals.paidSeconds) : ''}</div>
-        </div>
-        <div className="Card Tile">
-          <span className="Eyebrow">{t('timeTracking.totalUnpaid')}</span>
-          <span className="Tile_Value">{totals ? format(totals.unpaidAmount) : '—'}</span>
-          <div className="Tile_Foot">{totals ? formatDuration(totals.unpaidSeconds) : ''}</div>
-        </div>
-      </div>
-
-      <div className="Card Time_Tracking_Card">
-        <div className="Card_Header">
-          <div className="Card_Header_Text">
-            <span className="Card_Title">{t('timeTracking.byPeriodTitle')}</span>
-            <span className="Card_Subtitle">
-              {validRange.from ? `${day(validRange.from)} – ${day(validRange.to)}` : t('timeTracking.invalidRange')}
-            </span>
-          </div>
-          <div className="Time_Tracking_Controls">
-            <div className="Tabs">
-              {GROUPS.map((option) => (
-                <button key={option} type="button" className={group === option ? 'Active' : ''} aria-pressed={group === option} onClick={() => setGroup(option)}>
-                  {t(`timeTracking.group_${option}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="Time_Tracking_Body">
-          {!data ? (
-            <span className="Time_Tracking_Message">{validRange.from ? t('common.loading') : t('timeTracking.invalidRange')}</span>
-          ) : data.rows.length === 0 ? (
-            <span className="Time_Tracking_Message">{t('timeTracking.noHours')}</span>
-          ) : (
-            <div className="Table_Wrap">
-              <table className="Table">
-                <thead>
-                  <tr>
-                    {group !== 'client' && <th>{t(group === 'day' ? 'timeTracking.day' : 'timeTracking.month')}</th>}
-                    <th>{t('timeTracking.client')}</th>
-                    <th className="Right">{t('timeTracking.hours')}</th>
-                    <th className="Right">{t('timeTracking.worth')}</th>
-                    <th className="Right">{t('timeTracking.paid')}</th>
-                    <th className="Right">{t('timeTracking.unpaid')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((row) => (
-                    <tr key={`${row.period ?? ''}|${row.client?.id ?? 'none'}`}>
-                      {group !== 'client' && <td className="Time_Tracking_Capital">{periodLabel(row.period)}</td>}
-                      <td>{row.client?.name ?? t('timeTracking.noClient')}</td>
-                      <td className="Right Num">{formatDuration(row.seconds)}</td>
-                      <td className="Right Num">{format(row.amount)}</td>
-                      <td className="Right Num">{row.paidAmount > 0 ? format(row.paidAmount) : '—'}</td>
-                      <td className="Right Num">
-                        {row.unpaidAmount > 0 ? <span className="Pill Warn">{format(row.unpaidAmount)}</span> : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-
       <div className="Card Time_Tracking_Card">
         <div className="Card_Header">
           <div className="Card_Header_Text">
             <span className="Card_Title">{t('timeTracking.entriesTitle')}</span>
-            <span className="Card_Subtitle">{t('timeTracking.entriesSubtitle')}</span>
+            <span className="Card_Subtitle">
+              {validRange.from ? `${day(validRange.from)} – ${day(validRange.to)}` : t('timeTracking.invalidRange')}
+            </span>
           </div>
           <div className="Time_Tracking_Controls">
             <div className="Tabs">
@@ -479,15 +378,6 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
         </div>
       </div>
 
-      <Time_Settlements_Card
-        companyId={company.id}
-        settlements={settlements}
-        canManage={canManage}
-        onChanged={reloadAll}
-      />
-
-      <Time_Payouts_Card companyId={company.id} payouts={payouts} canManage={canManage} onChanged={reloadAll} />
-
       {bulk && (
         <Time_Bulk_Pay_Popover
           companyId={company.id}
@@ -503,25 +393,11 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
         />
       )}
 
-      {settling && (
-        <Time_Settle_Popover
-          companyId={company.id}
-          clients={clients ?? []}
-          people={people ?? []}
-          currencyCode={code}
-          initial={{ clientId, personId, ...validRange }}
-          onClose={() => setSettling(false)}
-          onDone={() => {
-            setSettling(false);
-            reloadAll();
-          }}
-        />
-      )}
     </>
   );
 };
 
-/** As horas de um período: por mês, dia ou cliente, com o valor e o que está pago, e os registos um a um. */
+/** Os registos de um período, um a um, com os filtros: escolhem-se para marcar o cliente como pago ou pagar à pessoa. */
 const Time_Tracking_Hours = () => (
   <Time_Tracking_Shell>{(company) => <Hours_Body company={company} />}</Time_Tracking_Shell>
 );

@@ -23,3 +23,18 @@
   color: var(--text);
   text-decoration: none;
 }
+
+// Os cartões das contas: os do que entrou e saiu abrem os Pagamentos
+.Company_Finance{ margin-bottom: 16px; }
+
+.Company_Finance_Tile{
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover{ border-color: var(--line-strong); }
+  &:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.Company_Finance_Loss{ color: var(--loss); }

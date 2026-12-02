@@ -300,3 +300,22 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+// O cartão do solidtime nas Apps ligadas: cada organização ligada separada por uma linha
+.Time_Tracking_App{
+  .Empty_State{ padding: 24px 16px; }
+}
+
+.Time_Tracking_App_Connection{
+  border-top: 1px solid var(--line);
+
+  .Time_Tracking_Foot{ border-top: none; }
+}
+
+.Time_Tracking_App_Head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 0;
+}

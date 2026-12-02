@@ -12,6 +12,7 @@ import Payment_Form_Popover from './Payment_Form_Popover';
 import { hasPaymentDraft } from './paymentDraft';
 import Payment_Details_Popover from './Payment_Details_Popover';
 import Delete_Payment_Popover from './Delete_Payment_Popover';
+import Pending_Payments_Card from './Pending_Payments_Card';
 import type { New_Supplier_Result } from '../Company_Suppliers/Company_Supplier';
 import type { New_Item_Result } from '../Company_Items/Company_Item';
 import type { CompanyPayment } from '../../../../Hooks/Companies/useCompanyPayments';
@@ -133,6 +134,8 @@ const Company_Payments = () => {
 
   return (
     <div className="Company_Payments">
+      <Pending_Payments_Card companyId={company.id} onRecorded={refresh} />
+
       <div className="Payments_Card">
         <div className="Card_Header">
           <div className="Card_Header_Text">

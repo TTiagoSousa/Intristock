@@ -24,8 +24,8 @@ interface Time_Settle_Popover_Props {
   clients: Time_Client[];
   people: Time_Person[];
   currencyCode: string;
-  // O que já está escolhido no ecrã de onde se abre (o cliente, as datas, a pessoa)
-  initial: { clientId?: string; from?: string; to?: string; personId?: string };
+  // O que já está escolhido no ecrã de onde se abre (o cliente, as datas ou o mês, a pessoa, o valor)
+  initial: { clientId?: string; from?: string; to?: string; month?: string; personId?: string; amount?: number };
   onClose: () => void;
   onDone: () => void;
 }
@@ -37,11 +37,19 @@ const parseNumber = (value: string) => {
   return Number.isFinite(number) && number >= 0 ? number : NaN;
 };
 
+// O primeiro e o último dia de um mês (YYYY-MM)
+const monthRange = (month: string) => {
+  const [year, index] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+};
+
 /**
- * Marcar horas como pagas. Por datas: as horas por pagar do cliente nesse período (pelo valor
- * delas ou pelo que se escrever). Por horas: o cliente pagou X por N horas («50 € por 5 h»):
- * pagam-se as horas por pagar mais antigas e as que sobram ficam adiantadas para as que vierem.
- * Opcional: gravar o recebimento numa conta da empresa (precisa do cliente da empresa ligado).
+ * Marcar horas como pagas. Por mês: as horas por pagar do cliente nesse mês. Por datas: as desse
+ * período (duas semanas pagas tiram essas duas semanas do mês). Pelo valor delas ou pelo que se
+ * escrever. Por horas: o cliente pagou X por N horas («50 € por 5 h»): pagam-se as horas por pagar
+ * mais antigas e as que sobram ficam adiantadas para as que vierem. A gorjeta entra no recebimento
+ * sem pagar horas. O recebimento grava-se sempre nos Pagamentos da empresa, na conta escolhida.
  */
 const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial, onClose, onDone }: Time_Settle_Popover_Props) => {
   const { t, i18n } = useTranslation();
@@ -55,11 +63,14 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
     new Intl.NumberFormat(localeOf(i18n.language), { maximumFractionDigits: 2 }).format(seconds / 3600);
   const billable = clients.filter((client) => client.billing !== 'none' && !client.isArchived);
   const [clientId, setClientId] = useState(initial.clientId && billable.some((c) => c.id === initial.clientId) ? initial.clientId : (billable[0]?.id ?? ''));
-  const [mode, setMode] = useState<'range' | 'hours'>('range');
+  // «Por mês» é um intervalo do primeiro ao último dia do mês
+  const [mode, setMode] = useState<'month' | 'range' | 'hours'>(initial.from ? 'range' : 'month');
+  const [month, setMonth] = useState(initial.month ?? localToday().slice(0, 7));
   const [from, setFrom] = useState(initial.from ?? '');
   const [to, setTo] = useState(initial.to ?? '');
   const [hours, setHours] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initial.amount !== undefined ? String(initial.amount) : '');
+  const [tip, setTip] = useState('');
   const [personId, setPersonId] = useState(initial.personId ?? '');
   const client = billable.find((row) => row.id === clientId) ?? null;
   const [withholding, setWithholding] = useState('');
@@ -75,16 +86,14 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
   const peopleOfClient = people.filter((person) => !client || person.connectionId === client.connectionId);
   const hoursValue = parseNumber(hours);
   const amountValue = parseNumber(amount);
+  const tipValue = parseNumber(tip);
   const withholdingValue = parseNumber(withholding);
-  const invalid =
-    !client ||
-    !paidAt ||
-    Number.isNaN(amountValue) ||
-    Number.isNaN(withholdingValue) ||
-    (withholdingValue !== null && withholdingValue > 100) ||
-    (mode === 'range' ? !from || !to || from > to : !hoursValue || Number.isNaN(hoursValue) || amountValue === null);
+  const range = mode === 'month' ? (month ? monthRange(month) : { from: '', to: '' }) : { from, to };
   const rate = mode === 'hours' && hoursValue && amountValue ? amountValue / hoursValue : null;
-  const net = amountValue !== null && !Number.isNaN(amountValue) ? amountValue * (1 - (withholdingValue || 0) / 100) : null;
+  const net =
+    amountValue !== null && !Number.isNaN(amountValue)
+      ? amountValue * (1 - (withholdingValue || 0) / 100) + (tipValue && !Number.isNaN(tipValue) ? tipValue : 0)
+      : null;
   // O recebimento fica na moeda da ligação do cliente: a conta tem de estar nela
   // ou na da empresa (o backend recusa as outras)
   const paymentCurrencyId = connections?.find((row) => row.id === client?.connectionId)?.currency.id;
@@ -94,8 +103,20 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
       (!paymentCurrencyId || row.currencyId === paymentCurrencyId || row.currencyId === company?.currencyId),
   );
 
-  // Uma conta escolhida que deixou de servir (mudou o cliente) não vai no pedido
-  const chosenAccount = accounts.some((row) => row.id === account) ? account : '';
+  // O recebimento grava-se sempre: a conta é obrigatória (a primeira que serve, por omissão)
+  const chosenAccount = accounts.some((row) => row.id === account) ? account : (accounts[0]?.id ?? '');
+  const invalid =
+    !client ||
+    !client.supplier ||
+    !paidAt ||
+    !chosenAccount ||
+    Number.isNaN(amountValue) ||
+    Number.isNaN(tipValue) ||
+    Number.isNaN(withholdingValue) ||
+    (withholdingValue !== null && withholdingValue > 100) ||
+    (mode === 'hours'
+      ? !hoursValue || Number.isNaN(hoursValue) || amountValue === null
+      : !range.from || !range.to || range.from > range.to);
 
   // A meio da gravação não se fecha (o Esc e o clique no fundo esperam)
   const close = () => {
@@ -106,13 +127,16 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
     if (invalid || saving || !client) return;
     const body: Settlement_Input = {
       clientId: client.id,
-      mode,
+      mode: mode === 'hours' ? 'hours' : 'range',
       paidAt,
       ...(personId ? { personId } : {}),
-      ...(mode === 'range' ? { fromDate: from, toDate: to } : { hours: hoursValue!, ...(from ? { fromDate: from } : {}) }),
+      ...(mode === 'hours'
+        ? { hours: hoursValue!, ...(from ? { fromDate: from } : {}) }
+        : { fromDate: range.from, toDate: range.to }),
       ...(amountValue !== null ? { amount: amountValue } : {}),
+      ...(tipValue ? { tipAmount: tipValue } : {}),
       withholdingPct: withholdingValue,
-      ...(chosenAccount ? { toBankAccountId: chosenAccount } : {}),
+      toBankAccountId: chosenAccount,
       ...(note.trim() ? { note: note.trim() } : {}),
     };
     setSaving(true);
@@ -169,7 +193,7 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
             <div className="Form_Field">
               <label id={`${groupId}-settleMode`}>{t('timeTracking.settleMode')}</label>
               <div className="Tabs" role="group" aria-labelledby={`${groupId}-settleMode`}>
-                {(['range', 'hours'] as const).map((option) => (
+                {(['month', 'range', 'hours'] as const).map((option) => (
                   <button key={option} type="button" className={mode === option ? 'Active' : ''} aria-pressed={mode === option} onClick={() => setMode(option)}>
                     {t(`timeTracking.settleMode_${option}`)}
                   </button>
@@ -185,12 +209,19 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
               </div>
             )}
 
-            <div className="Form_Field">
-              <label htmlFor="settle-from">
-                {mode === 'range' ? t('timeTracking.settleFrom') : t('timeTracking.settleFromOptional')}
-              </label>
-              <Global_Input id="settle-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-            </div>
+            {mode === 'month' ? (
+              <div className="Form_Field">
+                <label htmlFor="settle-month">{t('timeTracking.settleMonth')}</label>
+                <Global_Input id="settle-month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+              </div>
+            ) : (
+              <div className="Form_Field">
+                <label htmlFor="settle-from">
+                  {mode === 'range' ? t('timeTracking.settleFrom') : t('timeTracking.settleFromOptional')}
+                </label>
+                <Global_Input id="settle-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+              </div>
+            )}
             {mode === 'range' && (
               <div className="Form_Field">
                 <label htmlFor="settle-to">{t('timeTracking.settleTo')}</label>
@@ -200,18 +231,24 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
 
             <div className="Form_Field">
               <label htmlFor="settle-amount">
-                {t(mode === 'range' ? 'timeTracking.settleAmountOptional' : 'timeTracking.settleAmount', {
+                {t(mode !== 'hours' ? 'timeTracking.settleAmountOptional' : 'timeTracking.settleAmount', {
                   currency: currencyCode,
                 })}
               </label>
               <Global_Input id="settle-amount" value={amount} onChange={(event) => setAmount(event.target.value)} />
               <span className="Field_Hint">
-                {mode === 'range'
+                {mode !== 'hours'
                   ? t('timeTracking.settleAmountHint')
                   : rate !== null
                     ? t('timeTracking.settleRate', { rate: formatMaybeIn(rate, currencyCode) })
                     : t('timeTracking.settleRateHint')}
               </span>
+            </div>
+
+            <div className="Form_Field">
+              <label htmlFor="settle-tip">{t('timeTracking.tipAmount', { currency: currencyCode })}</label>
+              <Global_Input id="settle-tip" value={tip} onChange={(event) => setTip(event.target.value)} />
+              <span className="Field_Hint">{t('timeTracking.tipHint')}</span>
             </div>
 
             {peopleOfClient.length > 1 && (
@@ -248,14 +285,14 @@ const Time_Settle_Popover = ({ companyId, clients, people, currencyCode, initial
                 id="settle-account"
                 value={chosenAccount}
                 onChange={(value) => setAccount(String(value))}
-                disabled={!client?.supplier}
-                options={[
-                  { value: '', label: t('timeTracking.settleNoAccount') },
-                  ...accounts.map((row) => ({ value: row.id, label: row.name })),
-                ]}
+                options={accounts.map((row) => ({ value: row.id, label: row.name }))}
               />
               <span className="Field_Hint">
-                {client?.supplier ? t('timeTracking.settleAccountHint') : t('timeTracking.settleAccountNeedsClient')}
+                {!client?.supplier
+                  ? t('timeTracking.settleAccountNeedsClient')
+                  : accounts.length === 0
+                    ? t('timeTracking.noCompanyAccountsRequired')
+                    : t('timeTracking.settleAccountHint')}
               </span>
             </div>
 

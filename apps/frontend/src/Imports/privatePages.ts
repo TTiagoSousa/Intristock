@@ -27,7 +27,8 @@ const finances = area(() => import('./Areas/financesPages'));
 const portfolio = area(() => import('./Areas/portfolioPages'));
 const markets = area(() => import('./Areas/marketsPages'));
 const company = area(() => import('./Areas/companyPages'));
-const companyPurchases = area(() => import('./Areas/companyPurchasesPages'));
+// Os Pagamentos abrem as janelas do banco de horas (os pendentes): levam os textos dele
+const companyPurchases = area(() => import('./Areas/companyPurchasesPages'), ['timeTracking']);
 const companyAssets = area(() => import('./Areas/companyAssetsPages'));
 const callCenter = area(() => import('./Areas/callCenterPages'), ['callCenter']);
 const timeTracking = area(() => import('./Areas/timeTrackingPages'), ['timeTracking']);

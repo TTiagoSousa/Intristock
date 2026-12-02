@@ -6,6 +6,7 @@ import { localeOf } from '../../../../utils/locale';
 import { getErrorMessage } from '../../../../Hooks/useAsyncRequest';
 import { timeTrackingApi, useTimeConnections, type Time_Connection } from '../../../../Hooks/Companies/useTimeTracking';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 import Time_Connection_Popover from './Time_Connection_Popover';
 import Time_Tracking_Shell from './Time_Tracking_Shell';
@@ -24,6 +25,24 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Time_Connection | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // O dia de importação escrito em cada ligação, antes de o gravar
+  const [importDrafts, setImportDrafts] = useState<Record<string, string>>({});
+  const importOf = (connection: Time_Connection) =>
+    importDrafts[connection.id] ?? (connection.importFrom ? connection.importFrom.slice(0, 10) : '');
+  const saveImport = async (connection: Time_Connection) => {
+    const value = importOf(connection);
+    const ok = await run(
+      connection.id,
+      () => timeTrackingApi.updateConnection(company.id, connection.id, { importFrom: value || null }),
+      t('timeTracking.importFromSaved'),
+    );
+    if (ok)
+      setImportDrafts((current) => {
+        const next = { ...current };
+        delete next[connection.id];
+        return next;
+      });
+  };
   // O intervalo escolhido fica marcado logo, antes da resposta (e volta atrás se
   // falhar); vale até chegarem as ligações outra vez (`seen`, os dados de então)
   const [intervals, setIntervals] = useState<{ seen: typeof data; values: Record<string, number> }>({
@@ -77,29 +96,38 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
           <h1>{t('timeTracking.connectionsTitle')}</h1>
           <div className="Page_Head_Sub">{t('timeTracking.connectionsSubtitle')}</div>
         </div>
-        {canManage && <Simple_Button text={t('timeTracking.addConnection')} onClick={() => setAdding(true)} auto />}
       </div>
       {error && <span className="Time_Tracking_Message Bad">{error}</span>}
+
+      {/* O cartão do solidtime: o que faz e, por baixo, cada organização ligada */}
+      <div className="Card Time_Tracking_Card Time_Tracking_App">
+        <div className="Card_Header">
+          <div className="Card_Header_Text">
+            <span className="Card_Title">solidtime</span>
+            <span className="Card_Subtitle">{t('timeTracking.solidtimeCardSubtitle')}</span>
+          </div>
+          {canManage && <Simple_Button text={t('timeTracking.addConnection')} onClick={() => setAdding(true)} small auto />}
+        </div>
 
       {!data ? (
         <span className="Time_Tracking_Message">{t('common.loading')}</span>
       ) : data.length === 0 ? (
-        <div className="Card">
           <div className="Empty_State">
             <span className="Empty_State_Title">{t('timeTracking.noConnectionTitle')}</span>
             <span className="Empty_State_Text">{t('timeTracking.noConnectionText')}</span>
           </div>
-        </div>
       ) : (
         data.map((connection) => {
           const status = statusOf(connection);
+          const importValue = importOf(connection);
+          const importChanged = importValue !== (connection.importFrom ? connection.importFrom.slice(0, 10) : '');
           return (
-            <div key={connection.id} className="Card Time_Tracking_Card">
-              <div className="Card_Header">
+            <div key={connection.id} className="Time_Tracking_App_Connection">
+              <div className="Time_Tracking_App_Head">
                 <div className="Card_Header_Text">
-                  <span className="Card_Title">{connection.organizationName}</span>
-                  <span className="Card_Subtitle">
-                    solidtime · {connection.baseUrl} · {connection.currency.shortCode}
+                  <span className="Time_Tracking_Strong">{connection.organizationName}</span>
+                  <span className="Time_Tracking_Sub">
+                    {connection.baseUrl} · {connection.currency.shortCode}
                   </span>
                 </div>
                 <span className={`Pill ${status.tone}`}>
@@ -148,6 +176,32 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
                     ))}
                   </div>
                 </div>
+                <div className="Time_Tracking_Filter">
+                  <label className="Eyebrow" htmlFor={`time-import-${connection.id}`}>{t('timeTracking.importFrom')}</label>
+                  <div className="Time_Tracking_Range">
+                    <Global_Input
+                      id={`time-import-${connection.id}`}
+                      type="date"
+                      value={importValue}
+                      disabled={!canManage}
+                      onChange={(event) =>
+                        setImportDrafts((current) => ({ ...current, [connection.id]: event.target.value }))
+                      }
+                    />
+                    {canManage && importChanged && (
+                      <Simple_Button
+                        text={t('common.save')}
+                        onClick={() => void saveImport(connection)}
+                        disabled={busy !== null}
+                        small
+                        auto
+                      />
+                    )}
+                  </div>
+                  <span className="Field_Hint">
+                    {connection.importFrom ? t('timeTracking.importFromHint') : t('timeTracking.importFromAll')}
+                  </span>
+                </div>
               </div>
               {canManage && (
               <div className="Time_Tracking_Foot">
@@ -180,6 +234,7 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
           );
         })
       )}
+      </div>
 
       {adding && (
         <Time_Connection_Popover

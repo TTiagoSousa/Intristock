@@ -95,6 +95,11 @@ const Time_Settlements_Card = ({ companyId, settlements, canManage, onChanged }:
                     </td>
                     <td className="Right Num">
                       {formatIn(settlement.netAmount, settlement.currency.shortCode)}
+                      {settlement.tipAmount ? (
+                        <div className="Time_Tracking_Sub">
+                          {t('timeTracking.withTip', { amount: formatIn(settlement.tipAmount, settlement.currency.shortCode) })}
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       {settlement.companyPayment ? (
