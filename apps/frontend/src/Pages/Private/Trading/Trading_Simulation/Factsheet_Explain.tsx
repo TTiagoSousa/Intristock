@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Close } from '../../../../Imports/icons';
+import { trapTab } from '../../../../utils/focusTrap';
 
 interface Factsheet_Explain_Props {
   // A chave dos textos: trading.fsExplain_<id>_what, _read, _pros e _cons
@@ -95,6 +96,8 @@ const Factsheet_Explain = ({ id, title, summary }: Factsheet_Explain_Props) => {
               aria-modal="true"
               aria-label={title ?? label}
               tabIndex={-1}
+              // O Tab fica dentro da explicação
+              onKeyDown={trapTab}
             >
               <div className="Factsheet_Explain_Head">
                 <span className="Factsheet_Explain_Badge" aria-hidden="true">

@@ -81,7 +81,7 @@ const Time_Connection_Popover = ({ companyId, onClose, onConnected }: Time_Conne
                 id="time-connect-url"
                 value={baseUrl}
                 maxLength={300}
-                placeholder="https://solidtime.exemplo.pt"
+                placeholder={t('timeTracking.baseUrlPlaceholder')}
                 onChange={(event) => setBaseUrl(event.target.value)}
               />
               <span className="Field_Hint">{t('timeTracking.baseUrlHint')}</span>

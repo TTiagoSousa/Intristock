@@ -25,22 +25,27 @@ import {
 } from '../../../../../Hooks/Finances/usePersonalSavings';
 import { Plus, Trash } from '../../../../../Imports/icons';
 import Savings_Review from './Savings_Review';
+import { draftKey } from '../../../../../utils/draftKey';
 import '../Portfolio.scss';
 
 const NONE = '__none';
 
 // Os números ficam em texto enquanto se escrevem ("0,5", "1.000")
 type Rate_Row = {
+  // A chave da linha no ecrã (não vai no pedido)
+  key: string;
   fromDate: string;
   kind: 'fixed' | 'variable';
   ratePct: string;
   spreadPct: string;
   indexTenor: string;
   reviewEveryMonths: string;
-  tiers: { upTo: string; ratePct: string }[];
+  tiers: { key: string; upTo: string; ratePct: string }[];
   tierMode: 'marginal' | 'whole';
 };
 type Contribution_Row = {
+  // A chave da linha no ecrã (não vai no pedido)
+  key: string;
   id?: string;
   amount: string;
   everyMonths: string;
@@ -101,6 +106,7 @@ type Form = {
 };
 
 const emptyRate = (fromDate: string): Rate_Row => ({
+  key: draftKey(),
   fromDate,
   kind: 'fixed',
   ratePct: '',
@@ -182,16 +188,18 @@ function initialForm(plan: Savings_Plan | null, currencyId: string): Form {
     taxPct: text(plan.taxPct),
     generateFrom: plan.generateFrom,
     rates: plan.rates.map((rate) => ({
+      key: draftKey(),
       fromDate: rate.fromDate,
       kind: rate.kind,
       ratePct: text(rate.ratePct),
       spreadPct: text(rate.spreadPct),
       indexTenor: text(rate.indexTenor),
       reviewEveryMonths: text(rate.reviewEveryMonths),
-      tiers: (rate.tiers ?? []).map((tier) => ({ upTo: text(tier.upTo), ratePct: text(tier.ratePct) })),
+      tiers: (rate.tiers ?? []).map((tier) => ({ key: draftKey(), upTo: text(tier.upTo), ratePct: text(tier.ratePct) })),
       tierMode: rate.tierMode,
     })),
     contributions: plan.contributions.map((c) => ({
+      key: c.id ?? draftKey(),
       id: c.id,
       amount: text(c.amount),
       everyMonths: String(c.everyMonths),
@@ -389,7 +397,7 @@ const Savings_Plan_Popover = ({
   );
 
   return createPortal(
-    <Popover_Shell onClose={onClose} className="Wide" dirty={dirty || busy} as="form" onSubmit={submit}>
+    <Popover_Shell onClose={onClose} className="Wide" dirty={dirty || busy} confirmDiscard closeOnEscape={!busy} as="form" onSubmit={submit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{plan ? t('savings.editTitle') : t('savings.newTitle')}</span>
@@ -473,7 +481,7 @@ const Savings_Plan_Popover = ({
             <span className="Field_Hint">{t('savings.ratesHint')}</span>
             <div className="Savings_Rows">
               {form.rates.map((rate, index) => (
-                <div key={index} className="Savings_Rate">
+                <div key={rate.key} className="Savings_Rate">
                   <div className="Savings_Row">
                     {field(`savings-rate-${index}-from`, t('savings.rateFrom'), <Global_Input id={`savings-rate-${index}-from`} type="date" value={rate.fromDate} onChange={(e) => setRate(index, { fromDate: e.target.value })} />)}
                     {field(
@@ -526,7 +534,7 @@ const Savings_Plan_Popover = ({
                   {rate.kind === 'fixed' && (
                     <div className="Savings_Tiers">
                       {rate.tiers.map((tier, tierIndex) => (
-                        <div key={tierIndex} className="Savings_Tier">
+                        <div key={tier.key} className="Savings_Tier">
                           <label className="Field_Hint" htmlFor={`savings-rate-${index}-tier-${tierIndex}-cap`}>{t('savings.tierUpTo')}</label>
                           <Global_Input
                             id={`savings-rate-${index}-tier-${tierIndex}-cap`}
@@ -552,7 +560,7 @@ const Savings_Plan_Popover = ({
                         </div>
                       ))}
                       <div className="Savings_Tier_Tools">
-                        <button type="button" className="Hint_Action" onClick={() => setRate(index, { tiers: [...rate.tiers, { upTo: '', ratePct: '' }] })}>
+                        <button type="button" className="Hint_Action" onClick={() => setRate(index, { tiers: [...rate.tiers, { key: draftKey(), upTo: '', ratePct: '' }] })}>
                           {t('savings.addTier')}
                         </button>
                         {rate.tiers.length > 0 && (
@@ -646,7 +654,7 @@ const Savings_Plan_Popover = ({
                     onClick={() =>
                       set('contributions', [
                         ...form.contributions,
-                        { amount: '', everyMonths: '1', day: '1', fromDate: localToday(), toDate: '', bankAccountId: NONE, active: true },
+                        { key: draftKey(), amount: '', everyMonths: '1', day: '1', fromDate: localToday(), toDate: '', bankAccountId: NONE, active: true },
                       ])
                     }
                   >
@@ -656,7 +664,7 @@ const Savings_Plan_Popover = ({
               </div>
               <span className="Field_Hint">{t('savings.contributionsHint')}</span>
               {form.contributions.map((c, index) => (
-                <div key={c.id ?? `new-${index}`} className="Savings_Row">
+                <div key={c.key} className="Savings_Row">
                   {field(`savings-contribution-${index}-amount`, t('portfolio.amount'), <Global_Input id={`savings-contribution-${index}-amount`} value={c.amount} onChange={(e) => setContribution(index, { amount: e.target.value })} />)}
                   {field(`savings-contribution-${index}-every`, t('savings.everyMonths'), <Global_Input id={`savings-contribution-${index}-every`} value={c.everyMonths} onChange={(e) => setContribution(index, { everyMonths: e.target.value })} />)}
                   {field(`savings-contribution-${index}-day`, t('savings.day'), <Global_Input id={`savings-contribution-${index}-day`} value={c.day} onChange={(e) => setContribution(index, { day: e.target.value })} />)}

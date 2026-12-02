@@ -27,7 +27,7 @@ const Factsheet_Markets = ({ run }: Factsheet_Markets_Props) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const f = useFactsheetFormat('');
-  const { runs, loading, create, creating, error } = useMarketRuns(run.id);
+  const { runs, loading, failed, create, creating, error } = useMarketRuns(run.id);
   const [chosen, setChosen] = useState<Market_Instrument[]>([]);
   const [warning, setWarning] = useState<string | null>(null);
   const futures = run.instrument.type !== 'spot';
@@ -77,6 +77,11 @@ const Factsheet_Markets = ({ run }: Factsheet_Markets_Props) => {
         />
       </div>
       {(warning || error) && <p className="Factsheet_Markets_Error">{warning ?? error}</p>}
+      {failed && (
+        <p className="Factsheet_Hint" role="status">
+          {t('common.offlineRetrying')}
+        </p>
+      )}
       {loading ? (
         <span className="Factsheet_Hint">{t('common.loading')}</span>
       ) : (

@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCreateCompanyBankAccount } from '../../../../Hooks/Companies/useCreateCompanyBankAccount';
 import { usePlatforms } from '../../../../Hooks/usePlatforms';
+import type { Platform } from '../../../../Hooks/usePlatforms';
+
+// As contas bancárias escolhem-se entre os bancos (as prop firms não as têm)
+// As contas podem ser num banco, numa corretora, numa exchange ou nos correios (as prop firms não)
+const BANK_TYPES: Platform['type'][] = ['bank', 'broker', 'exchange', 'postal'];
 import { useCurrency } from '../../../../Contexts/Currency_Context';
 import { useAlert } from '../../../../Contexts/Alert_Context';
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
@@ -25,7 +30,8 @@ const Bank_Account_Form_Popover = ({
   const { t } = useTranslation();
   const { setAlert } = useAlert();
 
-  const { platforms, loading: loadingPlatforms } = usePlatforms();
+  // Só os bancos (o catálogo traz centenas de exchanges e prop firms)
+  const { platforms, loading: loadingPlatforms } = usePlatforms(BANK_TYPES);
   const { currencies, loading: loadingCurrencies } = useCurrency();
   const { createBankAccount, loading: saving } = useCreateCompanyBankAccount(companyId);
 
@@ -98,7 +104,7 @@ const Bank_Account_Form_Popover = ({
             disabled={loadingPlatforms}
             placeholder={t('suppliers.selectPlaceholder')}
             // As prop firms não têm contas bancárias
-            options={platforms.filter((platform) => platform.type !== 'prop_firm').map((platform) => ({
+            options={platforms.map((platform) => ({
               value: platform.id,
               label: platform.name,
             }))}

@@ -85,7 +85,7 @@ const Create_Tax_Popover = ({ saving, onClose, onSubmit }: Create_Tax_Popover_Pr
 
         <div className="Form_Field">
           <label htmlFor="tax-name">{t('adminTaxes.name')} *</label>
-          <Global_Input id="tax-name" value={name} placeholder="IVA 22% (Madeira)" onChange={(e) => setName(e.target.value)} />
+          <Global_Input id="tax-name" value={name} placeholder={t('adminTaxes.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
         </div>
 
         <div className="Form_Field">

@@ -13,6 +13,7 @@ import * as Icon from '../../../../../Imports/icons';
 import './Compound_Interest.scss';
 import { localeOf } from '../../../../../utils/locale';
 import { activateOnKey } from '../../../../../utils/rowKeyboard';
+import Confirm_Popover from '../../../../../Components/Confirm_Popover/Confirm_Popover';
 
 type BreakdownTab = 'yearly' | 'quarterly' | 'monthly';
 
@@ -87,6 +88,8 @@ const Compound_Interest = () => {
   const requestedId = (location.state as { simulationId?: string } | null)?.simulationId;
   // Uma vez só, durante o render (não num efeito): a lista pode chegar depois
   const [openedRequest, setOpenedRequest] = useState(false);
+  // A simulação guardada que se vai apagar (pergunta antes)
+  const [toDelete, setToDelete] = useState<SavedCompoundInterestSimulation | null>(null);
   const requested = !openedRequest && requestedId
     ? savedSimulations.find((simulation) => simulation.id === requestedId)
     : undefined;
@@ -95,9 +98,9 @@ const Compound_Interest = () => {
     handleLoadSavedSimulation(requested);
   }
 
-  const handleDeleteSavedSimulation = (e: React.MouseEvent, id: string) => {
+  const handleDeleteSavedSimulation = (e: React.MouseEvent, simulation: SavedCompoundInterestSimulation) => {
     e.stopPropagation();
-    deleteSimulation(id);
+    setToDelete(simulation);
   };
 
   const activeTableData = result?.breakdown[activeTab];
@@ -544,7 +547,7 @@ const Compound_Interest = () => {
                           <button
                             type="button"
                             className="Delete_Simulation_Button"
-                            onClick={(e) => handleDeleteSavedSimulation(e, simulation.id)}
+                            onClick={(e) => handleDeleteSavedSimulation(e, simulation)}
                             disabled={deletingId === simulation.id}
                           >
                             {t('compoundInterest.delete')}
@@ -559,6 +562,22 @@ const Compound_Interest = () => {
           </div>
         </div>
       </div>
+
+      {toDelete && (
+        <Confirm_Popover
+          title={t('calculators.deleteSimulationTitle')}
+          message={t('calculators.deleteSimulationMessage', {
+            date: new Date(toDelete.createdAt).toLocaleDateString(localeOf(i18n.language)),
+          })}
+          confirmText={t('common.delete')}
+          busy={deletingId === toDelete.id}
+          onClose={() => setToDelete(null)}
+          onConfirm={async () => {
+            await deleteSimulation(toDelete.id);
+            setToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 };

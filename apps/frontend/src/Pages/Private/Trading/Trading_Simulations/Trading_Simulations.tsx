@@ -33,7 +33,7 @@ const Trading_Simulations = () => {
   const [toDelete, setToDelete] = useState<{ ids: string[]; label?: string } | null>(null);
   // A que o popover vai cancelar
   const [toCancel, setToCancel] = useState<Simulation_Run_Item | null>(null);
-  const { runs, total, totalPages, loading, reload } = useSimulations(page);
+  const { runs, total, totalPages, loading, error: listError, reload } = useSimulations(page);
 
   const marketOf = (run: Simulation_Run_Item) => `${run.instrument.asset.ticker ?? run.instrument.symbol}/${run.instrument.quote}`;
 
@@ -112,10 +112,15 @@ const Trading_Simulations = () => {
           </div>
         </div>
 
+        {listError && (
+          <span className="Empty_Message" role="status">
+            {t('common.offlineRetrying')}
+          </span>
+        )}
         {loading ? (
           <span className="Empty_Message">{t('common.loading')}</span>
         ) : runs.length === 0 ? (
-          <span className="Empty_Message">{t('trading.runsEmpty')}</span>
+          !listError && <span className="Empty_Message">{t('trading.runsEmpty')}</span>
         ) : (
           <>
             <div className="Trades_Table_Scroll">

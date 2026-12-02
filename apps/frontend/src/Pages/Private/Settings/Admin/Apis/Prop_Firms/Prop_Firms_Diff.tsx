@@ -105,6 +105,7 @@ const Prop_Firms_Diff = ({ formatDate, onCompared }: Prop_Firms_Diff_Props) => {
                 id="prop-firms-diff-search"
                 value={search}
                 placeholder={t('adminApis.propFirms.search')}
+                ariaLabel={t('adminApis.propFirms.search')}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>

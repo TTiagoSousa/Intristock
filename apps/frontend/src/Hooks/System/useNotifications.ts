@@ -10,6 +10,7 @@ export type Notification_Kind =
   | 'version_installed'
   | 'version_available'
   | 'backup_failed'
+  | 'backup_stale'
   | 'company_invite'
   | 'company_invite_answered'
   | 'member_pay_proposed'

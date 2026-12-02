@@ -7,6 +7,8 @@ import { CALCULATOR_KINDS } from './calculatorKinds';
 import * as Icon from '../../../../Imports/icons';
 import './Minhas_Simulacoes.scss';
 import { localeOf } from '../../../../utils/locale';
+import { activateOnKey } from '../../../../utils/rowKeyboard';
+import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 
 /**
  * As simulações guardadas de todas as calculadoras, numa lista: a calculadora,
@@ -19,6 +21,8 @@ const Minhas_Simulacoes = () => {
   const { simulations, loading, deleteSimulation, deletingId } = useSavedSimulations();
   const { formatAmount } = useCurrencyFormat();
   const [filter, setFilter] = useState<string>('all');
+  // A que se vai apagar (pergunta antes)
+  const [toDelete, setToDelete] = useState<SavedSimulation | null>(null);
 
   const locale = localeOf(i18n.language);
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' });
@@ -84,7 +88,12 @@ const Minhas_Simulacoes = () => {
               const KindIcon = kind?.icon ?? Icon.Calculator;
               const headline = kind?.headline(simulation.result, t, formatAmount);
               return (
-                <li key={simulation.id} className={`Saved_Item ${kind ? 'Openable' : ''}`} onClick={() => open(simulation)}>
+                <li
+                  key={simulation.id}
+                  className={`Saved_Item ${kind ? 'Openable' : ''}`}
+                  onClick={() => open(simulation)}
+                  {...(kind ? { tabIndex: 0, role: 'button', onKeyDown: activateOnKey } : {})}
+                >
                   <span className="Saved_Icon" aria-hidden>
                     <KindIcon />
                   </span>
@@ -114,7 +123,7 @@ const Minhas_Simulacoes = () => {
                       className="Row_Action Danger"
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteSimulation(simulation.id);
+                        setToDelete(simulation);
                       }}
                       disabled={deletingId === simulation.id}
                       title={t('common.delete')}
@@ -129,6 +138,21 @@ const Minhas_Simulacoes = () => {
           </ul>
         )}
       </div>
+
+      {toDelete && (
+        <Confirm_Popover
+          title={t('calculators.deleteSimulationTitle')}
+          subtitle={titleOf(toDelete.calculator.abbreviation, toDelete.calculator.name)}
+          message={t('calculators.deleteSimulationMessage', { date: formatDate(toDelete.createdAt) })}
+          confirmText={t('common.delete')}
+          busy={deletingId === toDelete.id}
+          onClose={() => setToDelete(null)}
+          onConfirm={async () => {
+            await deleteSimulation(toDelete.id);
+            setToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 };

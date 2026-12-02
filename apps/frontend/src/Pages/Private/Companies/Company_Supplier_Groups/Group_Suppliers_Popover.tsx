@@ -73,6 +73,7 @@ const Group_Suppliers_Popover = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('common.search')}
+                ariaLabel={t('common.search')}
               />
             </div>
 

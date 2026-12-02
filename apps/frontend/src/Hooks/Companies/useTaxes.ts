@@ -25,10 +25,10 @@ export interface Tax {
 export const useTaxes = (companyCountryId: string | null | undefined) => {
   const [taxes, setTaxes] = useState<Tax[]>([]);
 
-  const { loading, run } = useAsyncRequest(true);
+  const { loading, runLatest } = useAsyncRequest(true);
 
   const fetchTaxes = async () => {
-    const response = await run(() => http.get(End_Points.Taxes_Endpoint()));
+    const response = await runLatest((signal) => http.get(End_Points.Taxes_Endpoint(), { signal }));
 
     if (response) setTaxes(response.data);
   };

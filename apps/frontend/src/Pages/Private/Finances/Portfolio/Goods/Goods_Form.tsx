@@ -147,11 +147,11 @@ const Goods_Form = ({ portfolio, portfolios, header, errorLine, saving, onBack, 
         <div className="Portfolio_Pair">
           <div className="Form_Field">
             <label htmlFor="goods-brand">{t('goods.brand')} *</label>
-            <Global_Input id="goods-brand" value={brand} maxLength={60} placeholder="Casal" onChange={(e) => setBrand(e.target.value)} />
+            <Global_Input id="goods-brand" value={brand} maxLength={60} placeholder={t('goods.brandPlaceholder')} onChange={(e) => setBrand(e.target.value)} />
           </div>
           <div className="Form_Field">
             <label htmlFor="goods-model">{t('goods.model')} *</label>
-            <Global_Input id="goods-model" value={model} maxLength={80} placeholder="Boss" onChange={(e) => setModel(e.target.value)} />
+            <Global_Input id="goods-model" value={model} maxLength={80} placeholder={t('goods.modelPlaceholder')} onChange={(e) => setModel(e.target.value)} />
           </div>
         </div>
         <div className="Goods_Triple">

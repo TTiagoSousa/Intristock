@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { useAlert } from '../../Contexts/Alert_Context';
-import { getErrorMessage } from '../useAsyncRequest';
+import { getErrorMessage, isCanceled } from '../useAsyncRequest';
 
 export interface SystemModule {
   id: string;
@@ -34,6 +34,10 @@ export const useCompanyModules = (companyId: string | undefined) => {
 
   const { setAlert } = useAlert();
   const { t } = useTranslation();
+  // A leitura em curso: a de outra empresa cancela-se e não pisa esta
+  const current = useRef<AbortController | null>(null);
+
+  useEffect(() => () => current.current?.abort(), []);
 
   // silent = recarregar sem esconder a lista (usado depois de um toggle,
   // senão a página inteira piscava para "A carregar...")
@@ -41,21 +45,37 @@ export const useCompanyModules = (companyId: string | undefined) => {
     if (!companyId) return;
 
     if (!silent) setLoading(true);
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const { signal } = controller;
 
     try {
       const [catalogResponse, companyResponse] = await Promise.all([
-        http.get(End_Points.Modules_Endpoint()),
-        http.get(End_Points.Company_Modules_Endpoint(companyId)),
+        http.get(End_Points.Modules_Endpoint(), { signal }),
+        http.get(End_Points.Company_Modules_Endpoint(companyId), { signal }),
       ]);
+      if (signal.aborted) return;
 
       setCatalog(catalogResponse.data);
       setCompanyModules(companyResponse.data);
     } catch (error: any) {
+      if (signal.aborted || isCanceled(error)) return;
       setAlert({ open: true, message: getErrorMessage(error), type: 'error' });
     } finally {
-      if (!silent) setLoading(false);
+      if (current.current === controller) {
+        current.current = null;
+        setLoading(false);
+      }
     }
   };
+
+  // Outra empresa: os módulos da anterior saem logo
+  const [listedFor, setListedFor] = useState(companyId);
+  if (listedFor !== companyId) {
+    setListedFor(companyId);
+    setCompanyModules([]);
+  }
 
   useEffect(() => {
     fetchAll();

@@ -83,6 +83,7 @@ const Platforms = () => {
                   id="platforms-search"
                   value={search}
                   placeholder={t('adminPlatforms.search')}
+                  ariaLabel={t('adminPlatforms.search')}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>

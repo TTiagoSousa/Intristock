@@ -22,11 +22,15 @@ export interface Broker_Allocation_Currency {
   currencyId: string;
   shortCode: string;
   transactions: number;
+  // O saldo de hoje (todas as transações, também as de antes do «ver a partir de»)
+  balance: number;
   pinned: number;
   portfolioId: string | null;
 }
 
 export interface Broker_Allocations {
+  // O «ver a partir de» da ligação: as transações contam-se desse dia
+  fromDate: string | null;
   assets: Broker_Allocation_Asset[];
   currencies: Broker_Allocation_Currency[];
   portfolios: { id: string; name: string }[];

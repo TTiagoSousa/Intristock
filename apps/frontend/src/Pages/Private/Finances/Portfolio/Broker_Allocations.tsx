@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import { useBrokerAllocations } from '../../../../Hooks/Finances/useBrokerAllocations';
-import { localeOf } from '../Earnings/earningsLabels';
+import { formatDay, localeOf } from '../Earnings/earningsLabels';
 
 // O valor do seletor para «fica no da corretora»
 const DEFAULT = 'broker';
@@ -36,8 +36,12 @@ const Broker_Allocations = ({ connectionId, platformName }: { connectionId: stri
           <thead>
             <tr>
               <th>{t('portfolio.allocationWhat')}</th>
-              <th className="Right">{t('portfolio.quantity')}</th>
-              <th className="Right">{t('portfolio.allocationRows')}</th>
+              <th className="Right">{t('portfolio.allocationNow')}</th>
+              <th className="Right">
+                {data.fromDate
+                  ? t('portfolio.allocationRowsSince', { date: formatDay(data.fromDate.slice(0, 10), locale) })
+                  : t('portfolio.allocationRows')}
+              </th>
               <th>{t('portfolio.allocationGoesTo')}</th>
             </tr>
           </thead>
@@ -50,7 +54,9 @@ const Broker_Allocations = ({ connectionId, platformName }: { connectionId: stri
                     {pinnedHint(item.pinned) && <span className="Portfolio_Muted">{pinnedHint(item.pinned)}</span>}
                   </div>
                 </td>
-                <td className="Right Portfolio_Muted">—</td>
+                <td className="Right Num">
+                  {item.balance.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.shortCode}
+                </td>
                 <td className="Right Num">{item.transactions}</td>
                 <td className="Broker_Allocation_Select">
                   <Global_Dropdown

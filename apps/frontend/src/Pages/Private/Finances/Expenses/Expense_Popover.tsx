@@ -175,7 +175,7 @@ const Expense_Popover = ({
   };
 
   return (
-    <Popover_Shell onClose={onClose} as="form" className="Wide" onSubmit={submit}>
+    <Popover_Shell onClose={onClose} as="form" className="Wide" confirmDiscard onSubmit={submit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t(expense ? 'expenses.editTitle' : 'expenses.addTitle')}</span>
@@ -301,6 +301,7 @@ const Expense_Popover = ({
                   value={line.name}
                   onChange={(e) => setLineName(line.key, e.target.value)}
                   placeholder={t('expenses.productPlaceholder')}
+                  ariaLabel={t('expenses.productPlaceholder')}
                 />
                 <Global_Input id={`line-qty-${line.key}`} value={line.quantity} onChange={(e) => setLine(line.key, { quantity: e.target.value })} />
                 <Global_Input id={`line-price-${line.key}`} value={line.unitPrice} onChange={(e) => setLine(line.key, { unitPrice: e.target.value })} />

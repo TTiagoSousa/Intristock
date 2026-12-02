@@ -164,10 +164,14 @@ export const useDebtSummary = (
  * (com os filtros), os bancos e as contas pessoais, com o gravar e o apagar.
  * Depois de gravar, volta a pedir tudo.
  */
-export const useDebtRegister = (filters: Debt_Movement_Filters, dueMonths: number) => {
+// Os movimentos vêm às páginas do servidor
+export const MOVEMENTS_PAGE_SIZE = 10;
+
+export const useDebtRegister = (filters: Debt_Movement_Filters, dueMonths: number, movementsPage = 1) => {
   const [debts, setDebts] = useState<Personal_Debt[] | null>(null);
   const [due, setDue] = useState<Debt_Due[] | null>(null);
   const [movements, setMovements] = useState<Debt_Movement[] | null>(null);
+  const [movementsTotal, setMovementsTotal] = useState(0);
   const [banks, setBanks] = useState<Debt_Bank[]>([]);
   const [bankAccounts, setBankAccounts] = useState<Personal_Bank_Account[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -182,20 +186,11 @@ export const useDebtRegister = (filters: Debt_Movement_Filters, dueMonths: numbe
     Promise.all([
       http.get<Personal_Debt[]>(End_Points.Personal_Debts_Endpoint()),
       http.get<Debt_Due[]>(End_Points.Personal_Debts_Due_Endpoint(), { params: { months: dueMonths } }),
-      http.get<Debt_Movement[]>(End_Points.Personal_Debt_Movements_Endpoint(), {
-        params: {
-          debtId: debtId || undefined,
-          kind: kind || undefined,
-          from: from || undefined,
-          to: to || undefined,
-        },
-      }),
     ])
-      .then(([debtsResponse, dueResponse, movementsResponse]) => {
+      .then(([debtsResponse, dueResponse]) => {
         if (cancelled) return;
         setDebts(debtsResponse.data);
         setDue(dueResponse.data);
-        setMovements(movementsResponse.data);
         setError(null);
       })
       .catch((reason) => {
@@ -204,12 +199,39 @@ export const useDebtRegister = (filters: Debt_Movement_Filters, dueMonths: numbe
     return () => {
       cancelled = true;
     };
-  }, [debtId, kind, from, to, dueMonths, version]);
+  }, [dueMonths, version]);
+
+  // Os movimentos à parte: mudar um filtro ou a página só os volta a pedir
+  useEffect(() => {
+    let cancelled = false;
+    http
+      .get<{ items: Debt_Movement[]; total: number }>(End_Points.Personal_Debt_Movements_Endpoint(), {
+        params: {
+          debtId: debtId || undefined,
+          kind: kind || undefined,
+          from: from || undefined,
+          to: to || undefined,
+          page: movementsPage,
+          take: MOVEMENTS_PAGE_SIZE,
+        },
+      })
+      .then((response) => {
+        if (cancelled) return;
+        setMovements(response.data.items);
+        setMovementsTotal(response.data.total);
+      })
+      .catch((reason) => {
+        if (!cancelled) setError(getErrorMessage(reason));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debtId, kind, from, to, movementsPage, version]);
 
   // Os bancos e as contas mudam pouco: uma vez
   useEffect(() => {
     http
-      .get<Debt_Bank[]>(End_Points.Platforms_Endpoint())
+      .get<Debt_Bank[]>(End_Points.Platforms_Endpoint(), { params: { type: 'bank' } })
       .then((response) => setBanks(response.data.filter((platform) => platform.type === 'bank')))
       .catch(() => setBanks([]));
     http
@@ -239,6 +261,7 @@ export const useDebtRegister = (filters: Debt_Movement_Filters, dueMonths: numbe
     debts,
     due,
     movements,
+    movementsTotal,
     banks,
     bankAccounts,
     error,

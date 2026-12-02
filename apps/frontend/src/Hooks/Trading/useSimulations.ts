@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
+import { usePageVisible } from '../usePageVisible';
 import type { Instrument_Type } from './useMarketInstruments';
 import { isActiveStatus } from './useSimulation';
 import type { Run_Progress_Info, Run_Status, Timeframe } from './useSimulation';
@@ -101,6 +102,11 @@ export const useSimulations = (page: number) => {
   } | null>(null);
   // Sobe ao apagar: pede a página outra vez já, sem esconder a lista que está
   const [version, setVersion] = useState(0);
+  // Um pedido falhou (a rede, o backend a reiniciar): a lista que está fica e
+  // tenta-se outra vez daí a pouco
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const visible = usePageVisible();
 
   const current = result?.page === page ? result : null;
   const fresh = result?.version === version;
@@ -109,6 +115,8 @@ export const useSimulations = (page: number) => {
   const pollKey = current?.items.some(isActive) ? current : null;
 
   useEffect(() => {
+    // Escondido, o acompanhamento para (a primeira leitura e a de apagar correm)
+    if (!visible && current && fresh) return;
     let cancelled = false;
 
     const timer = setTimeout(
@@ -118,13 +126,17 @@ export const useSimulations = (page: number) => {
             params: { skip: (page - 1) * SIMULATIONS_PAGE_SIZE, take: SIMULATIONS_PAGE_SIZE },
           })
           .then((response) => {
-            if (!cancelled) setResult({ page, version, ...response.data });
+            if (cancelled) return;
+            setResult({ page, version, ...response.data });
+            setFailed(false);
           })
           .catch(() => {
-            if (!cancelled) setResult({ page, version, items: [], total: 0 });
+            if (cancelled) return;
+            setFailed(true);
+            setRetry((value) => value + 1);
           });
       },
-      current && fresh ? POLL_MS : 0,
+      failed || (current && fresh) ? POLL_MS : 0,
     );
 
     return () => {
@@ -133,13 +145,15 @@ export const useSimulations = (page: number) => {
     };
     // Sem nada a correr, a lista carregada fica como está
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pollKey, version]);
+  }, [page, pollKey, version, retry, visible]);
 
   return {
     runs: current?.items ?? [],
     total: current?.total ?? 0,
     totalPages: Math.max(1, Math.ceil((current?.total ?? 0) / SIMULATIONS_PAGE_SIZE)),
-    loading: !current,
+    loading: !current && !failed,
+    // A última leitura falhou (continua a tentar)
+    error: failed,
     reload: () => setVersion((value) => value + 1),
   };
 };

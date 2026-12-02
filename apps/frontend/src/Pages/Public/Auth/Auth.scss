@@ -102,9 +102,10 @@
           font-size: 14px;
         }
         
-        div:nth-child(1) {
+        div:nth-child(1), > label:nth-child(1) {
           display: flex;
           gap: 12px;
+          cursor: pointer;
           
           span{
             color: var(--auth-page-form-signin-keep-login-spam-color);

@@ -3,10 +3,10 @@ import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import type { useDayRates } from '../../../../Hooks/Finances/useDayRates';
 import { KIND_SIGN, POSITION_KINDS, type Portfolio_Transaction } from '../../../../Hooks/Finances/usePersonalPortfolio';
 import Converted_Amount from '../Earnings/Converted_Amount';
+import { localeOf } from '../../../../utils/locale';
 
 type Rated = ReturnType<typeof useDayRates>;
 
-const quantityFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 
 /**
  * O valor de uma transação numa linha: o dinheiro com sinal (entra a verde) na moeda do
@@ -14,7 +14,8 @@ const quantityFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits:
  * preço por baixo (o dinheiro dela está na linha do portefólio do dinheiro).
  */
 export const Transaction_Amount = ({ tx, rated }: { tx: Portfolio_Transaction; rated: Rated }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const quantityFormat = new Intl.NumberFormat(localeOf(i18n.language), { maximumFractionDigits: 6 });
   const { formatIn } = useCurrencyFormat();
   const day = tx.date.slice(0, 10);
   const amount = Number(tx.amount);

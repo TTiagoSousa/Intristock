@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { usePlatforms, type Platform } from '../../../../Hooks/usePlatforms';
 import './Portfolio.scss';
 
+// Só as corretoras e as exchanges (sem os bancos, os correios e as prop firms)
+const BROKER_TYPES: Platform['type'][] = ['broker', 'exchange'];
+
 // As corretoras que já se ligam pela API (o nome da plataforma no catálogo)
 const SUPPORTED_BROKERS = ['Trading 212'];
 const isSupported = (platform: Platform) => SUPPORTED_BROKERS.includes(platform.name);
@@ -26,7 +29,7 @@ const Picker_Logo = ({ platform }: { platform: Platform }) => {
  */
 const Broker_Picker = ({ onPick }: { onPick: (platform: Platform) => void }) => {
   const { t } = useTranslation();
-  const { platforms, loading } = usePlatforms();
+  const { platforms, loading } = usePlatforms(BROKER_TYPES);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 

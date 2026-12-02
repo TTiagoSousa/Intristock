@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useNavs } from '../../../Contexts/Navs_Context';
 import { useBreadcrumb } from '../../../Contexts/Breadcrumb_Context';
@@ -167,19 +167,21 @@ const Header_Home = ({ workspace = false }: Header_Home_Props) => {
         </button>
       )}
 
-      <nav className="Breadcrumb" aria-label="breadcrumb">
-        <button type="button" className="Breadcrumb_Link" onClick={() => navigate('/Dashboard')}>
+      <nav className="Breadcrumb" aria-label={t('menu.breadcrumb')}>
+        <Link to="/Dashboard" className="Breadcrumb_Link" aria-label={t('menu.home')} title={t('menu.home')}>
           <Icon.Home />
-        </button>
+        </Link>
         {crumbs.map((crumb, index) => (
           <span key={crumb.path} className="Breadcrumb_Item">
             <span className="Breadcrumb_Separator">/</span>
             {index === crumbs.length - 1 ? (
-              <span className="Breadcrumb_Current">{crumb.label}</span>
-            ) : (
-              <button type="button" className="Breadcrumb_Link" onClick={() => navigate(crumb.path)}>
+              <span className="Breadcrumb_Current" aria-current="page">
                 {crumb.label}
-              </button>
+              </span>
+            ) : (
+              <Link to={crumb.path} className="Breadcrumb_Link">
+                {crumb.label}
+              </Link>
             )}
           </span>
         ))}

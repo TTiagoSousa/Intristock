@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Close } from '../../../../Imports/icons';
+import { trapTab } from '../../../../utils/focusTrap';
 import Segmented from './Segmented';
 import { buildPreview, previewOutcomes } from './entryPreview';
 import type { Preview_Model, Preview_Outcome } from './entryPreview';
@@ -129,12 +130,14 @@ const Entry_Preview = ({ entry, position, spot }: Entry_Preview_Props) => {
     if (!open) return;
     const button = buttonRef.current;
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Quem faz scroll é o <html> (o overflow do body não chega lá)
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
     document.addEventListener('keydown', onKey);
     panelRef.current?.focus();
     return () => {
-      document.body.style.overflow = overflow;
+      root.style.overflow = overflow;
       document.removeEventListener('keydown', onKey);
       button?.focus();
     };
@@ -190,6 +193,8 @@ const Entry_Preview = ({ entry, position, spot }: Entry_Preview_Props) => {
               aria-modal="true"
               tabIndex={-1}
               aria-label={t('trading.previewTitle', { position })}
+              // O Tab fica dentro do painel
+              onKeyDown={trapTab}
             >
               <div className="Preview_Head">
                 <span className="Preview_Title">

@@ -168,6 +168,7 @@ const Invitations = () => {
                     id={`proposal-note-${proposal.id}`}
                     value={notes[proposal.id] ?? ''}
                     placeholder={t('invitations.notePlaceholder')}
+                    ariaLabel={t('invitations.notePlaceholder')}
                     onChange={(event) => setNotes((current) => ({ ...current, [proposal.id]: event.target.value }))}
                   />
                   <Simple_Button

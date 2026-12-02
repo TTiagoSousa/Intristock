@@ -9,10 +9,12 @@ import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Stock_Movement_Popover from './Stock_Movement_Popover';
+import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 import * as Icon from '../../../../Imports/icons';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Stock_Movements.scss';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 
 const Company_Stock_Movements = () => {
   const { slug } = useParams();
@@ -43,6 +45,8 @@ const Company_Stock_Movements = () => {
   const { items } = useCompanyItemOptions(company?.id);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  // O movimento que se vai apagar (pergunta antes)
+  const [movementToDelete, setMovementToDelete] = useState<StockMovement | null>(null);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
 
@@ -116,7 +120,7 @@ const Company_Stock_Movements = () => {
                 {movements.map((movement) => (
                   <tr key={movement.id}>
                     <td className="Numeric Left">
-                      {new Date(movement.occurredAt).toLocaleDateString(localeOf(i18n.language))}
+                      {formatDateOnly(movement.occurredAt, localeOf(i18n.language))}
                     </td>
                     <td className="Movement_Item_Name">{movement.item.name}</td>
                     <td>
@@ -147,10 +151,7 @@ const Company_Stock_Movements = () => {
                           <button
                             type="button"
                             className="Row_Action Danger"
-                            onClick={async () => {
-                              const deleted = await deleteMovement(movement.id);
-                              if (deleted) await refresh();
-                            }}
+                            onClick={() => setMovementToDelete(movement)}
                             aria-label={t('common.delete')}
                           >
                             <Icon.Trash />
@@ -174,6 +175,25 @@ const Company_Stock_Movements = () => {
           </>
         )}
       </div>
+
+      {movementToDelete && (
+        <Confirm_Popover
+          title={t('stock.deleteMovementTitle')}
+          subtitle={movementToDelete.item.name}
+          message={t('stock.deleteMovementMessage', {
+            date: formatDateOnly(movementToDelete.occurredAt, localeOf(i18n.language)),
+            item: movementToDelete.item.name,
+          })}
+          confirmText={t('common.delete')}
+          onClose={() => setMovementToDelete(null)}
+          onConfirm={async () => {
+            const deleted = await deleteMovement(movementToDelete.id);
+            if (!deleted) return;
+            setMovementToDelete(null);
+            await refresh();
+          }}
+        />
+      )}
 
       {isFormOpen && company && (
         <Stock_Movement_Popover

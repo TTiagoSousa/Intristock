@@ -7,6 +7,7 @@ import { useDayRates } from '../../../../Hooks/Finances/useDayRates';
 import {
   INCOME_KINDS,
   useIncomeRegister,
+  INCOMES_PAGE_SIZE,
   type Expected_Income,
   type Income_Filters,
   type Income_Source,
@@ -54,7 +55,12 @@ const Earnings_Register = () => {
   const locale = localeOf(i18n.language);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [expectedMonths, setExpectedMonths] = useState(3);
-  const state = useIncomeRegister(filters, expectedMonths);
+  // Os registados vêm às páginas do servidor
+  const [incomesPageNo, setIncomesPageNo] = useState(1);
+  const state = useIncomeRegister(filters, expectedMonths, incomesPageNo);
+  const incomesTotalPages = Math.max(1, Math.ceil(state.incomesTotal / INCOMES_PAGE_SIZE));
+  // Apagou-se a última linha da última página: volta à anterior
+  if (state.incomes && incomesPageNo > incomesTotalPages) setIncomesPageNo(incomesTotalPages);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   // As horas que a empresa já pagou: confirmar que se recebeu
@@ -73,11 +79,12 @@ const Earnings_Register = () => {
   };
   // As três tabelas às páginas de 10 linhas
   const expectedPage = usePagedList(state.expected, 10);
-  const incomesPage = usePagedList(state.incomes, 10);
   const sourcesPage = usePagedList(state.sources, 10);
 
-  const setFilter = (key: keyof Income_Filters, value: string) =>
+  const setFilter = (key: keyof Income_Filters, value: string) => {
     setFilters((current) => ({ ...current, [key]: value }));
+    setIncomesPageNo(1);
+  };
   const filtered = Object.values(filters).some(Boolean);
 
   const close = () => {
@@ -93,8 +100,9 @@ const Earnings_Register = () => {
   const originOf = (income: Personal_Income) => income.source?.name ?? income.company?.name ?? '—';
 
   // Os valores na moeda do topo, pela cotação do dia de cada um
-  const rated = useDayRates([...(state.incomes ?? []), ...(state.expected ?? [])]);
-  const receivedTotal = rated.total((state.incomes ?? []).filter((income) => income.status === 'received'));
+  const rated = useDayRates([...(state.incomes ?? []), ...(state.expected ?? []), ...state.received]);
+  // De todos os registados (não só da página), pela cotação do dia de cada um
+  const receivedTotal = rated.total(state.received);
 
   const salaryOf = (source: Income_Source) => {
     if (!source.payDay || !source.currency) return t('earnings.noFixedSalary');
@@ -161,7 +169,10 @@ const Earnings_Register = () => {
             </div>
           </div>
           {filtered && (
-            <button type="button" className="Earnings_Clear" onClick={() => setFilters(EMPTY_FILTERS)}>
+            <button type="button" className="Earnings_Clear" onClick={() => {
+                setFilters(EMPTY_FILTERS);
+                setIncomesPageNo(1);
+              }}>
               {t('purchasesDashboard.clear')}
             </button>
           )}
@@ -176,7 +187,7 @@ const Earnings_Register = () => {
             <span className="Card_Subtitle">
               {state.incomes && state.incomes.length > 0
                 ? t('earnings.incomesSummary', {
-                    count: state.incomes.length,
+                    count: state.incomesTotal,
                     total: receivedTotal,
                   })
                 : t('earnings.incomesSubtitle')}
@@ -215,7 +226,7 @@ const Earnings_Register = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {incomesPage.pageItems.map((income) => (
+                    {state.incomes.map((income) => (
                       <tr key={income.id}>
                         <td className="Num">{formatDay(income.date, locale)}</td>
                         <td>{t(`earnings.kind_${income.kind}`)}</td>
@@ -283,11 +294,11 @@ const Earnings_Register = () => {
                 </table>
               </div>
               <Global_Pagination
-                page={incomesPage.page}
-                totalPages={incomesPage.totalPages}
-                onPageChange={incomesPage.setPage}
-                totalItems={incomesPage.total}
-                pageSize={incomesPage.pageSize}
+                page={Math.min(incomesPageNo, incomesTotalPages)}
+                totalPages={incomesTotalPages}
+                onPageChange={setIncomesPageNo}
+                totalItems={state.incomesTotal}
+                pageSize={INCOMES_PAGE_SIZE}
               />
             </>
           )}

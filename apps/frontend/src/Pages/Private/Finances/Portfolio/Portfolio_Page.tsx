@@ -27,7 +27,6 @@ import { Cash_Transaction_Actions, Savings_Badge } from './Savings/Cash_Transact
 
 const day = (tx: Portfolio_Transaction) => tx.date.slice(0, 10);
 const signed = (tx: Portfolio_Transaction) => (KIND_SIGN[tx.kind] ?? 0) * Number(tx.amount);
-const quantityFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 
 /**
  * Um portefólio. No de dinheiro: o saldo de hoje, os juros, o que entrou e saiu, as
@@ -43,6 +42,7 @@ const Portfolio_Page = () => {
   const { formatIn } = useCurrencyFormat();
   const { selectedCurrency } = useCurrency();
   const locale = localeOf(i18n.language);
+  const quantityFormat = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }), [locale]);
   const { portfolio, transactions, error } = usePortfolioDetail(portfolioId);
   const positions = usePortfolioPositions(portfolioId);
   // A mota aberta (o painel dela)

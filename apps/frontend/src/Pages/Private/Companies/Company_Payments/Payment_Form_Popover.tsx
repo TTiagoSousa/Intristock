@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanySupplierOptions } from '../../../../Hooks/Companies/useCompanyOptions';
@@ -29,6 +29,7 @@ import Payment_Company_Amount_Field from './Payment_Company_Amount_Field';
 import Payment_Lines_Field from './Payment_Lines_Field';
 import Payment_Taxes_Field from './Payment_Taxes_Field';
 import Payment_Files_Field from './Payment_Files_Field';
+import { clearPaymentDraft, readPaymentDraft, savePaymentDraft } from './paymentDraft';
 
 interface Payment_Form_Popover_Props {
   companyId: string;
@@ -66,43 +67,74 @@ const Payment_Form_Popover = ({
   const location = useLocation();
   const { setAlert } = useAlert();
 
+  // De volta de "Novo fornecedor"/"Novo item": o que se tinha escrito antes de sair
+  const [draft] = useState(() => readPaymentDraft(companyId));
+  useEffect(() => {
+    clearPaymentDraft(companyId);
+  }, [companyId]);
+
   const { suppliers, loading: loadingSuppliers } = useCompanySupplierOptions(companyId);
-  const [partyType, setPartyType] = useState<PartyType>('supplier');
+  const [partyType, setPartyType] = useState<PartyType>(draft?.partyType ?? 'supplier');
   const { members, upcoming } = usePaymentMemberOptions(partyType === 'member' ? companyId : undefined);
   const { bankAccounts, loading: loadingBankAccounts } = useCompanyBankAccounts(companyId);
   const { items, loading: loadingItems } = useCompanyItemOptions(companyId);
   const { taxes, loading: loadingTaxes } = useTaxes(companyCountryId);
   const { currencies } = useCurrency();
 
-  const [paymentType, setPaymentType] = useState<PaymentType>('pay');
-  const [supplierId, setSupplierId] = useState(initialSupplierId ?? '');
-  const [fromBankAccountId, setFromBankAccountId] = useState('');
-  const [toBankAccountId, setToBankAccountId] = useState('');
-  const [memberId, setMemberId] = useState('');
+  const [paymentType, setPaymentType] = useState<PaymentType>(draft?.paymentType ?? 'pay');
+  // O fornecedor acabado de criar ganha ao do rascunho
+  const [supplierId, setSupplierId] = useState(initialSupplierId ?? draft?.supplierId ?? '');
+  const [fromBankAccountId, setFromBankAccountId] = useState(draft?.fromBankAccountId ?? '');
+  const [toBankAccountId, setToBankAccountId] = useState(draft?.toBankAccountId ?? '');
+  const [memberId, setMemberId] = useState(draft?.memberId ?? '');
   // O salário/recibo e o período que se paga (`payId|período`); vazio = pagamento avulso
-  const [memberPayKey, setMemberPayKey] = useState('');
-  const [currencyId, setCurrencyId] = useState(companyCurrencyId);
+  const [memberPayKey, setMemberPayKey] = useState(draft?.memberPayKey ?? '');
+  const [currencyId, setCurrencyId] = useState(draft?.currencyId ?? companyCurrencyId);
   // Noutra moeda: o valor na da empresa escrito à mão (o que o banco cobrou).
   // Vazio, vale a cotação do dia.
-  const [companyAmount, setCompanyAmount] = useState('');
+  const [companyAmount, setCompanyAmount] = useState(draft?.companyAmount ?? '');
   // Hoje por defeito, no formato que o input date espera
-  const [paymentDate, setPaymentDate] = useState(localToday());
-  const [status, setStatus] = useState<PaymentStatus>('completed');
-  const [reference, setReference] = useState('');
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [lines, setLines] = useState<Draft_Line[]>(() =>
-    initialItemId ? [{ ...emptyLine(), itemId: initialItemId }] : [],
-  );
+  const [paymentDate, setPaymentDate] = useState(draft?.paymentDate ?? localToday());
+  const [status, setStatus] = useState<PaymentStatus>(draft?.status ?? 'completed');
+  const [reference, setReference] = useState(draft?.reference ?? '');
+  const [description, setDescription] = useState(draft?.description ?? '');
+  const [amount, setAmount] = useState(draft?.amount ?? '');
+  // O item acabado de criar entra numa linha nova, depois das do rascunho
+  const [lines, setLines] = useState<Draft_Line[]>(() => [
+    ...(draft?.lines ?? []),
+    ...(initialItemId ? [{ ...emptyLine(), itemId: initialItemId }] : []),
+  ]);
   // Impostos aplicados, por ordem de escolha — só os ids, os valores vêm do backend
-  const [selectedTaxIds, setSelectedTaxIds] = useState<string[]>([]);
+  const [selectedTaxIds, setSelectedTaxIds] = useState<string[]>(draft?.selectedTaxIds ?? []);
   // Preços escritos já com imposto lá dentro (a fatura diz 123 € com IVA)
-  const [pricesIncludeTax, setPricesIncludeTax] = useState(false);
+  const [pricesIncludeTax, setPricesIncludeTax] = useState(draft?.pricesIncludeTax ?? false);
   // A que propriedade o custo pertence, e a que período — a torneira pode ter
   // sido arranjada em julho e só paga em novembro
   // Ficheiros escolhidos, ainda por enviar — só sobem depois de gravar
   const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
+
+  // Antes de sair para a página de um fornecedor ou item novo: guarda o que se escreveu
+  const saveDraft = () =>
+    savePaymentDraft(companyId, {
+      partyType,
+      paymentType,
+      supplierId,
+      fromBankAccountId,
+      toBankAccountId,
+      memberId,
+      memberPayKey,
+      currencyId,
+      companyAmount,
+      paymentDate,
+      status,
+      reference,
+      description,
+      amount,
+      lines,
+      selectedTaxIds,
+      pricesIncludeTax,
+    });
 
   // Só itens ativos: um item desativado não deve entrar em compras novas
   const activeItems = items.filter((item) => item.isActive);
@@ -369,7 +401,7 @@ const Payment_Form_Popover = ({
   });
 
   return (
-    <Popover_Shell onClose={onClose} as="form" className="Wide" onSubmit={handleSubmit}>
+    <Popover_Shell onClose={onClose} as="form" className="Wide" confirmDiscard onSubmit={handleSubmit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t('payments.createTitle')}</span>
@@ -464,6 +496,7 @@ const Payment_Form_Popover = ({
                 label: t('payments.newSupplier'),
                 onClick: () => {
                   const state: New_Supplier_State = { returnTo: location.pathname };
+                  saveDraft();
                   navigate(`/Companies/${slug}/compras/fornecedores/new-supplier`, { state });
                 },
               }}
@@ -576,6 +609,7 @@ const Payment_Form_Popover = ({
           loadingItems={loadingItems}
           selectedSupplierId={selectedSupplierId}
           formatMoney={formatMoney}
+          onBeforeLeave={saveDraft}
         />
 
         <Payment_Taxes_Field

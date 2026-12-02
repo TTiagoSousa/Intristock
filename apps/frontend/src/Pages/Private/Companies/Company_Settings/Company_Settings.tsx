@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
 import { useCompanyBankAccounts } from '../../../../Hooks/Companies/useCompanyBankAccounts';
-import { useCompanyPayments } from '../../../../Hooks/Companies/useCompanyPayments';
+import http from '../../../../Service/httpService';
+import { End_Points } from '../../../../Service/endPoints';
+import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 import { useCompanySettings } from '../../../../Hooks/Companies/useCompanySettings';
 import { useCountries } from '../../../../Hooks/useCountries';
 import { usePlatforms } from '../../../../Hooks/usePlatforms';
@@ -45,7 +47,21 @@ const Company_Settings = () => {
 
   // Serve só para saber se a moeda ainda se pode trocar — com pagamentos
   // gravados o backend recusa, e mais vale o campo dizê-lo antes de se tentar
-  const { total: paymentCount } = useCompanyPayments(company?.id);
+  // (só o total: uma página de um pagamento, não a lista)
+  const [paymentCount, setPaymentCount] = useState(0);
+  const companyId = company?.id;
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    http
+      .get<{ total: number }>(End_Points.Company_Payments_Endpoint(companyId), {
+        params: { take: 1 },
+        signal: controller.signal,
+      })
+      .then((response) => setPaymentCount(response.data.total))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [companyId]);
 
   const { updateCompany, updateStatus, deleteCompany, saving } = useCompanySettings();
 
@@ -55,6 +71,8 @@ const Company_Settings = () => {
   const [accountToEdit, setAccountToEdit] = useState<CompanyBankAccount | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isNewAccountOpen, setIsNewAccountOpen] = useState(false);
+  // A conta que se vai apagar (pergunta antes)
+  const [accountToDelete, setAccountToDelete] = useState<CompanyBankAccount | null>(null);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
 
@@ -301,7 +319,7 @@ const Company_Settings = () => {
                           <button
                             type="button"
                             className="Row_Action Danger"
-                            onClick={() => deleteBankAccount(account.id)}
+                            onClick={() => setAccountToDelete(account)}
                             disabled={isInactive || savingAccount}
                             title={t('common.delete')}
                             aria-label={t('common.delete')}
@@ -378,6 +396,21 @@ const Company_Settings = () => {
           saving={savingAccount}
           onClose={() => setAccountToEdit(null)}
           onSubmit={(payload) => updateBankAccount(accountToEdit.id, payload)}
+        />
+      )}
+
+      {accountToDelete && (
+        <Confirm_Popover
+          title={t('bankAccounts.deleteTitle')}
+          subtitle={accountToDelete.name}
+          message={t('bankAccounts.deleteMessage', { name: accountToDelete.name })}
+          confirmText={t('common.delete')}
+          busy={savingAccount}
+          onClose={() => setAccountToDelete(null)}
+          onConfirm={async () => {
+            const removed = await deleteBankAccount(accountToDelete.id);
+            if (removed) setAccountToDelete(null);
+          }}
         />
       )}
 

@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useAlert } from '../../../../Contexts/Alert_Context';
 import { useCurrency } from '../../../../Contexts/Currency_Context';
 import { usePlatforms } from '../../../../Hooks/usePlatforms';
+import type { Platform } from '../../../../Hooks/usePlatforms';
+
+// As contas bancárias escolhem-se entre os bancos (as prop firms não as têm)
+// As contas podem ser num banco, numa corretora, numa exchange ou nos correios (as prop firms não)
+const BANK_TYPES: Platform['type'][] = ['bank', 'broker', 'exchange', 'postal'];
 import type {
   CompanyBankAccount,
   UpdateBankAccountPayload,
@@ -28,7 +33,11 @@ const Bank_Account_Edit_Popover = ({
   const { t } = useTranslation();
   const { setAlert } = useAlert();
   const { currencies, loading: loadingCurrencies } = useCurrency();
-  const { platforms, loading: loadingPlatforms } = usePlatforms();
+  // Os bancos e, se a conta for de outra plataforma, a dela (da lista toda, já em cache)
+  const { platforms: banks, loading: loadingPlatforms } = usePlatforms(BANK_TYPES);
+  const { platforms: everyPlatform } = usePlatforms();
+  const current = everyPlatform.find((platform) => platform.id === account.platformId);
+  const platforms = current && !banks.some((platform) => platform.id === current.id) ? [current, ...banks] : banks;
 
   const [name, setName] = useState(account.name);
   const [iban, setIban] = useState(account.iban ?? '');
@@ -95,9 +104,7 @@ const Bank_Account_Edit_Popover = ({
             onChange={(value) => setPlatformId(String(value))}
             disabled={loadingPlatforms}
             // As prop firms não têm contas bancárias
-            options={platforms
-              .filter((platform) => platform.type !== 'prop_firm')
-              .map((platform) => ({ value: platform.id, label: platform.name }))}
+            options={platforms.map((platform) => ({ value: platform.id, label: platform.name }))}
           />
         </div>
 

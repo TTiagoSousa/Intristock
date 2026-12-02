@@ -92,6 +92,7 @@ const Prop_Firms_Stored = ({ formatDate }: { formatDate: (iso: string) => string
             id="prop-firms-search"
             value={search}
             placeholder={t('adminApis.propFirms.search')}
+            ariaLabel={t('adminApis.propFirms.search')}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>

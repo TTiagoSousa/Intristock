@@ -120,7 +120,7 @@ const Income_Popover = ({
   const title = income ? 'earnings.incomeEditTitle' : expected ? 'earnings.receiveTitle' : 'earnings.incomeAddTitle';
 
   return (
-    <Popover_Shell onClose={onClose} as="form" className="Narrow" onSubmit={submit}>
+    <Popover_Shell onClose={onClose} as="form" className="Narrow" confirmDiscard onSubmit={submit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t(title)}</span>

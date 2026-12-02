@@ -181,6 +181,7 @@ const Debts_Dashboard = () => {
               <span className="Earnings_Range_Sep">{t('purchasesDashboard.rangeTo')}</span>
               <Global_Input
                 id="debts-chart-to"
+                ariaLabel={t('purchasesDashboard.rangeEnd')}
                 type="month"
                 value={range.to}
                 onChange={(event) => setRange((current) => ({ ...current, to: event.target.value }))}

@@ -25,6 +25,7 @@ import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_B
 import Data_Shell from './Data_Shell';
 import { Data_View_Rows, Data_View_Stats_Cards } from './Data_View_Grid';
 import { moveItem } from './dataHelpers';
+import { useRowKeys } from '../../../../Hooks/useRowKeys';
 
 const emptyPair = (): Data_Join_Pair => ({ left: '', right: '', normalize: ['trim', 'lower'] });
 
@@ -52,6 +53,8 @@ const View_Form = ({ company, tables, view }: Form_Props) => {
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Uma chave por par (vão sem id no pedido)
+  const { keys: pairKeys, removeAt: removePairKey } = useRowKeys(pairs.length);
 
   const left = tables.find((table) => table.id === leftId);
   const right = tables.find((table) => table.id === rightId);
@@ -199,7 +202,7 @@ const View_Form = ({ company, tables, view }: Form_Props) => {
             </div>
             <div className="Call_Center_Body">
               {pairs.map((pair, index) => (
-                <div key={index} className="Call_Center_Pair">
+                <div key={pairKeys[index]} className="Call_Center_Pair">
                   <div className="Call_Center_Pair_Fields">
                     <div className="Form_Field">
                       <label htmlFor={`data-pair-left-${index}`}>{t('callCenter.columnOf', { name: left.name })}</label>
@@ -224,7 +227,10 @@ const View_Form = ({ company, tables, view }: Form_Props) => {
                       type="button"
                       className="Call_Center_Action Danger"
                       disabled={pairs.length === 1}
-                      onClick={() => setPairs((current) => current.filter((_, i) => i !== index))}
+                      onClick={() => {
+                        removePairKey(index);
+                        setPairs((current) => current.filter((_, i) => i !== index));
+                      }}
                     >
                       {t('callCenter.pairRemove')}
                     </button>
@@ -305,6 +311,7 @@ const View_Form = ({ company, tables, view }: Form_Props) => {
                         id={`data-view-col-${column.side}-${column.column}`}
                         value={column.label}
                         placeholder={t('callCenter.columnLabel')}
+                        ariaLabel={t('callCenter.columnLabel')}
                         onChange={(event) =>
                           setColumns((current) => current.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))
                         }

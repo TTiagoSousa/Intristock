@@ -321,11 +321,13 @@ const Supplier_Form_Fields = ({
                   value={phone.label}
                   onChange={(e) => updatePhone(phone.key, { label: e.target.value })}
                   placeholder={t('suppliers.phoneLabelPlaceholder')}
+                  ariaLabel={t('suppliers.phoneLabelPlaceholder')}
                 />
                 <Global_Input
                   value={phone.number}
                   onChange={(e) => updatePhone(phone.key, { number: e.target.value })}
                   placeholder={t('suppliers.phoneNumberPlaceholder')}
+                  ariaLabel={t('suppliers.phoneNumberPlaceholder')}
                 />
                 <button
                   type="button"

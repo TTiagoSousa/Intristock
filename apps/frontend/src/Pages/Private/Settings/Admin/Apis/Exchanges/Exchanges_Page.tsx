@@ -187,6 +187,7 @@ const Exchanges_Page = () => {
                     id="exchanges-search"
                     value={search}
                     placeholder={t('adminApis.exchanges.search')}
+                    ariaLabel={t('adminApis.exchanges.search')}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>

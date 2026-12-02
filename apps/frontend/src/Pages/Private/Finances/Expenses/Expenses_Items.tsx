@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../../../Contexts/Currency_Context';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
-import { useExpenseItems, type Expense_Category, type Personal_Product } from '../../../../Hooks/Finances/usePersonalExpense';
+import { PRODUCTS_PAGE_SIZE, useExpenseItems, type Expense_Category, type Personal_Product } from '../../../../Hooks/Finances/usePersonalExpense';
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
-import { usePagedList } from '../../../../Hooks/usePagedList';
 import * as Icon from '../../../../Imports/icons';
 import { formatDay, localeOf } from '../Earnings/earningsLabels';
 import Category_Popover from './Category_Popover';
@@ -47,7 +46,11 @@ const Expenses_Items = () => {
   const [defaultsAdded, setDefaultsAdded] = useState<number | null>(null);
   // A moeda é a escolhida no topo, para o site todo
   const currencyId = currencies.find((currency) => currency.shortCode === selectedCurrency)?.id ?? '';
-  const state = useExpenseItems(currencyId);
+  // Os itens às páginas do servidor (a pesquisa e a categoria filtram lá)
+  const [productsPageNo, setProductsPageNo] = useState(1);
+  const state = useExpenseItems(currencyId, { q, categoryId: categoryFilter, page: productsPageNo });
+  const productsTotalPages = Math.max(1, Math.ceil(state.productsTotal / PRODUCTS_PAGE_SIZE));
+  if (state.products && productsPageNo > productsTotalPages) setProductsPageNo(productsTotalPages);
   const code = state.currency?.shortCode ?? selectedCurrency;
 
   const close = () => {
@@ -55,37 +58,15 @@ const Expenses_Items = () => {
     state.clearActionError();
   };
 
-  // Uma categoria no filtro conta com todas as de dentro
-  const descendants = (rootId: string) => {
-    const ids = new Set([rootId]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const category of state.itemCategories)
-        if (category.parentId && ids.has(category.parentId) && !ids.has(category.id)) {
-          ids.add(category.id);
-          grew = true;
-        }
-    }
-    return ids;
-  };
-  const inFilter = categoryFilter && categoryFilter !== UNCATEGORIZED ? descendants(categoryFilter) : null;
-  const term = q.trim().toLowerCase();
-  const products = (state.products ?? [])
-    .filter((product) => !term || `${product.name} ${product.brand ?? ''}`.toLowerCase().includes(term))
-    .filter((product) =>
-      categoryFilter === UNCATEGORIZED ? !product.categoryId : !inFilter || (product.categoryId !== null && inFilter.has(product.categoryId)),
-    )
-    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-  // A tabela às páginas de 10 linhas
-  const productsPage = usePagedList(products, 10);
-  const uncategorized = (state.products ?? []).filter((product) => !product.categoryId).length;
+  // A página que veio (a categoria no filtro conta com todas as de dentro, no servidor)
+  const products = state.products ?? [];
+  const uncategorized = state.productCounts.uncategorized;
+  // Quantos itens há ao todo (sem a pesquisa nem a categoria)
+  const allProducts = uncategorized + Object.values(state.productCounts.byCategory).reduce((sum, n) => sum + n, 0);
   const categoryChoices = treeOptions(state.itemCategories, t('expenses.noCategory'));
 
   // Os itens diretamente em cada categoria
-  const productCount = new Map<string, number>();
-  for (const product of state.products ?? [])
-    if (product.categoryId) productCount.set(product.categoryId, (productCount.get(product.categoryId) ?? 0) + 1);
+  const productCount = new Map<string, number>(Object.entries(state.productCounts.byCategory));
 
   // A árvore das categorias dos itens ou das despesas: clicar edita, o + cria uma dentro
   const renderTree = (kind: 'itemCategory' | 'category', parentId: string | null, depth: number): React.ReactNode =>
@@ -132,14 +113,25 @@ const Expenses_Items = () => {
             <div className="Earnings_Filters">
               <div className="Earnings_Filter Wide">
                 <label className="Eyebrow" htmlFor="items-q">{t('expenses.search')}</label>
-                <Global_Input id="items-q" value={q} onChange={(e) => setQ(e.target.value)} icon={Icon.Search} />
+                <Global_Input
+                  id="items-q"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setProductsPageNo(1);
+                  }}
+                  icon={Icon.Search}
+                />
               </div>
               <div className="Earnings_Filter Wide">
                 <label className="Eyebrow" htmlFor="items-category">{t('expenses.itemCategory')}</label>
                 <Global_Dropdown
                   id="items-category"
                   value={categoryFilter}
-                  onChange={(value) => setCategoryFilter(String(value))}
+                  onChange={(value) => {
+                    setCategoryFilter(String(value));
+                    setProductsPageNo(1);
+                  }}
                   options={[
                     { value: '', label: t('earnings.all') },
                     { value: UNCATEGORIZED, label: t('expenses.noCategory') },
@@ -168,8 +160,8 @@ const Expenses_Items = () => {
                 <span className="Earnings_Message">{t('common.loading')}</span>
               ) : products.length === 0 ? (
                 <div className="Empty_State">
-                  <span className="Empty_State_Title">{t(state.products.length === 0 ? 'expenses.itemsEmpty' : 'expenses.noMatch')}</span>
-                  {state.products.length === 0 && <span className="Empty_State_Text">{t('expenses.itemsEmptyHint')}</span>}
+                  <span className="Empty_State_Title">{t(allProducts === 0 ? 'expenses.itemsEmpty' : 'expenses.noMatch')}</span>
+                  {allProducts === 0 && <span className="Empty_State_Text">{t('expenses.itemsEmptyHint')}</span>}
                 </div>
               ) : (
                 <>
@@ -186,7 +178,7 @@ const Expenses_Items = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {productsPage.pageItems.map((product) => (
+                        {products.map((product) => (
                           <tr key={product.id}>
                             <td>
                               <span className="Earnings_Strong">{product.name}</span>
@@ -232,11 +224,11 @@ const Expenses_Items = () => {
                     </table>
                   </div>
                   <Global_Pagination
-                    page={productsPage.page}
-                    totalPages={productsPage.totalPages}
-                    onPageChange={productsPage.setPage}
-                    totalItems={productsPage.total}
-                    pageSize={productsPage.pageSize}
+                    page={Math.min(productsPageNo, productsTotalPages)}
+                    totalPages={productsTotalPages}
+                    onPageChange={setProductsPageNo}
+                    totalItems={state.productsTotal}
+                    pageSize={PRODUCTS_PAGE_SIZE}
                   />
                 </>
               )}

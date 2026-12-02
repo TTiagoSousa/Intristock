@@ -18,6 +18,8 @@ interface Payment_Lines_Field_Props {
   loadingItems: boolean;
   selectedSupplierId: string;
   formatMoney: (value: number) => string;
+  // Antes de sair para "Novo item" (guarda o formulário para voltar a ele)
+  onBeforeLeave?: () => void;
 }
 
 // Detalhe do que foi comprado. Sem linhas, o pagamento é só um valor.
@@ -31,6 +33,7 @@ const Payment_Lines_Field = ({
   loadingItems,
   selectedSupplierId,
   formatMoney,
+  onBeforeLeave,
 }: Payment_Lines_Field_Props) => {
   const { t } = useTranslation();
   const { slug } = useParams();
@@ -74,6 +77,7 @@ const Payment_Lines_Field = ({
                         returnTo: location.pathname,
                         supplierId: selectedSupplierId || undefined,
                       };
+                      onBeforeLeave?.();
                       navigate(`/Companies/${slug}/compras/itens/new-item`, { state });
                     },
                   }}
@@ -87,6 +91,7 @@ const Payment_Lines_Field = ({
                   value={line.quantity}
                   onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
                   placeholder={t('payments.quantity')}
+                  ariaLabel={t('payments.quantity')}
                 />
               </div>
 
@@ -96,6 +101,7 @@ const Payment_Lines_Field = ({
                   value={line.unitPrice}
                   onChange={(e) => updateLine(line.key, { unitPrice: e.target.value })}
                   placeholder={t('payments.unitPrice')}
+                  ariaLabel={t('payments.unitPrice')}
                 />
               </div>
 

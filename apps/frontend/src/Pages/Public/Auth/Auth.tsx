@@ -38,6 +38,9 @@ const Auth = () => {
               {/* Texto e não email: a conta criada na instalação entra como "admin" */}
               <Global_Input
                 type="text"
+                name="username"
+                autoComplete="username"
+                ariaLabel={t('auth.Email')}
                 placeholder={t('auth.Email')}
                 value={signInEmail}
                 onChange={e => setSignInEmail(e.target.value)}
@@ -46,20 +49,23 @@ const Auth = () => {
             <div className="Input_field">
               <Global_Input
                 type="password"
+                name="password"
+                autoComplete="current-password"
+                ariaLabel={t('auth.Password')}
                 placeholder={t('auth.Password')}
                 value={signInpassword}
                 onChange={e => setSignInpassword(e.target.value)}
               />
             </div>
             <div className='Keep_login_or_recover_password'>
-              <div>
+              <label>
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={e => setRememberMe(e.target.checked)}
                 />
                 <span>{t('auth.Keep me logged in')}</span>
-              </div>
+              </label>
             </div>
             <div className="Button_Field">
               <Simple_Button

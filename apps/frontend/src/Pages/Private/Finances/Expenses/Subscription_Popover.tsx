@@ -78,6 +78,7 @@ const Subscription_Popover = ({ subscription, categories, bankAccounts, saving, 
   return (
     <Popover_Shell
       onClose={onClose}
+      confirmDiscard
       as="form"
       onSubmit={(e) => {
         e.preventDefault();

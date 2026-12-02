@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { currentMonth, localDay, localMonth, localToday } from './dates';
+import { currentMonth, formatDateOnly, localDay, localMonth, localToday } from './dates';
 
 // O fuso de Portugal: no verão é UTC+1, por isso entre a meia-noite e a uma da
 // manhã o dia local já é o seguinte e o UTC ainda é a véspera
@@ -46,5 +46,14 @@ describe('localDay / localMonth / currentMonth', () => {
     // 00:15 de 1 de agosto em Lisboa = 23:15 de 31 de julho em UTC
     vi.setSystemTime(new Date('2026-07-31T23:15:00Z'));
     expect(currentMonth()).toBe('2026-08');
+  });
+});
+
+describe('formatDateOnly', () => {
+  it('mostra o dia gravado num fuso atrás de UTC (não a véspera)', () => {
+    // Em Nova Iorque a meia-noite UTC ainda é o dia anterior
+    const options = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
+    expect(formatDateOnly('2026-11-14T00:00:00.000Z', 'pt-PT', options)).toBe('14/11/2026');
+    expect(formatDateOnly('2026-11-14', 'pt-PT', options)).toBe('14/11/2026');
   });
 });

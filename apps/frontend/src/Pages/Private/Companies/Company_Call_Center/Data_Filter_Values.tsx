@@ -73,6 +73,7 @@ const Data_Filter_Values = ({
         maxLength={120}
         autoComplete="off"
         placeholder={t('callCenter.filterValuesSearch')}
+        ariaLabel={t('callCenter.filterValuesSearch')}
         onChange={(event) => setText(event.target.value)}
       />
       <div className="Call_Center_Values_Head">

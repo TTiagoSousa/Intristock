@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
@@ -21,6 +21,7 @@ import {
 import { Chevron_Down, Edit, Plus, Trash } from '../../../../Imports/icons';
 import { Data_Grid_Toolbar } from './Data_Grid_Tools';
 import { useFilterDraft } from './useDataGrid';
+import { useRowKeys } from '../../../../Hooks/useRowKeys';
 
 /** «Estado do envio é um de Delivered» — as condições de uma automação numa frase. */
 const useConditionText = (columns: Lead_Source_Column[]) => {
@@ -55,14 +56,19 @@ const Lead_Conditions_Editor = ({ value, onChange }: { value: Lead_Condition[]; 
   const { t } = useTranslation();
   const update = (index: number, patch: Partial<Lead_Condition>) =>
     onChange(value.map((condition, i) => (i === index ? { ...condition, ...patch } : condition)));
+  // Uma chave por linha (as condições vão sem id no pedido); os ids dos campos
+  // levam-na também, e o prefixo do editor, para não repetirem noutro editor aberto
+  const { keys, removeAt } = useRowKeys(value.length);
+  const baseId = useId();
+  const idOf = (part: string, index: number) => `lead-cond-${part}-${baseId}-${keys[index]}`;
 
   return (
     <div className="Leads_Cond_List">
       {value.map((condition, index) => (
-        <div key={index} className="Leads_Cond_Row">
-          <label className="Leads_Visually_Hidden" htmlFor={`lead-cond-field-${index}`}>{t('callCenter.leadsCondField')}</label>
+        <div key={keys[index]} className="Leads_Cond_Row">
+          <label className="Leads_Visually_Hidden" htmlFor={idOf('field', index)}>{t('callCenter.leadsCondField')}</label>
           <Global_Dropdown
-            id={`lead-cond-field-${index}`}
+            id={idOf('field', index)}
             value={condition.field}
             onChange={(next) => {
               const field = next as Lead_Condition_Field;
@@ -70,18 +76,18 @@ const Lead_Conditions_Editor = ({ value, onChange }: { value: Lead_Condition[]; 
             }}
             options={(Object.keys(CONDITION_OPS) as Lead_Condition_Field[]).map((field) => ({ value: field, label: t(`callCenter.leadsCondField_${field}`) }))}
           />
-          <label className="Leads_Visually_Hidden" htmlFor={`lead-cond-op-${index}`}>{t('callCenter.leadsCondOp')}</label>
+          <label className="Leads_Visually_Hidden" htmlFor={idOf('op', index)}>{t('callCenter.leadsCondOp')}</label>
           <Global_Dropdown
-            id={`lead-cond-op-${index}`}
+            id={idOf('op', index)}
             value={condition.op}
             onChange={(next) => update(index, { op: String(next) })}
             options={CONDITION_OPS[condition.field].map((op) => ({ value: op, label: t(`callCenter.leadsCondOp_${op}`) }))}
           />
           {NUMBER_FIELDS.includes(condition.field) ? (
             <div className="Leads_Cond_Value">
-              <label className="Leads_Visually_Hidden" htmlFor={`lead-cond-value-${index}`}>{t('callCenter.leadsCondValue')}</label>
+              <label className="Leads_Visually_Hidden" htmlFor={idOf('value', index)}>{t('callCenter.leadsCondValue')}</label>
               <Global_Input
-                id={`lead-cond-value-${index}`}
+                id={idOf('value', index)}
                 type="number"
                 min={0}
                 value={String(condition.value ?? 0)}
@@ -96,7 +102,10 @@ const Lead_Conditions_Editor = ({ value, onChange }: { value: Lead_Condition[]; 
             className="Leads_Comment_Tool"
             aria-label={t('callCenter.leadsCondRemove')}
             title={t('callCenter.leadsCondRemove')}
-            onClick={() => onChange(value.filter((_, i) => i !== index))}
+            onClick={() => {
+              removeAt(index);
+              onChange(value.filter((_, i) => i !== index));
+            }}
           >
             <Trash />
           </button>

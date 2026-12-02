@@ -77,24 +77,49 @@ export const usePropFirmSync = () => {
   const timer = useRef<number | null>(null);
   // Depois de sair da página, uma resposta que chegue já não volta a agendar
   const alive = useRef(true);
+  // Com o separador escondido não se agenda: fica marcado e lê-se ao voltar
+  const pending = useRef(false);
+
+  // O próximo pedido, só enquanto corre e com o separador à vista
+  const schedule = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    if (!alive.current) return;
+    if (document.hidden) {
+      pending.current = true;
+      return;
+    }
+    timer.current = window.setTimeout(load, POLL_MS);
+  };
 
   // O estado só muda nos callbacks, quando a resposta chega
-  const load = () =>
+  const load = (): Promise<void> =>
     http
       .get<Prop_Firm_Sync_Status>(End_Points.Prop_Firms_Status_Endpoint())
       .then((response) => {
         if (!alive.current) return;
         setStatus(response.data);
-        if (timer.current) window.clearTimeout(timer.current);
-        timer.current = response.data.running ? window.setTimeout(load, POLL_MS) : null;
+        if (response.data.running) schedule();
+        else if (timer.current) {
+          window.clearTimeout(timer.current);
+          timer.current = null;
+        }
       })
-      .catch(() => undefined);
+      // Uma falha (a rede) não para o acompanhamento: tenta outra vez
+      .catch(() => schedule());
 
   useEffect(() => {
     alive.current = true;
     load();
+    const onVisibility = () => {
+      if (document.hidden || !pending.current) return;
+      pending.current = false;
+      load();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       alive.current = false;
+      document.removeEventListener('visibilitychange', onVisibility);
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = null;
     };
@@ -107,7 +132,7 @@ export const usePropFirmSync = () => {
     try {
       const response = await http.post<Prop_Firm_Sync_Status>(End_Points.Prop_Firms_Sync_Endpoint());
       setStatus(response.data);
-      if (alive.current) timer.current = window.setTimeout(load, POLL_MS);
+      schedule();
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

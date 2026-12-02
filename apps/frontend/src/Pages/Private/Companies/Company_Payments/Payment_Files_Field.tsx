@@ -3,6 +3,18 @@ import { useTranslation } from 'react-i18next';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import * as Icon from '../../../../Imports/icons';
 import { formatSize } from './paymentForm';
+import { draftKey } from '../../../../utils/draftKey';
+
+// Cada ficheiro escolhido fica com uma chave (dois com o mesmo nome são dois)
+const fileKeys = new WeakMap<File, string>();
+const keyOf = (file: File) => {
+  let key = fileKeys.get(file);
+  if (!key) {
+    key = draftKey();
+    fileKeys.set(file, key);
+  }
+  return key;
+};
 
 interface Payment_Files_Field_Props {
   files: File[];
@@ -49,8 +61,8 @@ const Payment_Files_Field = ({ files, setFiles, saving }: Payment_Files_Field_Pr
         <span className="Lines_Empty">{t('documents.emptyForm')}</span>
       ) : (
         <div className="Documents_List">
-          {files.map((file, index) => (
-            <div className="Document_Row" key={`${file.name}-${index}`}>
+          {files.map((file) => (
+            <div className="Document_Row" key={keyOf(file)}>
               {/* Ainda não há nada para descarregar — é só a lista do
                   que vai ser enviado */}
               <div className="Document_Info">
@@ -63,7 +75,7 @@ const Payment_Files_Field = ({ files, setFiles, saving }: Payment_Files_Field_Pr
                   type="button"
                   className="Row_Action Danger"
                   onClick={() =>
-                    setFiles((current) => current.filter((_, i) => i !== index))
+                    setFiles((current) => current.filter((item) => item !== file))
                   }
                   title={t('common.delete')}
                   aria-label={t('common.delete')}

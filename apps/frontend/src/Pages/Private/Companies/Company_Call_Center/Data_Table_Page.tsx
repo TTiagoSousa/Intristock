@@ -112,6 +112,7 @@ const Rows_Tab = ({ companyId, table, canManage, onChanged }: { companyId: strin
             value={search}
             icon={Search}
             placeholder={t('callCenter.search')}
+            ariaLabel={t('callCenter.search')}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>

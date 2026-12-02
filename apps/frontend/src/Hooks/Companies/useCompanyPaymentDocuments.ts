@@ -44,19 +44,28 @@ export const useCompanyPaymentDocuments = (
   // Separado do loading da lista: o upload não deve fazer a lista desaparecer
   const [uploading, setUploading] = useState(false);
 
-  const { loading, run } = useAsyncRequest(true);
+  const { loading, runLatest } = useAsyncRequest(true);
   const { setAlert } = useAlert();
   const { t } = useTranslation();
 
   const fetchDocuments = async () => {
     if (!companyId || !paymentId) return;
 
-    const response = await run(() =>
-      http.get(End_Points.Company_Payment_Documents_Endpoint(companyId, paymentId)),
+    // Só a do pagamento de agora (a de outro pagamento ou empresa cancela-se)
+    const response = await runLatest((signal) =>
+      http.get(End_Points.Company_Payment_Documents_Endpoint(companyId, paymentId), { signal }),
     );
 
     if (response) setDocuments(response.data);
   };
+
+  // Outro pagamento: os documentos do anterior saem logo
+  const shownFor = `${companyId}|${paymentId}`;
+  const [listedFor, setListedFor] = useState(shownFor);
+  if (listedFor !== shownFor) {
+    setListedFor(shownFor);
+    setDocuments([]);
+  }
 
   useEffect(() => {
     fetchDocuments();

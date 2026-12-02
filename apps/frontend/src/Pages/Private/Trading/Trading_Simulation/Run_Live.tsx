@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
@@ -7,6 +7,7 @@ import { isLiveActive, useLiveTest, useLiveTests } from '../../../../Hooks/Tradi
 import type { Live_Test_Payload } from '../../../../Hooks/Trading/useLiveTests';
 import type { Chart_Trade } from '../../../../Hooks/Trading/useSimulationChart';
 import type { Simulation_Run } from '../../../../Hooks/Trading/useSimulation';
+import { useVisibleInterval } from '../../../../Hooks/useVisibleInterval';
 import Live_Conditions from './Live_Conditions';
 import Live_Info from './Live_Info';
 import Live_Log from './Live_Log';
@@ -45,10 +46,8 @@ const Run_Live = ({ run }: Run_Live_Props) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   // A hora, de tanto em tanto tempo (para dizer se a corretora está calada)
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), QUIET_CHECK_MS);
-    return () => clearInterval(timer);
-  }, []);
+  // (só com o separador à vista; ao voltar, logo)
+  useVisibleInterval(() => setNow(Date.now()), QUIET_CHECK_MS);
 
   // O escolhido ou, sem escolha, o mais recente
   const selectedId = chosenId && tests?.some((item) => item.id === chosenId) ? chosenId : (tests?.[0]?.id ?? null);

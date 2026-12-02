@@ -63,6 +63,7 @@ const Calculators = () => {
           <Global_Input
             id="calculators-search"
             placeholder={t('calculators.searchPlaceholder')}
+            ariaLabel={t('calculators.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             icon={Icon.Search}

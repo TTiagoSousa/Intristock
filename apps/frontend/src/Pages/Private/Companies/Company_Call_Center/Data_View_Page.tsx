@@ -118,6 +118,7 @@ const View_Body = ({ company }: { company: { id: string; slug: string } }) => {
                 value={search}
                 icon={Search}
                 placeholder={t('callCenter.search')}
+                ariaLabel={t('callCenter.search')}
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>

@@ -62,6 +62,7 @@ const Data_Columns_Editor = ({
             id={`data-column-label-${draft.draftId}`}
             value={draft.label}
             placeholder={t('callCenter.columnLabel')}
+            ariaLabel={t('callCenter.columnLabel')}
             disabled={disabled || !draft.keep}
             onChange={(event) => update(draft.draftId, { label: event.target.value })}
           />

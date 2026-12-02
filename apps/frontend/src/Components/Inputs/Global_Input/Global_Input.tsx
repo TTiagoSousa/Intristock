@@ -22,6 +22,9 @@ interface Global_Input_Props {
   min?: number;
   max?: number;
   step?: number | 'any';
+  // O nome para os leitores de ecrã quando não há um <label> (uma pesquisa, o "até" de um intervalo)
+  ariaLabel?: string;
+  name?: string;
 }
 
 const Global_Input = ({
@@ -39,6 +42,8 @@ const Global_Input = ({
   min,
   max,
   step,
+  ariaLabel,
+  name,
 }: Global_Input_Props) => {
   return (
     <div className={`Global_Input${Field_Icon ? ' With_Icon' : ''}`}>
@@ -56,6 +61,8 @@ const Global_Input = ({
         min={min}
         max={max}
         step={step}
+        aria-label={ariaLabel}
+        name={name}
       />
 
       {/* Vem depois do campo no HTML de propósito: é assim que o CSS lhe chega

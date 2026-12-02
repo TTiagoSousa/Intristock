@@ -288,8 +288,27 @@ export const useExpenseRegister = (filters: Expense_Filters) => {
  * A página Itens: o catálogo (com o que se gastou em cada um, na moeda pedida),
  * as categorias dos itens em árvore e as das despesas, com o gravar.
  */
-export const useExpenseItems = (currencyId: string | undefined) => {
+// Os itens vêm às páginas do servidor (a pesquisa e a categoria filtram lá)
+export const PRODUCTS_PAGE_SIZE = 10;
+
+export interface Products_Query {
+  q: string;
+  // Uma categoria de itens (com as de dentro), `none` = sem categoria, vazio = todas
+  categoryId: string;
+  page: number;
+}
+
+// O tempo entre a última letra da pesquisa e o pedido
+const PRODUCTS_SEARCH_MS = 250;
+
+export const useExpenseItems = (currencyId: string | undefined, query: Products_Query = { q: '', categoryId: '', page: 1 }) => {
   const [products, setProducts] = useState<Personal_Product[] | null>(null);
+  const [productsTotal, setProductsTotal] = useState(0);
+  // Quantos itens há ao todo e em cada categoria (de todos, não só da página)
+  const [productCounts, setProductCounts] = useState<{ byCategory: Record<string, number>; uncategorized: number }>({
+    byCategory: {},
+    uncategorized: 0,
+  });
   const [currency, setCurrency] = useState<Income_Currency | null>(null);
   const [itemCategories, setItemCategories] = useState<Expense_Category[]>([]);
   const [categories, setCategories] = useState<Expense_Category[]>([]);
@@ -301,16 +320,11 @@ export const useExpenseItems = (currencyId: string | undefined) => {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      http.get<{ currency: Income_Currency | null; products: Personal_Product[] }>(End_Points.Personal_Products_Endpoint(), {
-        params: { currencyId: currencyId || undefined },
-      }),
       http.get<Expense_Category[]>(End_Points.Personal_Item_Categories_Endpoint()),
       http.get<Expense_Category[]>(End_Points.Personal_Expense_Categories_Endpoint()),
     ])
-      .then(([productsResponse, itemCategoriesResponse, categoriesResponse]) => {
+      .then(([itemCategoriesResponse, categoriesResponse]) => {
         if (cancelled) return;
-        setProducts(productsResponse.data.products);
-        setCurrency(productsResponse.data.currency);
         setItemCategories(itemCategoriesResponse.data);
         setCategories(categoriesResponse.data);
         setError(null);
@@ -321,7 +335,48 @@ export const useExpenseItems = (currencyId: string | undefined) => {
     return () => {
       cancelled = true;
     };
-  }, [currencyId, version]);
+  }, [version]);
+
+  // Os itens, uma página de cada vez (a pesquisa espera que se pare de escrever)
+  const { q, categoryId, page } = query;
+  const term = q.trim();
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(
+      () => {
+        http
+          .get<{
+            currency: Income_Currency | null;
+            items: Personal_Product[];
+            total: number;
+            counts: { byCategory: Record<string, number>; uncategorized: number };
+          }>(End_Points.Personal_Products_Endpoint(), {
+            params: {
+              currencyId: currencyId || undefined,
+              q: term || undefined,
+              categoryId: categoryId || undefined,
+              page,
+              take: PRODUCTS_PAGE_SIZE,
+            },
+          })
+          .then((response) => {
+            if (cancelled) return;
+            setProducts(response.data.items);
+            setProductsTotal(response.data.total);
+            setProductCounts(response.data.counts);
+            setCurrency(response.data.currency);
+          })
+          .catch((reason) => {
+            if (!cancelled) setError(getErrorMessage(reason));
+          });
+      },
+      term ? PRODUCTS_SEARCH_MS : 0,
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [currencyId, term, categoryId, page, version]);
 
   const act = async (request: () => Promise<unknown>) => {
     setSaving(true);
@@ -340,6 +395,8 @@ export const useExpenseItems = (currencyId: string | undefined) => {
 
   return {
     products,
+    productsTotal,
+    productCounts,
     currency,
     itemCategories,
     categories,

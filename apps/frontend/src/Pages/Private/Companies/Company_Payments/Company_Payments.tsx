@@ -9,6 +9,7 @@ import { useAlert } from '../../../../Contexts/Alert_Context';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Payment_Form_Popover from './Payment_Form_Popover';
+import { hasPaymentDraft } from './paymentDraft';
 import Payment_Details_Popover from './Payment_Details_Popover';
 import Delete_Payment_Popover from './Delete_Payment_Popover';
 import type { New_Supplier_Result } from '../Company_Suppliers/Company_Supplier';
@@ -18,6 +19,7 @@ import * as Icon from '../../../../Imports/icons';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Payments.scss';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 
 const Company_Payments = () => {
@@ -50,6 +52,14 @@ const Company_Payments = () => {
   const company = companies.find((item) => item.slug === slug);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
+
+  // Também ao voltar sem ter criado nada (cancelou o fornecedor ou o item): o
+  // formulário reabre com o que se tinha escrito (o rascunho guardado ao sair)
+  const [checkedDraftFor, setCheckedDraftFor] = useState<string | null>(null);
+  if (company && checkedDraftFor !== company.id) {
+    setCheckedDraftFor(company.id);
+    if (!isFormOpen && hasPaymentDraft(company.id)) setIsFormOpen(true);
+  }
 
   const {
     payments,
@@ -95,7 +105,7 @@ const Company_Payments = () => {
     })} ${company.currency.symbol}`;
   };
 
-  const formatDate = (value: string) => new Date(value).toLocaleDateString(localeOf(i18n.language));
+  const formatDate = (value: string) => formatDateOnly(value, localeOf(i18n.language));
 
   // Num pagamento a fornecedor ou a um membro mostra-se o nome; nos outros, só o tipo de parte
   const formatCounterparty = (payment: CompanyPayment) =>

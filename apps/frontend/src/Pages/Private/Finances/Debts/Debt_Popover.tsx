@@ -109,7 +109,7 @@ const Debt_Popover = ({ debt, banks, bankAccounts, saving, error, onClose, onSav
   };
 
   return (
-    <Popover_Shell onClose={onClose} as="form" onSubmit={submit}>
+    <Popover_Shell onClose={onClose} as="form" confirmDiscard onSubmit={submit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t(debt ? 'debts.editTitle' : 'debts.addTitle')}</span>

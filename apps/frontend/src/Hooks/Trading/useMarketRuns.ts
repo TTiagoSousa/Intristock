@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
+import { usePageVisible } from '../usePageVisible';
 import type { Simulation_Run_Item } from './useSimulations';
 import { isActiveStatus } from './useSimulation';
 import type { Verdict_Overall } from './useSimulation';
@@ -32,29 +33,41 @@ export const useMarketRuns = (runId: string) => {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Um pedido falhou: a família que está fica e tenta-se outra vez daí a pouco
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const visible = usePageVisible();
+
   const current = result?.runId === runId ? result : null;
   const pollKey = current?.items.some(isActive) ? current : null;
 
   useEffect(() => {
+    // Escondido, o acompanhamento para (ao voltar, pede outra vez)
+    if (!visible && current) return;
     let cancelled = false;
     const timer = setTimeout(
       () => {
         http
           .get<{ sourceRunId: string; items: Market_Run_Item[] }>(End_Points.Simulation_Markets_Endpoint(runId))
           .then((response) => {
-            if (!cancelled) setResult({ runId, items: response.data.items });
+            if (cancelled) return;
+            setResult({ runId, items: response.data.items });
+            setFailed(false);
           })
           .catch(() => {
-            if (!cancelled) setResult({ runId, items: [] });
+            if (cancelled) return;
+            setFailed(true);
+            setRetry((value) => value + 1);
           });
       },
-      pollKey ? POLL_MS : 0,
+      pollKey || failed ? POLL_MS : 0,
     );
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [runId, pollKey, refresh]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, pollKey, refresh, retry, visible]);
 
   const create = async (instrumentIds: string[]) => {
     setCreating(true);
@@ -71,5 +84,5 @@ export const useMarketRuns = (runId: string) => {
     }
   };
 
-  return { runs: current?.items ?? [], loading: !current, create, creating, error };
+  return { runs: current?.items ?? [], loading: !current && !failed, failed, create, creating, error };
 };

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { useAlert } from '../../Contexts/Alert_Context';
-import { getErrorMessage } from '../useAsyncRequest';
+import { getErrorMessage, isCanceled } from '../useAsyncRequest';
 import type { CompanyPermission, CompanyPermissionArea } from './companyPermissions';
 
 export interface Company_Role {
@@ -72,25 +72,44 @@ export const useCompanyAccessAdmin = (companyId: string | undefined) => {
   const { setAlert } = useAlert();
   const { t } = useTranslation();
 
+  // A leitura em curso: a de outra empresa cancela-se e não pisa a de agora
+  const current = useRef<AbortController | null>(null);
+
   // O estado só muda nos callbacks, quando as respostas chegam
-  const load = (id: string) =>
-    Promise.all([
-      http.get<CompanyPermissionArea[]>(End_Points.Company_Permissions_Endpoint()),
-      http.get<Company_Role[]>(End_Points.Company_Roles_Endpoint(id)),
-      http.get<Company_Members>(End_Points.Company_Members_Endpoint(id)),
+  const load = (id: string) => {
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const { signal } = controller;
+    return Promise.all([
+      http.get<CompanyPermissionArea[]>(End_Points.Company_Permissions_Endpoint(), { signal }),
+      http.get<Company_Role[]>(End_Points.Company_Roles_Endpoint(id), { signal }),
+      http.get<Company_Members>(End_Points.Company_Members_Endpoint(id), { signal }),
     ])
       .then(([catalogResponse, rolesResponse, membersResponse]) => {
+        if (signal.aborted) return;
         setCatalog(catalogResponse.data);
         setRoles(rolesResponse.data);
         setMembers(membersResponse.data);
       })
-      .catch((error) => setAlert({ open: true, message: getErrorMessage(error), type: 'error' }))
-      .finally(() => setLoading(false));
+      .catch((error) => {
+        if (signal.aborted || isCanceled(error)) return;
+        setAlert({ open: true, message: getErrorMessage(error), type: 'error' });
+      })
+      .finally(() => {
+        if (current.current === controller) {
+          current.current = null;
+          setLoading(false);
+        }
+      });
+  };
 
   useEffect(() => {
     if (companyId) load(companyId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
+
+  useEffect(() => () => current.current?.abort(), []);
 
   // Grava, mostra o aviso e volta a ler; devolve se correu bem
   const mutate = async (request: () => Promise<unknown>, successKey: string) => {

@@ -8,6 +8,7 @@ import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import './Company_Stock_Balance.scss';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 
 // Quanto há de cada item e quanto vale. O porquê de cada quantidade está nos
@@ -95,7 +96,7 @@ const Company_Stock_Balance = () => {
                     <td className="Amount Stock_Value">{money(row.totalValue)}</td>
                     <td className="Amount">{row.movements}</td>
                     <td className="Numeric Left">
-                      {row.lastMovementAt ? new Date(row.lastMovementAt).toLocaleDateString(localeOf(i18n.language)) : '—'}
+                      {row.lastMovementAt ? formatDateOnly(row.lastMovementAt, localeOf(i18n.language)) : '—'}
                     </td>
                     <td className="Right">
                       <span className="Stock_Expand">{t('stock.showItem')}</span>

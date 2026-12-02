@@ -1,4 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import Simple_Button from '../Buttons/Simple_Button/Simple_Button';
 import type {
   FormEventHandler,
   KeyboardEvent as React_Keyboard_Event,
@@ -21,6 +24,9 @@ interface Popover_Shell_Props {
   closeOnBackdrop?: boolean;
   // O Esc não fecha (o mesmo passo que não se larga)
   closeOnEscape?: boolean;
+  // Num formulário comprido: com ele mexido (`dirty`, ou o que o shell viu), o
+  // Esc e o × perguntam antes de deitar fora o que se escreveu
+  confirmDiscard?: boolean;
   // O id do título; sem ele, o `.Popover_Title` do cabeçalho
   labelledBy?: string;
   // O cartão é o <form> (o Enter grava)
@@ -55,6 +61,7 @@ const Popover_Shell = ({
   dirty,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  confirmDiscard = false,
   labelledBy,
   as = 'div',
   onSubmit,
@@ -67,6 +74,16 @@ const Popover_Shell = ({
   const pressedBackdrop = useRef(false);
   const generatedId = useId();
   const titleId = labelledBy ?? `${generatedId}-title`;
+  // A pergunta «deitar fora as alterações?» por cima deste
+  const [asking, setAsking] = useState(false);
+  const { t } = useTranslation();
+
+  const isDirty = () => dirty ?? touched.current;
+  // Fechar pelo Esc ou pelo ×: num formulário mexido com `confirmDiscard`, pergunta primeiro
+  const requestClose = () => {
+    if (confirmDiscard && isDirty()) setAsking(true);
+    else onClose();
+  };
 
   const getCard = () =>
     bare ? (backdropRef.current?.querySelector<HTMLElement>(':scope > .Popover_Card') ?? null) : cardRef.current;
@@ -110,7 +127,7 @@ const Popover_Shell = ({
       if (e.defaultPrevented) return;
       e.preventDefault();
       e.stopPropagation();
-      if (closeOnEscape) onClose();
+      if (closeOnEscape) requestClose();
       return;
     }
 
@@ -141,8 +158,47 @@ const Popover_Shell = ({
     touched.current = true;
   };
   const handleClickCapture = (e: React_Mouse_Event<HTMLElement>) => {
-    if ((e.target as HTMLElement).closest?.('[role="option"]')) touched.current = true;
+    const target = e.target as HTMLElement;
+    if (target.closest?.('[role="option"]')) touched.current = true;
+    // O × deste cartão (não o de um popover por cima) num formulário mexido: pergunta
+    if (!confirmDiscard || !isDirty()) return;
+    const close = target.closest?.('.Popover_Close');
+    if (!close || close.closest('.Popover_Card') !== getCard()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setAsking(true);
   };
+
+  const discardPrompt = asking
+    ? createPortal(
+        <Popover_Shell onClose={() => setAsking(false)} className="Narrow" backdropClassName="Stacked">
+          <div className="Popover_Header">
+            <div className="Popover_Header_Text">
+              <span className="Popover_Title">{t('common.discardTitle')}</span>
+            </div>
+          </div>
+          <div className="Popover_Body Single_Column">
+            <p className="Confirm_Message">{t('common.discardMessage')}</p>
+          </div>
+          <div className="Popover_Footer">
+            <div className="Form_Action">
+              <Simple_Button text={t('common.keepEditing')} onClick={() => setAsking(false)} variant="Ghost" />
+            </div>
+            <div className="Form_Action">
+              <Simple_Button
+                text={t('common.discard')}
+                variant="Danger"
+                onClick={() => {
+                  setAsking(false);
+                  onClose();
+                }}
+              />
+            </div>
+          </div>
+        </Popover_Shell>,
+        document.body,
+      )
+    : null;
 
   // Só fecha um clique que começou e acabou no fundo (arrastar o texto de um
   // campo para fora não fecha), e nunca com o formulário mexido
@@ -178,6 +234,7 @@ const Popover_Shell = ({
         onClickCapture={handleClickCapture}
       >
         {children}
+        {discardPrompt}
       </div>
     );
   }
@@ -192,7 +249,12 @@ const Popover_Shell = ({
     onKeyDown: handleKeyDown,
     onInputCapture: markTouched,
     onClickCapture: handleClickCapture,
-    children,
+    children: (
+      <>
+        {children}
+        {discardPrompt}
+      </>
+    ),
   };
 
   return (

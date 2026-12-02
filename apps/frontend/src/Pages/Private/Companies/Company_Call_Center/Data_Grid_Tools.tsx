@@ -9,6 +9,7 @@ import { localeOf } from '../../../../utils/locale';
 import Data_Anchor_Panel from './Data_Anchor_Panel';
 import Data_Filter_Values, { type Values_Source } from './Data_Filter_Values';
 import { formatCell } from './dataHelpers';
+import { useRowKeys } from '../../../../Hooks/useRowKeys';
 import { filterIsComplete, filterKindOf, MAX_FILTERS, opNeedsValue, OPS_BY_KIND, type Data_Grid, type Grid_Column } from './useDataGrid';
 
 const sideMark = (column: Grid_Column) => (column.side ? `${column.side === 'left' ? 'A' : 'B'} · ` : '');
@@ -181,6 +182,8 @@ export const Data_Grid_Toolbar = ({ grid, values, showColumns = true }: { grid: 
   const locale = localeOf(i18n.language);
   const [columnsAnchor, setColumnsAnchor] = useState<HTMLElement | null>(null);
   const byKey = new Map(grid.columns.map((column) => [column.key, column]));
+  // Uma chave por filtro (o mesmo filtro pode repetir-se numa coluna)
+  const { keys: filterKeys, removeAt: removeFilterKey } = useRowKeys(grid.filters.length);
 
   const valueText = (filter: Data_Row_Filter, column: Grid_Column | undefined) => {
     if (filter.op === 'in') {
@@ -220,7 +223,7 @@ export const Data_Grid_Toolbar = ({ grid, values, showColumns = true }: { grid: 
         {grid.filters.map((filter, index) => {
           const column = byKey.get(filter.column);
           return (
-            <span key={`${filter.column}-${index}`} className="Call_Center_Chip">
+            <span key={filterKeys[index]} className="Call_Center_Chip">
               <button
                 type="button"
                 className="Call_Center_Chip_Body"
@@ -234,7 +237,10 @@ export const Data_Grid_Toolbar = ({ grid, values, showColumns = true }: { grid: 
                 className="Call_Center_Chip_Remove"
                 aria-label={t('callCenter.filterRemove')}
                 title={t('callCenter.filterRemove')}
-                onClick={() => grid.setFilters(grid.filters.filter((_, i) => i !== index))}
+                onClick={() => {
+                  removeFilterKey(index);
+                  grid.setFilters(grid.filters.filter((_, i) => i !== index));
+                }}
               >
                 <Close />
               </button>

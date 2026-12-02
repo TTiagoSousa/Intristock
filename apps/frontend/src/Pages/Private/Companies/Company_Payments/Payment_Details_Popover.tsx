@@ -9,6 +9,7 @@ import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_B
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Payment_Documents from './Payment_Documents';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
 
 interface Payment_Details_Popover_Props {
@@ -71,7 +72,7 @@ const Payment_Details_Popover = ({
   };
 
   const formatDate = (value: string) =>
-    new Date(value).toLocaleDateString(localeOf(i18n.language), {
+    formatDateOnly(value, localeOf(i18n.language), {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
@@ -265,7 +266,7 @@ const Payment_Details_Popover = ({
                   {payment.rateSource === 'manual'
                     ? t('payments.rateSource_manual')
                     : t('payments.rateSource_market', {
-                        date: new Date(payment.paymentDate).toLocaleDateString(localeOf(i18n.language)),
+                        date: formatDateOnly(payment.paymentDate, localeOf(i18n.language)),
                       })}
                 </span>
                 <span>{formatCompany(companyTotal)}</span>

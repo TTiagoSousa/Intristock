@@ -206,6 +206,7 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
               <span className="Time_Tracking_Sub">{t('purchasesDashboard.rangeTo')}</span>
               <Global_Input
                 id="time-hours-to"
+                ariaLabel={t('purchasesDashboard.rangeEnd')}
                 type="date"
                 value={custom.to}
                 onChange={(event) => {

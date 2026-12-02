@@ -114,7 +114,7 @@ const Connection_Form = ({ companyId, tables, onClose, onCreated }: { companyId:
               value={shop}
               maxLength={120}
               autoComplete="off"
-              placeholder="a-tua-loja.myshopify.com"
+              placeholder={t('callCenter.shopPlaceholder')}
               onChange={(event) => {
                 setShop(event.target.value);
                 setChecked(null);

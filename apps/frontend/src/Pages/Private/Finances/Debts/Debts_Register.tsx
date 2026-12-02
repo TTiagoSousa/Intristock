@@ -7,6 +7,7 @@ import Converted_Amount from '../Earnings/Converted_Amount';
 import {
   DEBT_MOVEMENT_KINDS,
   useDebtRegister,
+  MOVEMENTS_PAGE_SIZE,
   type Debt_Due,
   type Debt_Movement,
   type Debt_Movement_Filters,
@@ -52,7 +53,12 @@ const Debts_Register = () => {
   const locale = localeOf(i18n.language);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [dueMonths, setDueMonths] = useState(3);
-  const state = useDebtRegister(filters, dueMonths);
+  // Os movimentos vêm às páginas do servidor
+  const [movementsPageNo, setMovementsPageNo] = useState(1);
+  const state = useDebtRegister(filters, dueMonths, movementsPageNo);
+  const movementsTotalPages = Math.max(1, Math.ceil(state.movementsTotal / MOVEMENTS_PAGE_SIZE));
+  // Apagou-se a última linha da última página: volta à anterior
+  if (state.movements && movementsPageNo > movementsTotalPages) setMovementsPageNo(movementsTotalPages);
   // Os valores na moeda do topo: os movimentos e as prestações pela cotação do dia, os saldos pela de hoje
   const rated = useDayRates([
     ...(state.movements ?? []).map((movement) => ({ currency: movement.debt.currency, date: movement.date })),
@@ -63,7 +69,10 @@ const Debts_Register = () => {
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [showClosed, setShowClosed] = useState(false);
 
-  const setFilter = (key: keyof Debt_Movement_Filters, value: string) => setFilters((current) => ({ ...current, [key]: value }));
+  const setFilter = (key: keyof Debt_Movement_Filters, value: string) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setMovementsPageNo(1);
+  };
   const filtered = Object.values(filters).some(Boolean);
 
   const close = () => {
@@ -77,7 +86,6 @@ const Debts_Register = () => {
   // As três tabelas às páginas de 10 linhas
   const duePage = usePagedList(state.due, 10);
   const debtsPage = usePagedList(debts, 10);
-  const movementsPage = usePagedList(state.movements, 10);
 
   return (
     <div className="Earnings">
@@ -122,7 +130,10 @@ const Debts_Register = () => {
             <Global_Input id="movement-filter-to" type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} />
           </div>
           {filtered && (
-            <button type="button" className="Earnings_Clear" onClick={() => setFilters(EMPTY_FILTERS)}>
+            <button type="button" className="Earnings_Clear" onClick={() => {
+                setFilters(EMPTY_FILTERS);
+                setMovementsPageNo(1);
+              }}>
               {t('purchasesDashboard.clear')}
             </button>
           )}
@@ -167,7 +178,7 @@ const Debts_Register = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {movementsPage.pageItems.map((movement) => {
+                    {state.movements.map((movement) => {
                       const currency = movement.debt.currency;
                       const charge = movement.kind === 'charge';
                       return (
@@ -222,11 +233,11 @@ const Debts_Register = () => {
                 </table>
               </div>
               <Global_Pagination
-                page={movementsPage.page}
-                totalPages={movementsPage.totalPages}
-                onPageChange={movementsPage.setPage}
-                totalItems={movementsPage.total}
-                pageSize={movementsPage.pageSize}
+                page={Math.min(movementsPageNo, movementsTotalPages)}
+                totalPages={movementsTotalPages}
+                onPageChange={setMovementsPageNo}
+                totalItems={state.movementsTotal}
+                pageSize={MOVEMENTS_PAGE_SIZE}
               />
             </>
           )}

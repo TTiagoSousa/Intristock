@@ -27,6 +27,9 @@ interface Global_Dropdown_Props {
   // Ação fixa no fundo do painel ("+ Novo fornecedor"). Fica fora da lista, para
   // continuar à vista quando a pesquisa não encontra nada
   action?: { label: string; onClick: () => void };
+  // A pesquisa também vai ao servidor (uma lista que não vem toda): recebe o
+  // texto a cada mudança (e vazio ao fechar); a pesquisa fica sempre à vista
+  onSearchChange?: (search: string) => void;
 }
 
 // Altura exata de cada <li> (padding + linha + gap). O padding do painel fica
@@ -62,6 +65,7 @@ const Global_Dropdown = ({
   maxVisibleOptions = 5,
   searchable,
   action,
+  onSearchChange,
 }: Global_Dropdown_Props) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -78,7 +82,7 @@ const Global_Dropdown = ({
 
   const { t } = useTranslation();
 
-  const isSearchable = searchable ?? options.length > SEARCHABLE_THRESHOLD;
+  const isSearchable = searchable ?? (Boolean(onSearchChange) || options.length > SEARCHABLE_THRESHOLD);
 
   const updatePosition = () => {
     if (!fieldRef.current) return;
@@ -90,10 +94,17 @@ const Global_Dropdown = ({
     if (open) updatePosition();
   }, [open]);
 
+  // Quem pesquisa no servidor (num ref: o efeito de abrir/fechar não depende dele)
+  const searchChange = useRef(onSearchChange);
+  useEffect(() => {
+    searchChange.current = onSearchChange;
+  }, [onSearchChange]);
+
   // Cada abertura começa com a pesquisa limpa e o cursor lá dentro
   useEffect(() => {
     if (!open) {
       setSearch('');
+      searchChange.current?.('');
       return;
     }
 
@@ -137,7 +148,8 @@ const Global_Dropdown = ({
   // de escolher, como acontecia na capitalização dos juros compostos.
   const selectedOption = options.find((option) => String(option.value) === String(value));
 
-  const visibleOptions = search
+  // Com a pesquisa no servidor, as opções que chegam já são as que batem
+  const visibleOptions = search && !onSearchChange
     ? options.filter((option) => normalize(option.label).includes(normalize(search)))
     : options;
 
@@ -283,6 +295,7 @@ const Global_Dropdown = ({
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
+                    onSearchChange?.(e.target.value);
                     // A opção ativa acompanha a pesquisa: a primeira que ficou à vista
                     setActive(0);
                   }}

@@ -50,7 +50,7 @@ const Security = () => {
         <div className="Settings_List">
           <div className="Setting_Row">
             <div className="Setting_Text">
-              <span className="Setting_Label">{t('security.currentPassword')}</span>
+              <label className="Setting_Label" htmlFor="current-password">{t('security.currentPassword')}</label>
               <span className="Setting_Hint">{t('security.currentPasswordHint')}</span>
             </div>
             <div className="Setting_Control">
@@ -66,7 +66,7 @@ const Security = () => {
 
           <div className="Setting_Row">
             <div className="Setting_Text">
-              <span className="Setting_Label">{t('security.newPassword')}</span>
+              <label className="Setting_Label" htmlFor="new-password">{t('security.newPassword')}</label>
               <span className="Setting_Hint">{t('security.newPasswordHint')}</span>
             </div>
             <div className="Setting_Control">
@@ -82,7 +82,7 @@ const Security = () => {
 
           <div className="Setting_Row">
             <div className="Setting_Text">
-              <span className="Setting_Label">{t('security.confirmPassword')}</span>
+              <label className="Setting_Label" htmlFor="confirm-password">{t('security.confirmPassword')}</label>
             </div>
             <div className="Setting_Control">
               <Global_Input

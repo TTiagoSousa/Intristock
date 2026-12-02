@@ -229,6 +229,7 @@ const Payments_Chart = ({ company }: { company: Company }) => {
               <span className="Monthly_Range_Sep">{t('purchasesDashboard.rangeTo')}</span>
               <Global_Input
                 id="payments-chart-to"
+                ariaLabel={t('purchasesDashboard.rangeEnd')}
                 type="month"
                 value={filters.to}
                 onChange={(e) => setFilter('to', e.target.value)}

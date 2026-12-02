@@ -13,6 +13,7 @@ import * as Icon from '../../../../Imports/icons';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Assets_Register.scss';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 
 const Company_Assets_Register = () => {
   const { slug } = useParams();
@@ -115,7 +116,7 @@ const Company_Assets_Register = () => {
                         <span className="Pill">{t(`assets.category_${asset.category}`)}</span>
                       </td>
                       <td className="Numeric Left">
-                        {new Date(asset.acquisitionDate).toLocaleDateString(localeOf(i18n.language))}
+                        {formatDateOnly(asset.acquisitionDate, localeOf(i18n.language))}
                       </td>
                       <td className="Amount">{money(Number(asset.acquisitionValue))}</td>
                       <td className="Amount">{Number(asset.depreciationRate)}%</td>

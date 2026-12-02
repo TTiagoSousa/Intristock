@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { BASE_URL } from '../../config/urls';
+import { useVisibleInterval } from '../useVisibleInterval';
 import type { Exit_Reason, Simulation_Run, Timeframe } from './useSimulation';
 
 // waiting (antes do início) | running | stopping (mandado parar) | stopped | finished | failed
@@ -131,43 +132,32 @@ const ACTIVE_REFRESH_MS = 15_000;
 /** Os testes ao vivo ativos do utilizador (de todas as simulações), com o resumo de cada um. */
 export const useActiveLiveTests = () => {
   const [tests, setTests] = useState<Live_Test[] | null>(null);
+  // Depois de sair da página, uma resposta que chegue já não mexe no estado
+  const alive = useRef(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = () =>
+  const load = useCallback(
+    () =>
       http
         .get<Live_Test[]>(End_Points.Live_Tests_Endpoint(), { params: { active: true } })
         .then(({ data }) => {
-          if (!cancelled) setTests(data);
+          if (alive.current) setTests(data);
         })
         .catch(() => {
-          if (!cancelled) setTests((previous) => previous ?? []);
-        });
-    load();
-    // Só com o separador à vista; ao voltar, pede logo
-    let timer: ReturnType<typeof setInterval> | null = null;
-    const start = () => {
-      if (timer === null) timer = setInterval(load, ACTIVE_REFRESH_MS);
-    };
-    const stop = () => {
-      if (timer !== null) clearInterval(timer);
-      timer = null;
-    };
-    const onVisibility = () => {
-      if (document.hidden) stop();
-      else {
-        load();
-        start();
-      }
-    };
-    if (!document.hidden) start();
-    document.addEventListener('visibilitychange', onVisibility);
+          if (alive.current) setTests((previous) => previous ?? []);
+        }),
+    [],
+  );
+
+  useEffect(() => {
+    alive.current = true;
+    void load();
     return () => {
-      cancelled = true;
-      stop();
-      document.removeEventListener('visibilitychange', onVisibility);
+      alive.current = false;
     };
-  }, []);
+  }, [load]);
+
+  // Só com o separador à vista; ao voltar, pede logo
+  useVisibleInterval(() => void load(), ACTIVE_REFRESH_MS);
 
   return { tests };
 };

@@ -16,6 +16,7 @@ import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Globa
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import { localToday } from '../../../../utils/dates';
 import { localeOf } from '../../../../utils/locale';
+import { formatDateOnly } from '../../../../utils/dates';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
 
 // Opção que deixa o ativo sem compra de origem — o valor vazio é filtrado
@@ -49,7 +50,13 @@ const Asset_Form_Popover = ({
   const { t, i18n } = useTranslation();
   const { setAlert } = useAlert();
   const { currencies, loading: loadingCurrencies } = useCurrency();
-  const { payments, loading: loadingPayments } = useCompanyPaymentOptions(companyId);
+  // A compra de origem pesquisa-se no servidor (só os pagamentos, não os recebimentos)
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const { payments, loading: loadingPayments, hasMore: morePayments } = useCompanyPaymentOptions(
+    companyId,
+    paymentSearch,
+    'pay',
+  );
 
   const [name, setName] = useState(asset?.name ?? '');
   const [category, setCategory] = useState<AssetCategory>(asset?.category ?? 'equipamento_basico');
@@ -67,6 +74,15 @@ const Asset_Form_Popover = ({
   const [disposedAt, setDisposedAt] = useState(asset?.disposedAt ? toDateInput(asset.disposedAt) : '');
   const [disposalValue, setDisposalValue] = useState(asset?.disposalValue ?? '');
   const [paymentId, setPaymentId] = useState(asset?.paymentId ?? '');
+  const paymentLabel = (payment: { reference: string | null; paymentDate: string; supplier?: { name: string } | null }) =>
+    [payment.reference ?? t('assets.noReference'), formatDateOnly(payment.paymentDate, localeOf(i18n.language)), payment.supplier?.name]
+      .filter(Boolean)
+      .join(' · ');
+  // A escolhida fica na lista mesmo quando a pesquisa (ou a página) não a traz
+  const [chosenPayment, setChosenPayment] = useState<{ value: string; label: string } | null>(() =>
+    asset?.payment ? { value: asset.payment.id, label: paymentLabel(asset.payment) } : null,
+  );
+  const paymentOptions = payments.map((payment) => ({ value: payment.id, label: paymentLabel(payment) }));
   const [notes, setNotes] = useState(asset?.notes ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -115,7 +131,7 @@ const Asset_Form_Popover = ({
   };
 
   return (
-    <Popover_Shell onClose={onClose} as="form" onSubmit={handleSubmit}>
+    <Popover_Shell onClose={onClose} as="form" confirmDiscard onSubmit={handleSubmit}>
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">
@@ -279,26 +295,25 @@ const Asset_Form_Popover = ({
           <Global_Dropdown
             id="asset-payment"
             value={paymentId}
-            onChange={(value) => setPaymentId(String(value))}
+            onChange={(value) => {
+              setPaymentId(String(value));
+              setChosenPayment(paymentOptions.find((option) => option.value === value) ?? null);
+            }}
             disabled={loadingPayments}
             placeholder={t('assets.noPayment')}
+            onSearchChange={setPaymentSearch}
             options={[
               { value: NO_PAYMENT_OPTION, label: t('assets.noPayment') },
-              ...payments
-                .filter((payment) => payment.paymentType === 'pay')
-                .map((payment) => ({
-                  value: payment.id,
-                  label: [
-                    payment.reference ?? t('assets.noReference'),
-                    new Date(payment.paymentDate).toLocaleDateString(localeOf(i18n.language)),
-                    payment.supplier?.name,
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                })),
+              ...(chosenPayment && !paymentOptions.some((option) => option.value === chosenPayment.value)
+                ? [chosenPayment]
+                : []),
+              ...paymentOptions,
             ]}
           />
-          <span className="Field_Hint">{t('assets.originHint')}</span>
+          <span className="Field_Hint">
+            {t('assets.originHint')}
+            {morePayments && ` ${t('assets.originSearchHint')}`}
+          </span>
         </div>
 
         <div className="Form_Field Full_Width">

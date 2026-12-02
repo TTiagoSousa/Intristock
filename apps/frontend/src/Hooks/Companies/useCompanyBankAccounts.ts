@@ -28,7 +28,7 @@ export interface UpdateBankAccountPayload {
 export const useCompanyBankAccounts = (companyId: string | undefined) => {
   const [bankAccounts, setBankAccounts] = useState<CompanyBankAccount[]>([]);
 
-  const { loading, run } = useAsyncRequest(true);
+  const { loading, runLatest } = useAsyncRequest(true);
   const { loading: saving, run: runSave } = useAsyncRequest();
   const { setAlert } = useAlert();
   const { t } = useTranslation();
@@ -36,7 +36,10 @@ export const useCompanyBankAccounts = (companyId: string | undefined) => {
   const fetchBankAccounts = async () => {
     if (!companyId) return;
 
-    const response = await run(() => http.get(End_Points.Company_Bank_Accounts_Endpoint(companyId)));
+    // Só a resposta da empresa de agora: a de antes (mudou de empresa) cancela-se
+    const response = await runLatest((signal) =>
+      http.get(End_Points.Company_Bank_Accounts_Endpoint(companyId), { signal }),
+    );
 
     if (response) setBankAccounts(response.data);
   };
@@ -75,6 +78,13 @@ export const useCompanyBankAccounts = (companyId: string | undefined) => {
 
     return Boolean(response);
   };
+
+  // Outra empresa: a lista da anterior sai logo (não fica à vista até chegar a nova)
+  const [listedFor, setListedFor] = useState(companyId);
+  if (listedFor !== companyId) {
+    setListedFor(companyId);
+    setBankAccounts([]);
+  }
 
   useEffect(() => {
     fetchBankAccounts();

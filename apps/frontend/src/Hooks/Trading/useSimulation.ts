@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
+import { usePageVisible } from '../usePageVisible';
 import type { Simulation_Payload } from './simulationStrategy';
 import type { Report_Block, Simulation_Report } from './simulationReport';
 import { isActiveStatus, type Simulation_Run, type Simulation_Trade, type Trades_Options } from './simulationRun';
@@ -35,10 +36,13 @@ export const useSimulationRun = (runId: string | null) => {
   const [retry, setRetry] = useState(0);
 
   const current = run && run.id === runId ? run : null;
+  // Com o separador escondido não se acompanha (ao voltar, pede outra vez)
+  const visible = usePageVisible();
 
   useEffect(() => {
     if (!runId || missingId === runId) return;
     if (current && !isRunActive(current)) return;
+    if (current && !visible) return;
     let cancelled = false;
 
     const timer = setTimeout(
@@ -63,7 +67,7 @@ export const useSimulationRun = (runId: string | null) => {
       clearTimeout(timer);
     };
     // Cada resposta nova (current) volta a agendar o pedido seguinte
-  }, [runId, current, missingId, retry]);
+  }, [runId, current, missingId, retry, visible]);
 
   return {
     run: current,

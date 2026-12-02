@@ -81,6 +81,7 @@ const Company_Modules = () => {
               id="modules-search"
               value={search}
               placeholder={t('modules.search')}
+              ariaLabel={t('modules.search')}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>

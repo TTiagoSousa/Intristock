@@ -172,8 +172,20 @@ export const useIncomeSummary = (
  * receber, as fontes, as empresas a que uma fonte se liga e as contas pessoais,
  * com o gravar e o apagar. Depois de gravar, volta a pedir tudo.
  */
-export const useIncomeRegister = (filters: Income_Filters, expectedMonths: number) => {
+// Os registados vêm às páginas do servidor (com o total e os recebidos somados)
+export const INCOMES_PAGE_SIZE = 10;
+
+// Os recebidos de todos os registados (os filtros valem), somados por moeda e dia
+export interface Received_Day {
+  currency: { id: string; shortCode: string; symbol: string } | null;
+  date: string;
+  amount: number;
+}
+
+export const useIncomeRegister = (filters: Income_Filters, expectedMonths: number, incomesPage = 1) => {
   const [incomes, setIncomes] = useState<Personal_Income[] | null>(null);
+  const [incomesTotal, setIncomesTotal] = useState(0);
+  const [received, setReceived] = useState<Received_Day[]>([]);
   const [expected, setExpected] = useState<Expected_Income[] | null>(null);
   const [sources, setSources] = useState<Income_Source[]>([]);
   const [companies, setCompanies] = useState<Company_Ref[]>([]);
@@ -190,18 +202,22 @@ export const useIncomeRegister = (filters: Income_Filters, expectedMonths: numbe
   useEffect(() => {
     let cancelled = false;
     http
-      .get<Personal_Income[]>(End_Points.Personal_Incomes_Endpoint(), {
+      .get<{ items: Personal_Income[]; total: number; received: Received_Day[] }>(End_Points.Personal_Incomes_Endpoint(), {
         params: {
           from: from || undefined,
           to: to || undefined,
           kind: kind || undefined,
           sourceId: sourceId || undefined,
           status: status || undefined,
+          page: incomesPage,
+          take: INCOMES_PAGE_SIZE,
         },
       })
       .then((response) => {
         if (cancelled) return;
-        setIncomes(response.data);
+        setIncomes(response.data.items);
+        setIncomesTotal(response.data.total);
+        setReceived(response.data.received);
         setError(null);
       })
       .catch((reason) => {
@@ -210,7 +226,7 @@ export const useIncomeRegister = (filters: Income_Filters, expectedMonths: numbe
     return () => {
       cancelled = true;
     };
-  }, [from, to, kind, sourceId, status, version]);
+  }, [from, to, kind, sourceId, status, incomesPage, version]);
 
   useEffect(() => {
     let cancelled = false;
@@ -275,6 +291,8 @@ export const useIncomeRegister = (filters: Income_Filters, expectedMonths: numbe
 
   return {
     incomes,
+    incomesTotal,
+    received,
     expected,
     sources,
     companies,

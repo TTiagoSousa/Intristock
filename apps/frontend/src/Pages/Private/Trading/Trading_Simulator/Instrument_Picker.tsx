@@ -136,6 +136,7 @@ const Instrument_Picker = ({ value, onChange }: Instrument_Picker_Props) => {
                 value={filters.search}
                 onChange={(e) => setFilter('search', e.target.value)}
                 placeholder={t('trading.searchPlaceholder')}
+                ariaLabel={t('trading.searchPlaceholder')}
                 icon={Search}
               />
             </div>

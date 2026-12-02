@@ -1,7 +1,4 @@
-import { useEffect, useState } from 'react';
-import http from '../Service/httpService';
-import { End_Points } from '../Service/endPoints';
-import { useAsyncRequest } from './useAsyncRequest';
+import { usePlatformsOfType } from '../Contexts/Platforms_Context';
 
 export interface Platform {
   id: string;
@@ -14,21 +11,8 @@ export interface Platform {
   syncedAt: string | null;
 }
 
-export const usePlatforms = () => {
-  const [platforms, setPlatforms] = useState<Platform[]>([]);
-
-  const { loading, run } = useAsyncRequest(true);
-
-  useEffect(() => {
-    const fetchPlatforms = async () => {
-      const response = await run(() => http.get(End_Points.Platforms_Endpoint()));
-
-      if (response) setPlatforms(response.data);
-    };
-
-    fetchPlatforms();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return { platforms, loading };
-};
+/**
+ * As plataformas ativas, só as dos `types` pedidos (sem eles, todas). Vêm da
+ * cache do `PlatformsProvider`: cada conjunto de tipos pede-se uma vez.
+ */
+export const usePlatforms = (types?: Platform['type'][]) => usePlatformsOfType(types);
