@@ -2,6 +2,7 @@ import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaTimeTrackingRepository } from '../repositories/prisma/prisma-time-tracking-repository';
 import { CreateTimeTrackingPayoutDto } from '../dto/time-tracking.dto';
+import { RatedEntry } from '../repositories/time-tracking-repository';
 import { assertTimesheetAccess } from './assertTimesheetAccess';
 import { SettlementPayments } from './createTimeTrackingSettlement';
 import { entryPayValue } from './entryPayValue';
@@ -18,8 +19,9 @@ export type PayoutNotifier = (payoutId: string) => Promise<unknown>;
 
 /**
  * A empresa paga a quem fez as horas (ver o DTO): o que ainda não lhe foi pago dos registos
- * escolhidos, ou das horas dela entre as datas, ao preço dela ou pelo valor das horas. Com
- * `fromBankAccountId` grava o pagamento na empresa (ao membro, ou ao sócio se for o dono). Se
+ * escolhidos, das horas dela entre as datas, ou as mais antigas até ao valor dado (só `amount`),
+ * ao preço dela ou pelo valor das horas. O pagamento grava-se sempre nos Pagamentos da empresa
+ * (ao membro, ou ao sócio se for o dono), da conta `fromBankAccountId`. Se
  * quem recebe é quem paga, o ganho pessoal entra já (da fonte da empresa); senão a pessoa
  * recebe um aviso e confirma.
  */
@@ -43,24 +45,29 @@ export async function createTimeTrackingPayout(
     if (people.size !== 1 || !chosen[0]?.personId)
       throw new BadRequestException('Os registos escolhidos têm de ser todos da mesma pessoa');
     personId = chosen[0].personId;
-  } else if (dto.fromDate! > dto.toDate!) throw new BadRequestException('A data de início é depois da de fim');
+  } else if (dto.fromDate && dto.toDate && dto.fromDate > dto.toDate)
+    throw new BadRequestException('A data de início é depois da de fim');
+  // Só um valor, sem datas nem registos: paga as horas mais antigas até ele
+  const byAmount = !dto.entryIds && !dto.fromDate && !dto.toDate;
 
   const person = await repository.findPersonForPayout(companyId, personId!);
   if (!person) throw new NotFoundException('Pessoa não encontrada');
   const targetUserId = person.userId ?? person.member?.userId ?? null;
   const company = person.connection.company;
   const toOwner = !person.member && targetUserId === company.createdById;
-  if (dto.fromBankAccountId && !person.member && !toOwner)
-    throw new BadRequestException('Liga esta pessoa a um membro (ou ao dono) para gravar o pagamento na empresa');
+  if (!person.member && !toOwner)
+    throw new BadRequestException('Liga esta pessoa a um membro (ou ao dono) em Banco de horas → Clientes para gravar o pagamento');
 
   // A leitura do que falta pagar e as alocações numa transação com o cadeado da pessoa: dois
   // pedidos ao mesmo tempo (um clique duplo) não lhe pagam as mesmas horas duas vezes
   const created = await repository.locked(`payout:${person.id}`, async (tx) => {
-    let entries;
+    let entries: RatedEntry[];
     if (dto.entryIds) {
       entries = await tx.findEntriesByIds(companyId, dto.entryIds);
       if (entries.some((entry) => entry.personId !== person.id))
         throw new BadRequestException('Os registos escolhidos têm de ser todos da mesma pessoa');
+    } else if (byAmount) {
+      entries = await tx.findPersonEntries(person.id);
     } else {
       const from = new Date(new Date(`${dto.fromDate}T00:00:00Z`).getTime() - DAY_MS);
       const to = new Date(new Date(`${dto.toDate}T00:00:00Z`).getTime() + 2 * DAY_MS);
@@ -70,9 +77,27 @@ export async function createTimeTrackingPayout(
       });
     }
 
-    const open = entries
+    let open = entries
       .map((entry) => ({ entry, value: entryPayValue(entry) }))
       .filter(({ value }) => value.unpaidSeconds > 0);
+    if (byAmount) {
+      // Das mais antigas para a frente, até o valor acabar (a última pode ficar paga em parte); um
+      // valor maior que o que falta paga tudo e o resto vai a mais
+      let left = dto.amount!;
+      const chosen: typeof open = [];
+      for (const row of open) {
+        if (left <= 0) break;
+        if (row.value.rate <= 0 || left >= row.value.unpaidAmount) {
+          chosen.push(row);
+          left -= row.value.unpaidAmount;
+          continue;
+        }
+        const part = Math.floor((left / row.value.rate) * 3600);
+        if (part > 0) chosen.push({ ...row, value: { ...row.value, unpaidSeconds: part } });
+        left = 0;
+      }
+      open = chosen;
+    }
     const seconds = open.reduce((sum, { value }) => sum + value.unpaidSeconds, 0);
     if (seconds <= 0) throw new BadRequestException('Não há horas por pagar a esta pessoa nesses registos ou datas');
     const gross = round(dto.amount ?? open.reduce((sum, { value }) => sum + value.unpaidAmount, 0));
@@ -111,7 +136,7 @@ export async function createTimeTrackingPayout(
   let companyPaymentId: string | null = null;
   let incomeId: string | null = null;
   try {
-    if (dto.fromBankAccountId) {
+    {
       const payment = await payments.create(
         userId,
         companyId,

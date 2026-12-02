@@ -2341,6 +2341,8 @@ model TimeTrackingConnection {
   status           String    @default("active")
   /// De quantas em quantas horas sincroniza sozinha: 1, 24 ou 168
   syncEveryHours   Int       @default(1)
+  /// Os registos vêm só a partir deste dia (nulo = todos); os de antes saem, menos os pagos
+  importFrom       DateTime? @db.Date
   lastError        String?
   syncedAt         DateTime?
   createdById      String
@@ -2371,6 +2373,8 @@ model TimeTrackingClient {
   /// freelance (recibo verde) | invoice | none
   billing        String                 @default("freelance")
   withholdingPct Decimal?
+  /// Como paga: monthly (as horas de cada mês) | hours (as horas por pagar, quando paga)
+  billingCycle   String                 @default("hours")
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
 
@@ -2485,6 +2489,8 @@ model TimeTrackingSettlement {
   grossAmount      Decimal
   withholdingPct   Decimal?
   netAmount        Decimal
+  /// O que o cliente deu a mais (gorjeta): entra no recebimento, não paga horas
+  tipAmount        Decimal?
   currencyId       String
   currency         Currency            @relation(fields: [currencyId], references: [id])
   paidAt           DateTime            @db.Date

@@ -24,6 +24,7 @@ export function settlementView(row: Row) {
     grossAmount: Number(row.grossAmount),
     withholdingPct: num(row.withholdingPct),
     netAmount: Number(row.netAmount),
+    tipAmount: num(row.tipAmount),
     currency: row.currency,
     note: row.note,
     companyPayment: row.companyPayment

@@ -21,6 +21,8 @@ export const TIME_TRACKING_PROVIDERS = ['solidtime'] as const;
 export const TIME_SYNC_INTERVAL_HOURS = [1, 24, 168] as const;
 // freelance = recibo verde (com retenção); invoice = fatura; none = não se cobra
 export const CLIENT_BILLING = ['freelance', 'invoice', 'none'] as const;
+// monthly = paga as horas de cada mês; hours = paga as horas por pagar quando paga
+export const CLIENT_BILLING_CYCLES = ['monthly', 'hours'] as const;
 export const HOURS_GROUPS = ['month', 'day', 'client'] as const;
 export type HoursGroup = (typeof HOURS_GROUPS)[number];
 
@@ -49,6 +51,11 @@ export class CreateTimeTrackingConnectionDto extends CheckTimeTrackingDto {
   @IsOptional()
   @IsIn(TIME_SYNC_INTERVAL_HOURS)
   syncEveryHours?: number;
+
+  // Os registos só a partir deste dia (sem ele, todos)
+  @IsOptional()
+  @Matches(DAY)
+  importFrom?: string;
 }
 
 export class UpdateTimeTrackingConnectionDto {
@@ -65,6 +72,12 @@ export class UpdateTimeTrackingConnectionDto {
   @IsOptional()
   @IsIn(TIME_SYNC_INTERVAL_HOURS)
   syncEveryHours?: number;
+
+  // Os registos só a partir deste dia; nulo = todos. Mudar volta a ler tudo desse dia
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Matches(DAY)
+  importFrom?: string | null;
 }
 
 export class UpdateTimeTrackingClientDto {
@@ -88,6 +101,10 @@ export class UpdateTimeTrackingClientDto {
   @IsOptional()
   @IsIn(CLIENT_BILLING)
   billing?: (typeof CLIENT_BILLING)[number];
+
+  @IsOptional()
+  @IsIn(CLIENT_BILLING_CYCLES)
+  billingCycle?: (typeof CLIENT_BILLING_CYCLES)[number];
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -174,6 +191,14 @@ export class EntriesQueryDto extends HoursQueryDto {
   take?: number;
 }
 
+/** O fuso em que se contam os dias e os meses (o do browser); sem ele, o de Lisboa. */
+export class TimeTrackingPendingQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  tz?: string;
+}
+
 export class TimeTrackingSummaryQueryDto {
   // Os meses do gráfico, para trás a contar deste
   @IsOptional()
@@ -246,13 +271,19 @@ export class CreateTimeTrackingSettlementDto {
   @Max(100)
   withholdingPct?: number | null;
 
+  // O que o cliente deu a mais (gorjeta): entra no recebimento, não paga horas
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000000)
+  tipAmount?: number;
+
   @Matches(DAY)
   paidAt: string;
 
-  // Grava também o recebimento na empresa, nesta conta (do cliente da empresa ligado)
-  @IsOptional()
+  // A conta da empresa onde entrou (o recebimento grava-se sempre nos Pagamentos)
   @IsUUID()
-  toBankAccountId?: string;
+  toBankAccountId: string;
 
   @IsOptional()
   @IsString()
@@ -266,9 +297,10 @@ export class CreateTimeTrackingSettlementDto {
 }
 
 /**
- * A empresa paga a quem fez as horas: os registos escolhidos (`entryIds`, todos da mesma pessoa)
- * ou as horas de uma pessoa entre as datas. Paga o que ainda não lhe foi pago, ao preço dela
- * (`payRate`) ou pelo valor das horas, ou pelo `amount` dado.
+ * A empresa paga a quem fez as horas: os registos escolhidos (`entryIds`, todos da mesma pessoa),
+ * as horas de uma pessoa entre as datas, ou só um valor (`personId` + `amount`, sem datas: paga as
+ * horas por pagar mais antigas até esse valor, ao preço dela). Paga o que ainda não lhe foi pago,
+ * ao preço dela (`payRate`) ou pelo valor das horas, ou pelo `amount` dado.
  */
 export class CreateTimeTrackingPayoutDto {
   @ValidateIf((dto: CreateTimeTrackingPayoutDto) => !dto.entryIds)
@@ -282,11 +314,11 @@ export class CreateTimeTrackingPayoutDto {
   @IsUUID('all', { each: true })
   entryIds?: string[];
 
-  @ValidateIf((dto: CreateTimeTrackingPayoutDto) => !dto.entryIds)
+  @ValidateIf((dto: CreateTimeTrackingPayoutDto) => !dto.entryIds && (dto.amount === undefined || dto.toDate !== undefined))
   @Matches(DAY)
   fromDate?: string;
 
-  @ValidateIf((dto: CreateTimeTrackingPayoutDto) => !dto.entryIds)
+  @ValidateIf((dto: CreateTimeTrackingPayoutDto) => !dto.entryIds && (dto.amount === undefined || dto.fromDate !== undefined))
   @Matches(DAY)
   toDate?: string;
 
@@ -305,10 +337,9 @@ export class CreateTimeTrackingPayoutDto {
   @Matches(DAY)
   paidAt: string;
 
-  // Grava também o pagamento na empresa, desta conta
-  @IsOptional()
+  // A conta da empresa de onde saiu (o pagamento grava-se sempre nos Pagamentos)
   @IsUUID()
-  fromBankAccountId?: string;
+  fromBankAccountId: string;
 
   @IsOptional()
   @IsString()

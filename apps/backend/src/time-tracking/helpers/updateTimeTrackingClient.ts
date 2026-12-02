@@ -10,7 +10,7 @@ import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 /**
  * O que um cliente da app é aqui: o cliente (fornecedor) da empresa a que se liga — um que já
  * existe, ou um novo com o nome dele (`createSupplier`, particular ou empresa, de pagamento
- * direto) —, o preço por hora que vale mais que o da app, como se cobra e a retenção.
+ * direto) —, o preço por hora que vale mais que o da app, como se cobra, se paga ao mês ou pelas horas e a retenção.
  */
 export async function updateTimeTrackingClient(
   userId: string,
@@ -52,6 +52,7 @@ export async function updateTimeTrackingClient(
     supplierId,
     hourlyRate: dto.hourlyRate,
     billing: dto.billing,
+    billingCycle: dto.billingCycle,
     withholdingPct: dto.withholdingPct,
   });
   return { updated: true };

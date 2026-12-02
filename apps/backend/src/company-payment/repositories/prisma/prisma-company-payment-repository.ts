@@ -279,8 +279,23 @@ export class PrismaCompanyPaymentRepository implements CompanyPaymentRepository 
       // enquanto eles existirem. Se algum escapasse, a FK rebentava a transação
       // — ruidoso, mas muito melhor do que deitar fora a ficha da máquina.
       this.prisma.companyStockMovement.deleteMany({ where: { paymentId: id } }),
+      // Um pagamento do banco de horas desfaz-se com ele: as horas voltam a estar por pagar (as
+      // alocações saem com a liquidação ou o payout)
+      this.prisma.timeTrackingSettlement.deleteMany({ where: { companyPaymentId: id } }),
+      this.prisma.timeTrackingPayout.deleteMany({ where: { companyPaymentId: id } }),
       this.prisma.companyPayment.delete({ where: { id } }),
     ]);
+  }
+
+  /** O ganho pessoal de um payout do banco de horas pago com este pagamento (se houver). */
+  findTimeTrackingPayoutIncome(paymentId: string) {
+    return this.prisma.timeTrackingPayout
+      .findUnique({ where: { companyPaymentId: paymentId }, select: { personalIncome: { select: { id: true, userId: true } } } })
+      .then((row) => row?.personalIncome ?? null);
+  }
+
+  deletePersonalIncome(id: string) {
+    return this.prisma.personalIncome.deleteMany({ where: { id } });
   }
 
   // A página e a contagem saem na mesma transação: com dois pedidos soltos, um

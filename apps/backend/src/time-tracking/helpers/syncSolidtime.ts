@@ -1,5 +1,7 @@
 import { decryptSecret, secretContext } from 'src/utils/crypto/secret-box';
+import { PrismaCompanySupplierRepository } from 'src/company-supplier/repositories/prisma/prisma-company-supplier-repository';
 import { PrismaTimeTrackingRepository } from '../repositories/prisma/prisma-time-tracking-repository';
+import { linkClientsToSuppliers } from './linkClientsToSuppliers';
 import {
   fetchSolidtimeClients,
   fetchSolidtimeMembers,
@@ -19,7 +21,9 @@ const fromCents = (value: number | null | undefined) =>
 /**
  * Uma volta de uma ligação ao solidtime: os clientes, os projetos e as pessoas (os membros da
  * organização, pelo id do utilizador, que é o dos registos), depois os registos — todos na
- * primeira vez, a seguir os dos últimos `RESYNC_DAYS` dias. Os registos a decorrer (sem fim)
+ * primeira vez, a seguir os dos últimos `RESYNC_DAYS` dias — nunca de antes do `importFrom` (os de
+ * antes dele saem, menos os pagos). Os clientes sem cliente da empresa ligam-se ao do mesmo nome ou
+ * criam-se (`linkClientsToSuppliers`). Os registos a decorrer (sem fim)
  * ficam para quando acabarem. Só se escrevem os novos e os que mudaram. Os que desapareceram da
  * app nesse intervalo saem, menos os que já têm horas pagas (ao cliente ou à pessoa), e só se a
  * lista veio completa. O que não bate certo com o que está pago (um registo pago que mudou de
@@ -28,7 +32,11 @@ const fromCents = (value: number | null | undefined) =>
  * Na primeira vez, a pessoa da chave fica ligada a quem criou a ligação: ao membro dele, ou só
  * à conta, se for o dono da empresa (que não é membro).
  */
-export async function syncSolidtime(connectionId: string, repository: PrismaTimeTrackingRepository) {
+export async function syncSolidtime(
+  connectionId: string,
+  repository: PrismaTimeTrackingRepository,
+  supplierRepository: PrismaCompanySupplierRepository,
+) {
   const connection = await repository.findConnection(connectionId);
   if (!connection) return { entries: 0, removed: 0 };
   const credentials = { baseUrl: connection.baseUrl, token: decryptSecret(connection.apiToken, secretContext('time_tracking_connection', connection.companyId, 'apiToken')) };
@@ -59,6 +67,7 @@ export async function syncSolidtime(connectionId: string, repository: PrismaTime
     })),
     clientIds,
   );
+  await linkClientsToSuppliers(connection.companyId, connectionId, repository, supplierRepository);
   // O preço do membro, ou o da organização: o último antes de não haver nenhum
   const organizationRate = fromCents(organization.billable_rate);
   const personIds = await repository.upsertPeople(
@@ -79,7 +88,10 @@ export async function syncSolidtime(connectionId: string, repository: PrismaTime
       await repository.linkPerson(connectionId, me.id, { memberId: null, userId: connection.createdById });
   }
 
-  const since = connection.syncedAt ? new Date(Date.now() - RESYNC_DAYS * 24 * 60 * 60 * 1000) : null;
+  const resyncFrom = connection.syncedAt ? new Date(Date.now() - RESYNC_DAYS * 24 * 60 * 60 * 1000) : null;
+  const importFrom = connection.importFrom;
+  const since =
+    resyncFrom && importFrom ? new Date(Math.max(resyncFrom.getTime(), importFrom.getTime())) : (resyncFrom ?? importFrom);
   const listing = await fetchSolidtimeTimeEntries(credentials, organizationId, since);
   const entries = listing.entries.filter((entry) => entry.end !== null);
   const projectById = new Map(projectRows.map((project) => [project.externalId, project]));
@@ -114,6 +126,7 @@ export async function syncSolidtime(connectionId: string, repository: PrismaTime
         listing.entries.map((entry) => entry.id),
       )
     : { removed: 0, keptPaid: 0 };
+  const before = importFrom ? await repository.deleteEntriesBefore(connectionId, importFrom) : { removed: 0, keptPaid: 0 };
 
   const warnings: string[] = [];
   if (!listing.complete)
@@ -126,6 +139,8 @@ export async function syncSolidtime(connectionId: string, repository: PrismaTime
     warnings.push(`${written.shrunk} registo(s) já pago(s) têm agora menos horas no solidtime do que as pagas`);
   if (missing.keptPaid)
     warnings.push(`${missing.keptPaid} registo(s) já pago(s) foram apagados no solidtime: ficaram aqui`);
+  if (before.keptPaid)
+    warnings.push(`${before.keptPaid} registo(s) já pago(s) são de antes do dia de importação: ficaram aqui`);
 
   await repository.updateConnection(connectionId, {
     organizationName: organization.name,
@@ -133,5 +148,5 @@ export async function syncSolidtime(connectionId: string, repository: PrismaTime
     lastError: warnings.length ? `Avisos: ${warnings.join('; ')}.` : null,
     syncedAt: new Date(),
   });
-  return { entries: entries.length, removed: missing.removed };
+  return { entries: entries.length, removed: missing.removed + before.removed };
 }

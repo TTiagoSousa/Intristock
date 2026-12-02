@@ -11,6 +11,7 @@ import {
   PayoutsQueryDto,
   SettlementsQueryDto,
   EntriesQueryDto,
+  TimeTrackingPendingQueryDto,
   HoursQueryDto,
   TimeTrackingSummaryQueryDto,
   UpdateTimeTrackingClientDto,
@@ -112,6 +113,12 @@ export class TimeTrackingController {
   @Get('entries')
   entries(@Req() req: Req, @Param('companyId', ParseUUIDPipe) companyId: string, @Query() query: EntriesQueryDto) {
     return this.service.entries(req.user.id, companyId, query);
+  }
+
+  // O pendente para os Pagamentos: o que cada cliente deve (por mês ou pelas horas) e o que falta pagar a cada pessoa
+  @Get('pending')
+  pending(@Req() req: Req, @Param('companyId', ParseUUIDPipe) companyId: string, @Query() query: TimeTrackingPendingQueryDto) {
+    return this.service.pending(req.user.id, companyId, query.tz);
   }
 
   @Get('settlements')

@@ -26,6 +26,7 @@ const CONNECTION_VIEW = {
   organizationName: true,
   status: true,
   syncEveryHours: true,
+  importFrom: true,
   lastError: true,
   syncedAt: true,
   createdAt: true,
@@ -338,6 +339,17 @@ export class PrismaTimeTrackingRepository {
     return { removed, keptPaid: left?.count ?? 0 };
   }
 
+  /** Os registos de antes do dia de importação saem, menos os que já têm horas pagas. */
+  async deleteEntriesBefore(connectionId: string, before: Date) {
+    const removed = await this.prisma.$executeRaw`
+      DELETE FROM "TimeTrackingEntry" e
+      WHERE e."connectionId" = ${connectionId} AND e."start" < ${before}
+        AND NOT EXISTS (SELECT 1 FROM "TimeTrackingAllocation" a WHERE a."entryId" = e."id")
+        AND NOT EXISTS (SELECT 1 FROM "TimeTrackingPayoutAllocation" p WHERE p."entryId" = e."id")`;
+    const keptPaid = await this.prisma.timeTrackingEntry.count({ where: { connectionId, start: { lt: before } } });
+    return { removed, keptPaid };
+  }
+
   // --- membros e clientes da empresa ---
 
   /** O membro ativo desta conta na empresa (os convidados e os que recusaram não contam). */
@@ -370,6 +382,18 @@ export class PrismaTimeTrackingRepository {
 
   findClient(companyId: string, clientId: string) {
     return this.prisma.timeTrackingClient.findFirst({ where: { id: clientId, connection: { companyId } } });
+  }
+
+  /** Os clientes da ligação ainda sem cliente da empresa (os arquivados não). */
+  findUnlinkedClients(connectionId: string) {
+    return this.prisma.timeTrackingClient.findMany({
+      where: { connectionId, supplierId: null, isArchived: false },
+      select: { id: true, name: true },
+    });
+  }
+
+  findSupplierNames(companyId: string) {
+    return this.prisma.companySupplier.findMany({ where: { companyId }, select: { id: true, name: true } });
   }
 
   updateClient(id: string, data: Prisma.TimeTrackingClientUncheckedUpdateInput) {
@@ -465,6 +489,22 @@ export class PrismaTimeTrackingRepository {
       where: { id: { in: ids.map((row) => row.id) } },
       select: RATED_ENTRY,
       orderBy: { start: 'desc' },
+    });
+    return rows.map(toRated);
+  }
+
+  /** Os registos com horas que a empresa ainda não pagou a quem as fez (com pessoa e horas), do mais antigo. */
+  async findUnpaidPayoutEntries(companyId: string): Promise<RatedEntry[]> {
+    const ids = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT e."id" FROM "TimeTrackingEntry" e
+      JOIN "TimeTrackingConnection" c ON c."id" = e."connectionId"
+      WHERE c."companyId" = ${companyId} AND e."personId" IS NOT NULL AND e."seconds" > 0
+        AND COALESCE((SELECT SUM(a."seconds") FROM "TimeTrackingPayoutAllocation" a WHERE a."entryId" = e."id"), 0) < e."seconds"`;
+    if (!ids.length) return [];
+    const rows = await this.prisma.timeTrackingEntry.findMany({
+      where: { id: { in: ids.map((row) => row.id) } },
+      select: RATED_ENTRY,
+      orderBy: [{ start: 'asc' }, { id: 'asc' }],
     });
     return rows.map(toRated);
   }
@@ -603,8 +643,9 @@ export class PrismaTimeTrackingRepository {
     });
   }
 
+  // Pode já ter saído com o pagamento na empresa (que o leva atrás)
   deletePayout(id: string) {
-    return this.prisma.timeTrackingPayout.delete({ where: { id } });
+    return this.prisma.timeTrackingPayout.deleteMany({ where: { id } });
   }
 
   /**
@@ -718,8 +759,9 @@ export class PrismaTimeTrackingRepository {
     return this.prisma.timeTrackingSettlement.findFirst({ where: { id, companyId } });
   }
 
+  // Pode já ter saído com o recebimento na empresa (que a leva atrás)
   deleteSettlement(id: string) {
-    return this.prisma.timeTrackingSettlement.delete({ where: { id } });
+    return this.prisma.timeTrackingSettlement.deleteMany({ where: { id } });
   }
 
   deletePersonalIncome(id: string) {

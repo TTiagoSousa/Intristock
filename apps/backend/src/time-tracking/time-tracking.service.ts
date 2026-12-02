@@ -40,6 +40,7 @@ import { createTimeTrackingPayout } from './helpers/createTimeTrackingPayout';
 import { findTimeTrackingPayouts } from './helpers/findTimeTrackingPayouts';
 import { deleteTimeTrackingPayout } from './helpers/deleteTimeTrackingPayout';
 import { notifyPayoutPaid } from './helpers/notifyPayoutPaid';
+import { findTimeTrackingPending } from './helpers/findTimeTrackingPending';
 
 @Injectable()
 export class TimeTrackingService {
@@ -175,6 +176,10 @@ export class TimeTrackingService {
 
   hours(userId: string, companyId: string, query: HoursQueryDto) {
     return summarizeHours(userId, companyId, query, this.repository, this.companyRepository);
+  }
+
+  pending(userId: string, companyId: string, tz: string | undefined) {
+    return findTimeTrackingPending(userId, companyId, tz, this.repository, this.companyRepository);
   }
 
   entries(userId: string, companyId: string, query: EntriesQueryDto) {

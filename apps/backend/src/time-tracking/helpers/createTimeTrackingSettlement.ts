@@ -25,9 +25,10 @@ export type SettlementPayments = {
 };
 
 /**
- * O cliente pagou à empresa (ver o DTO): as horas ficam pagas pelo cliente. Não mexe nas finanças
- * pessoais de ninguém — o que a empresa paga a quem fez as horas é outro pagamento (`payouts`).
- * Com `toBankAccountId` grava também o recebimento na empresa, do cliente da empresa ligado.
+ * O cliente pagou à empresa (ver o DTO): as horas ficam pagas pelo cliente e o recebimento grava-se
+ * sempre nos Pagamentos da empresa (do cliente da empresa ligado, na conta `toBankAccountId`), com a
+ * gorjeta (`tipAmount`) por cima do líquido. Não mexe nas finanças pessoais de ninguém
+ * — o que a empresa paga a quem fez as horas é outro pagamento (`payouts`).
  */
 export async function createTimeTrackingSettlement(
   userId: string,
@@ -48,8 +49,8 @@ export async function createTimeTrackingSettlement(
     throw new BadRequestException('A data de início é depois da de fim');
 
   // O recebimento precisa do cliente da empresa: vê-se antes de gravar alguma coisa
-  if (dto.toBankAccountId && !client.supplierId)
-    throw new BadRequestException('Liga este cliente a um cliente da empresa para gravar o recebimento');
+  if (!client.supplierId)
+    throw new BadRequestException('Liga este cliente a um cliente da empresa (Banco de horas → Clientes) para gravar o recebimento');
 
   const timeZone = resolveTimezone(dto.tz);
   const inDays = (entry: RatedEntry) => {
@@ -107,6 +108,7 @@ export async function createTimeTrackingSettlement(
           ? Number(client.withholdingPct)
           : null;
     const net = round(gross * (1 - (withholdingPct ?? 0) / 100));
+    const tip = dto.tipAmount ? round(dto.tipAmount) : null;
 
     const settlement = await tx.createSettlement(
       {
@@ -121,6 +123,7 @@ export async function createTimeTrackingSettlement(
         grossAmount: gross,
         withholdingPct,
         netAmount: net,
+        tipAmount: tip,
         currencyId: client.connection.currencyId,
         paidAt: new Date(`${dto.paidAt}T00:00:00Z`),
         note: dto.note?.trim() || null,
@@ -128,12 +131,12 @@ export async function createTimeTrackingSettlement(
       },
       allocations,
     );
-    return { id: settlement.id, seconds, net };
+    return { id: settlement.id, seconds, net, tip };
   });
 
   // O recebimento na empresa vai pelo serviço dos pagamentos (outra transação, com as permissões
   // dele): se for recusado (permissões, conta) ou falhar a ligação, a liquidação desfaz-se
-  if (dto.toBankAccountId) {
+  {
     let companyPaymentId: string | null = null;
     try {
       const payment = await payments.create(userId, companyId, {
@@ -141,11 +144,11 @@ export async function createTimeTrackingSettlement(
         partyType: 'supplier',
         supplierId: client.supplierId,
         toBankAccountId: dto.toBankAccountId,
-        amount: created.net,
+        amount: round(created.net + (created.tip ?? 0)),
         currencyId: client.connection.currencyId,
         paymentDate: dto.paidAt,
         status: 'completed',
-        description: `Banco de horas · ${client.name} · ${round(created.seconds / 3600)} h`,
+        description: `Banco de horas · ${client.name} · ${round(created.seconds / 3600)} h${created.tip ? ` · gorjeta ${created.tip}` : ''}`,
       });
       companyPaymentId = payment.id;
       await repository.setSettlementPayment(created.id, payment.id);

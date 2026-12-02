@@ -40,6 +40,7 @@ export async function createTimeTrackingConnection(
     organizationName: organization.name,
     currencyId: currency.id,
     syncEveryHours: dto.syncEveryHours ?? 1,
+    importFrom: dto.importFrom ? new Date(`${dto.importFrom}T00:00:00Z`) : null,
     createdById: userId,
   });
   return (await repository.findConnectionView(companyId, connection.id))!;

@@ -36,6 +36,7 @@ export async function findTimeTrackingClients(
     supplier: client.supplier,
     hourlyRate: num(client.hourlyRate),
     billing: client.billing,
+    billingCycle: client.billingCycle,
     withholdingPct: num(client.withholdingPct),
     creditSeconds: credit.get(client.id)?.seconds ?? 0,
     creditAmount: Math.round((credit.get(client.id)?.amount ?? 0) * 100) / 100,

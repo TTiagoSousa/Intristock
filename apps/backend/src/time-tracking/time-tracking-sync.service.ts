@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { isConnectionDue } from 'src/common/isConnectionDue';
 import { PrismaTimeTrackingRepository } from './repositories/prisma/prisma-time-tracking-repository';
+import { PrismaCompanySupplierRepository } from 'src/company-supplier/repositories/prisma/prisma-company-supplier-repository';
 import { syncSolidtime } from './helpers/syncSolidtime';
 import { applySettlementCredit } from './helpers/applySettlementCredit';
 
@@ -30,7 +31,10 @@ export class TimeTrackingSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly running = new Map<string, Promise<SyncResult>>();
   private readonly failedAt = new Map<string, Date>();
 
-  constructor(private readonly repository: PrismaTimeTrackingRepository) {}
+  constructor(
+    private readonly repository: PrismaTimeTrackingRepository,
+    private readonly supplierRepository: PrismaCompanySupplierRepository,
+  ) {}
 
   private firstCheck: NodeJS.Timeout | null = null;
 
@@ -62,7 +66,7 @@ export class TimeTrackingSyncService implements OnModuleInit, OnModuleDestroy {
 
   private async run(connectionId: string): Promise<SyncResult> {
     try {
-      const result = await syncSolidtime(connectionId, this.repository);
+      const result = await syncSolidtime(connectionId, this.repository, this.supplierRepository);
       // As horas novas gastam primeiro as que os clientes já pagaram adiantadas
       await applySettlementCredit(connectionId, this.repository);
       this.failedAt.delete(connectionId);

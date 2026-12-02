@@ -241,7 +241,7 @@ Os Dados do módulo call center (`call_center` tem de estar ligado na empresa). 
 | GET | `/company/:companyId/payments` | findAll (`q` na referência, fornecedor e membro; `paymentType` pay|receive|internal_transfer; o `total` conta os filtros) | user |
 | GET | `/company/:companyId/payments/monthly` | monthly | user |
 | PATCH | `/company/:companyId/payments/:paymentId` | update | user |
-| DELETE | `/company/:companyId/payments/:paymentId` | remove | user |
+| DELETE | `/company/:companyId/payments/:paymentId` | remove (a time tracking receipt or payout goes with it: the hours become unpaid again) | user |
 
 ### company-stock
 
@@ -569,21 +569,22 @@ The company time bank (part of every company, permissions `timesheet.view` / `ti
 | GET | `/company/:companyId/time-tracking/connections` | connections | timesheet.view |
 | POST | `/company/:companyId/time-tracking/connections/check` | check | timesheet.manage |
 | POST | `/company/:companyId/time-tracking/connections` | connect | timesheet.manage |
-| PATCH | `/company/:companyId/time-tracking/connections/:id` | updateConnection | timesheet.manage |
+| PATCH | `/company/:companyId/time-tracking/connections/:id` | updateConnection (`paused`, `syncEveryHours`, `token`, `importFrom` — the entries only from that day; changing it re-reads everything from it) | timesheet.manage |
 | DELETE | `/company/:companyId/time-tracking/connections/:id` | deleteConnection | timesheet.manage |
 | POST | `/company/:companyId/time-tracking/connections/:id/sync` | syncNow | timesheet.manage |
 | GET | `/company/:companyId/time-tracking/clients` | clients | timesheet.view |
-| PATCH | `/company/:companyId/time-tracking/clients/:id` | updateClient | timesheet.manage |
+| PATCH | `/company/:companyId/time-tracking/clients/:id` | updateClient (`billingCycle` monthly or hours, among the rest) | timesheet.manage |
 | GET | `/company/:companyId/time-tracking/people` | people | timesheet.view |
 | PATCH | `/company/:companyId/time-tracking/people/:id` | updatePerson | timesheet.manage |
 | GET | `/company/:companyId/time-tracking/hours` | hours | timesheet.view |
 | GET | `/company/:companyId/time-tracking/entries` | entries | timesheet.view |
 | GET | `/company/:companyId/time-tracking/summary` | summary | timesheet.view |
+| GET | `/company/:companyId/time-tracking/pending?tz` | pending — what each client still owes (one per month or one with all the hours, by `billingCycle`) and what the company still owes each person, per month | timesheet.view |
 | GET | `/company/:companyId/time-tracking/settlements?clientId&personId` | settlements | timesheet.view |
-| POST | `/company/:companyId/time-tracking/settlements` | createSettlement — the client paid the company (`mode` range | hours | entries; with `toBankAccountId` also `payments.create`) | timesheet.manage |
+| POST | `/company/:companyId/time-tracking/settlements` | createSettlement — the client paid the company (`mode` range | hours | entries; `tipAmount` on top; always records the receipt in `toBankAccountId`, so also `payments.create`) | timesheet.manage |
 | DELETE | `/company/:companyId/time-tracking/settlements/:id` | deleteSettlement (with a receipt also `payments.delete`) | timesheet.manage |
 | GET | `/company/:companyId/time-tracking/payouts?personId` | payouts | timesheet.view |
-| POST | `/company/:companyId/time-tracking/payouts` | createPayout — the company paid the worker (`entryIds` or `personId` + `fromDate`/`toDate`; with `fromBankAccountId` also `payments.create`) | timesheet.manage |
+| POST | `/company/:companyId/time-tracking/payouts` | createPayout — the company paid the worker (`entryIds`, `personId` + `fromDate`/`toDate`, or `personId` + `amount` alone — the oldest unpaid hours up to it; always records the payment from `fromBankAccountId`, so also `payments.create`) | timesheet.manage |
 | DELETE | `/company/:companyId/time-tracking/payouts/:id` | deletePayout (with a payment also `payments.delete`) | timesheet.manage |
 
 ### user

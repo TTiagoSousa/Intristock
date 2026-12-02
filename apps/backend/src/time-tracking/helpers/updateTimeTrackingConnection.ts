@@ -7,8 +7,9 @@ import { assertTimesheetAccess } from './assertTimesheetAccess';
 import { checkSolidtimeToken } from './checkSolidtimeToken';
 
 /**
- * Pausa ou retoma, muda o intervalo ou troca a chave (validada: tem de ter acesso à mesma
- * organização). Retomar ou trocar a chave limpa o erro.
+ * Pausa ou retoma, muda o intervalo, o dia a partir do qual vêm os registos (a próxima volta lê
+ * tudo desse dia) ou troca a chave (validada: tem de ter acesso à mesma organização). Retomar ou
+ * trocar a chave limpa o erro.
  */
 export async function updateTimeTrackingConnection(
   userId: string,
@@ -37,6 +38,14 @@ export async function updateTimeTrackingConnection(
     if (!dto.paused) data.lastError = null;
   }
   if (dto.syncEveryHours !== undefined) data.syncEveryHours = dto.syncEveryHours;
+  if (dto.importFrom !== undefined) {
+    const next = dto.importFrom ? new Date(`${dto.importFrom}T00:00:00Z`) : null;
+    if ((next?.getTime() ?? null) !== (connection.importFrom?.getTime() ?? null)) {
+      data.importFrom = next;
+      // A próxima volta lê tudo outra vez a partir do dia novo (e tira os de antes dele)
+      data.syncedAt = null;
+    }
+  }
 
   await repository.updateConnection(connectionId, data);
   return (await repository.findConnectionView(companyId, connectionId))!;

@@ -77,8 +77,11 @@ export async function deleteCompanyPayment(
   // As chaves são lidas antes de as linhas desaparecerem, senão perdia-se a
   // referência para os ficheiros e ficavam para sempre no bucket
   const documents = await companyPaymentRepository.findDocuments(paymentId);
+  // O ganho de quem pagou as horas a si próprio sai com o pagamento (o de outra pessoa é dela)
+  const payoutIncome = await companyPaymentRepository.findTimeTrackingPayoutIncome(paymentId);
 
   await companyPaymentRepository.delete(paymentId);
+  if (payoutIncome && payoutIncome.userId === userId) await companyPaymentRepository.deletePersonalIncome(payoutIncome.id);
 
   // Os ficheiros saem depois e por tentativa: se o storage estiver em baixo,
   // fica lixo no bucket, o que é bem melhor do que recusar apagar o pagamento
