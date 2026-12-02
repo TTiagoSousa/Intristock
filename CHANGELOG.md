@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+- **backend**: always record time tracking receipts and payouts as company payments, add import-from date, billing cycle, tips, pay-by-amount, pending endpoint and auto-link solidtime clients
+- **frontend**: show time tracking pending in payments and finance cards in the company overview, add the solidtime card with import date, payout and monthly settle popovers and trim the hours page
+
 ## [1.4.1] - 2026-12-02
 
 ### Fixed
@@ -63,7 +69,8 @@ First public release of IntriStock.
 - **Administration**: users, external APIs, taxes, platforms (banks, brokers, exchanges and prop firms from PropFirmMap) and in-app updates, one version at a time.
 - **Deployment**: a one-line installer for a Proxmox VM (Debian 13, PostgreSQL, Garage, ClickHouse, nginx and the services).
 
-[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/TTiagoSousa/Intristock/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TTiagoSousa/Intristock/compare/v1.2.0...v1.3.0

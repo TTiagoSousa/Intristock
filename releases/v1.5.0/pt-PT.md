@@ -1,0 +1,5 @@
+v1.5.0 — Pagamentos do banco de horas
+
+### Novidades
+- **backend**: cada «cliente pagou» e cada pagamento a uma pessoa no banco de horas passa a ser um pagamento da empresa (com a conta obrigatória; apagar o pagamento põe as horas outra vez por pagar); gorjeta por cima do que o cliente paga; pagar a uma pessoa só um valor (as horas mais antigas por pagar até ele); as ligações têm «Dados a partir de»; os clientes pagam ao mês ou pelas horas; os clientes do solidtime ligam-se (ou criam-se) como clientes da empresa em cada sincronização; os pendentes, com o que cada cliente deve e o que falta pagar a cada pessoa
+- **frontend**: a lista dos pagamentos mostra os pendentes do banco de horas com «Recebido» e «Pagar»; a visão geral da empresa tem os cartões das contas (receitas, despesas, líquido do mês e do ano, por receber, por pagar); um cartão próprio do solidtime nas Apps ligadas com o «Dados a partir de»; marcar como pago por mês e a janela «Pagar a uma pessoa»; a página Horas é só os filtros e a tabela dos registos
