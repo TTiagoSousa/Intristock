@@ -1,0 +1,1061 @@
+// Mercados → Mapa do mundo: o mapa a ocupar a janela, com a barra da direita
+
+// Os separadores por cima do mapa: os fixados (passam à linha de baixo se não couberem), o «+» e, à direita, o menu
+// com todos
+.World_Map_Header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.World_Map_Tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.World_Map_Tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--world-map-control-text);
+
+  &:hover { background-color: var(--world-map-row-hover); }
+
+  &.Active {
+    border-color: var(--world-map-panel-border);
+    background-color: var(--world-map-panel-background);
+    color: var(--world-map-text);
+  }
+}
+
+.World_Map_Tab_Name,
+.World_Map_Tab_Caret,
+.World_Map_Tab_Add,
+.World_Map_Tabs_All_Button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.World_Map_Tab_Name {
+  max-width: 220px;
+  height: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .World_Map_Tab.Active & { padding-right: 4px; font-weight: 500; }
+}
+
+.World_Map_Tab_Caret {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  border-radius: 6px;
+  color: var(--world-map-muted);
+
+  &:hover,
+  &[aria-expanded='true'] { background-color: var(--world-map-row-hover); color: var(--world-map-text); }
+}
+
+.World_Map_Tab_Input {
+  flex: none;
+  width: 180px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--world-map-link);
+  border-radius: 8px;
+  background-color: var(--world-map-panel-background);
+  color: var(--world-map-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.World_Map_Tab_Add {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--world-map-muted);
+  font-size: 18px;
+  line-height: 1;
+
+  &:hover:not(:disabled) { background-color: var(--world-map-row-hover); color: var(--world-map-text); }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+
+.World_Map_Tabs_All {
+  position: relative;
+  flex: none;
+}
+
+.World_Map_Tabs_All_Button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 8px;
+  color: var(--world-map-control-text);
+  font-size: 13px;
+
+  &:hover,
+  &.Active { background-color: var(--world-map-row-hover); color: var(--world-map-text); }
+}
+
+.World_Map_Tabs_Menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 10px;
+  background-color: var(--world-map-panel-background);
+  box-shadow: var(--world-map-shadow);
+
+  button[role='menuitem'] {
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--world-map-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled) { background-color: var(--world-map-row-hover); }
+    &:disabled { color: var(--world-map-muted); cursor: default; }
+    &.Danger { color: var(--world-map-quad-4); }
+  }
+}
+
+.World_Map_Tabs_List {
+  right: 0;
+  left: auto;
+  width: 280px;
+  max-height: min(420px, calc(100dvh - 200px));
+  overflow-y: auto;
+}
+
+.World_Map_Tabs_Hint {
+  padding: 6px 10px 8px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Tabs_Row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+
+  &:hover { background-color: var(--world-map-row-hover); }
+
+  &.Active .World_Map_Tabs_Row_Name { color: var(--world-map-link); font-weight: 500; }
+
+  .World_Map_Tabs_Row_Name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover { background: none !important; }
+  }
+}
+
+.World_Map_Tabs_Pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--world-map-muted);
+  cursor: pointer;
+
+  &:hover { color: var(--world-map-text); }
+  &.Pinned { color: var(--world-map-link); }
+}
+
+.World_Map_Tabs_New {
+  margin-top: 4px;
+  border-top: 1px solid var(--world-map-panel-border) !important;
+  border-radius: 0 0 6px 6px !important;
+  color: var(--world-map-link) !important;
+}
+
+// A página: a barra dos separadores e, por baixo, o mapa a ocupar o resto
+.World_Map_Page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100dvh - 96px);
+  min-height: 520px;
+}
+
+.World_Map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 14px;
+  background-color: var(--world-map-space);
+}
+
+.World_Map_Canvas {
+  position: absolute;
+  inset: 0;
+}
+
+// Os tipos (cada um com a cor dele) servem a legenda, as listas e o ponto do evento
+.Quad_1 { --world-map-quad: var(--world-map-quad-1); }
+.Quad_2 { --world-map-quad: var(--world-map-quad-2); }
+.Quad_3 { --world-map-quad: var(--world-map-quad-3); }
+.Quad_4 { --world-map-quad: var(--world-map-quad-4); }
+
+.World_Map_Row_Dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--world-map-quad, var(--world-map-muted));
+}
+
+// O símbolo de uma base (o mesmo do mapa), nas Camadas e no painel
+.World_Map_Base_Symbol { flex: none; }
+
+.World_Map_Row .World_Map_Base_Symbol { margin-top: 2px; }
+
+// A legenda da borda das estrangeiras, nas Camadas (não se escolhe)
+.World_Map_Check_Note {
+  color: var(--world-map-muted);
+  cursor: default;
+
+  &:hover { background-color: transparent; }
+}
+
+// Quantas bases de cada tipo tem o país
+.World_Map_Base_Kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  color: var(--world-map-control-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  span { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+// «Estrangeira», ao lado de quem opera a base
+.World_Map_Foreign {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--world-map-base-foreign);
+  border-radius: 4px;
+  color: var(--world-map-base-foreign);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+// A barra de cima e a de baixo (as Camadas), a flutuar sobre o mapa
+.World_Map_Toolbar,
+.World_Map_Bottom {
+  position: absolute;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+}
+
+.World_Map_Toolbar { top: 12px; }
+.World_Map_Bottom { bottom: 12px; }
+
+.World_Map_Choice {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--world-map-control-border);
+  border-radius: 10px;
+  background-color: var(--world-map-control-background);
+  backdrop-filter: blur(8px);
+
+  button {
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--world-map-control-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover { color: var(--world-map-text); }
+
+    &.Active {
+      background-color: var(--world-map-control-active-background);
+      color: var(--world-map-control-active-text);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.World_Map_Toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--world-map-control-border);
+  border-radius: 10px;
+  background-color: var(--world-map-control-background);
+  backdrop-filter: blur(8px);
+  color: var(--world-map-control-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover { color: var(--world-map-text); }
+}
+
+.World_Map_Toggle.Active {
+  border-color: var(--world-map-control-active-background);
+  color: var(--world-map-text);
+}
+
+// As Camadas: o menu abre por cima do botão
+.World_Map_Layers { position: relative; }
+
+.World_Map_Layers_Menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: min(560px, calc(100dvh - 260px));
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 12px;
+  background-color: var(--world-map-panel-background);
+  box-shadow: var(--world-map-shadow);
+  color: var(--world-map-text);
+}
+
+.World_Map_Layers_Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--world-map-panel-border);
+}
+
+.World_Map_Layers_Title { font-size: 14px; font-weight: 500; }
+
+.World_Map_Layers_Body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.World_Map_Layers_Section {
+  padding: 8px 8px 4px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Layers_Group + .World_Map_Layers_Group { margin-top: 4px; }
+
+// A pesquisa por baixo do título
+.World_Map_Layers_Search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 8px 0;
+  padding: 0 10px;
+  height: 32px;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 8px;
+  color: var(--world-map-muted);
+
+  &:focus-within { border-color: var(--world-map-control-active-background); }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--world-map-text);
+    font: inherit;
+    font-size: 13px;
+
+    &::placeholder { color: var(--world-map-muted); }
+  }
+}
+
+// Cada secção: o cabeçalho (a caixa liga tudo, o resto abre) e, aberta, as linhas
+.World_Map_Layers_Block + .World_Map_Layers_Block {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--world-map-panel-border);
+}
+
+.World_Map_Layers_Block_Head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-radius: 6px;
+
+  &:hover { background-color: var(--world-map-row-hover); }
+
+  > input {
+    margin: 0;
+    accent-color: var(--world-map-control-active-background);
+  }
+}
+
+.World_Map_Layers_Block_Toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--world-map-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+
+  svg:last-child {
+    flex: none;
+    color: var(--world-map-muted);
+    transition: transform 160ms ease-out;
+  }
+
+  &[aria-expanded='true'] svg:last-child { transform: rotate(90deg); }
+
+  &:focus-visible {
+    outline: 2px solid var(--world-map-control-active-background);
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+}
+
+.World_Map_Layers_Block_Body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 8px 20px;
+}
+
+.World_Map_Layers_Note {
+  margin: 0;
+  padding: 4px 8px 0;
+  color: var(--world-map-control-text);
+  font-size: 12px;
+}
+
+.World_Map_Layers_Empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--world-map-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+// As fontes dos dados, recolhidas no fundo
+.World_Map_Layers_Sources {
+  border-top: 1px solid var(--world-map-panel-border);
+
+  summary {
+    padding: 10px 16px;
+    color: var(--world-map-muted);
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover { color: var(--world-map-text); }
+  }
+
+  .World_Map_Credit { padding: 0 16px 12px; }
+}
+
+.World_Map_Check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover { background-color: var(--world-map-row-hover); }
+
+  input {
+    margin: 0;
+    accent-color: var(--world-map-control-active-background);
+  }
+}
+
+// As definições do mapa: cada opção com uma linha a explicar
+.World_Map_Settings_Menu { width: 280px; }
+
+.World_Map_Check_Option {
+  align-items: flex-start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+
+  input { margin-top: 2px; }
+}
+
+.World_Map_Check_Hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Check_Group { font-weight: 500; }
+.World_Map_Check_Root { padding-left: 28px; color: var(--world-map-control-text); }
+.World_Map_Check_Label { flex: 1; }
+
+.World_Map_Check_Count {
+  color: var(--world-map-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.World_Map_Link_Button,
+.World_Map_More {
+  border: 0;
+  background: none;
+  color: var(--world-map-link);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:disabled { color: var(--world-map-muted); cursor: default; }
+}
+
+.World_Map_More {
+  align-self: flex-start;
+  padding: 8px;
+  font-size: 13px;
+}
+
+
+.World_Map_Status {
+  color: var(--world-map-muted);
+  font-size: 12px;
+  text-shadow: 0 0 4px var(--world-map-space);
+}
+
+// A dica ao passar o rato (o deck.gl põe-na num div dele)
+.World_Map_Tooltip {
+  max-width: 280px;
+  padding: 8px 10px !important;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 8px;
+  background-color: var(--world-map-tooltip-background) !important;
+  box-shadow: var(--world-map-shadow);
+  color: var(--world-map-text) !important;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+// A barra da direita: só com um evento ou um país escolhido, por cima do mapa
+.World_Map_Panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 360px;
+  max-width: 100%;
+  background-color: var(--world-map-panel-background);
+  box-shadow: var(--world-map-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--world-map-panel-border);
+  color: var(--world-map-text);
+}
+
+.World_Map_Panel_Head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.World_Map_Kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Panel_Title {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.World_Map_Close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--world-map-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover { color: var(--world-map-text); }
+}
+
+.World_Map_Lead,
+.World_Map_Credit {
+  margin: 0;
+  color: var(--world-map-muted);
+  font-size: 13px;
+  line-height: 1.5;
+
+  a { color: inherit; }
+}
+
+.World_Map_Credit { font-size: 12px; }
+
+.World_Map_Quads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.World_Map_Quad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--world-map-panel-border);
+  border-radius: 10px;
+}
+
+.World_Map_Quad_Label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Quad_Value {
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.World_Map_Section {
+  margin: 8px 0 0;
+  color: var(--world-map-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+// Dentro de uma secção (as ameaças de um país: famílias, ataques, vítimas, pontos)
+.World_Map_Subsection {
+  margin: 4px 0 0;
+  color: var(--world-map-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.World_Map_List,
+.World_Map_Places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.World_Map_Places li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--world-map-panel-border);
+  font-size: 13px;
+}
+
+.World_Map_Row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background-color: var(--world-map-row-hover); }
+
+  .World_Map_Row_Dot { margin-top: 6px; }
+}
+
+.World_Map_Row_Body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.World_Map_Row_Title { font-size: 13px; }
+
+.World_Map_Row_Actors,
+.World_Map_Row_Meta {
+  overflow: hidden;
+  color: var(--world-map-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.World_Map_Row_Count {
+  color: var(--world-map-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.World_Map_Facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 13px;
+
+  dt { color: var(--world-map-muted); }
+  dd { margin: 0; }
+}
+
+.World_Map_Source {
+  align-self: flex-start;
+  color: var(--world-map-link);
+  font-size: 13px;
+}
+
+// O popup de um ponto (evento ou base), preso ao sítio dele no mapa
+.World_Map_Popup {
+  z-index: 3;
+
+  .maplibregl-popup-content {
+    padding: 14px 16px;
+    border: 1px solid var(--world-map-panel-border);
+    border-radius: 12px;
+    background-color: var(--world-map-tooltip-background);
+    box-shadow: var(--world-map-shadow);
+    color: var(--world-map-text);
+    font: inherit;
+  }
+
+  .maplibregl-popup-close-button {
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    color: var(--world-map-muted);
+    font-size: 18px;
+    line-height: 1;
+
+    &:hover { background-color: var(--world-map-row-hover); color: var(--world-map-text); }
+  }
+
+  &.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  &.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  &.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--world-map-tooltip-background); }
+  &.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+  &.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  &.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--world-map-tooltip-background); }
+  &.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--world-map-tooltip-background); }
+  &.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--world-map-tooltip-background); }
+}
+
+.World_Map_Card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 240px;
+  padding-right: 20px;
+}
+
+.World_Map_Card_Title {
+  margin: -4px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.World_Map_Card_Links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+// Os cabos: o traço na cor de cada um (a da TeleGeography) e o ponto de chegada
+.World_Map_Cable_Swatch {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+// Na legenda das Camadas, um traço com as cores dos cabos (não há uma só)
+.World_Map_Cable_Swatch_Legend {
+  background: linear-gradient(90deg, var(--world-map-quad-1), var(--world-map-base-naval), var(--world-map-quad-3));
+}
+
+.World_Map_Landing_Dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--world-map-cable-landing-ring);
+  border-radius: 50%;
+  background-color: var(--world-map-cable-landing);
+  box-shadow: 0 0 0 1px var(--world-map-cable-landing);
+}
+
+.World_Map_Card_Note {
+  margin: 0;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Card_List {
+  display: block;
+  margin-top: 2px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+}
+
+.World_Map_Card_Cables {
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--world-map-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background-color: var(--world-map-row-hover); }
+  }
+}
+
+// As sanções: o quadrado na cor do país (os mesmos alfas do mapa, `worldMapStyle.ts`), a legenda e a lista no painel
+.World_Map_Sanction_Swatch {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--world-map-sanction);
+  border-radius: 2px;
+
+  &.Level_targeted { background-color: color-mix(in srgb, var(--world-map-sanction) 18%, transparent); }
+  &.Level_arms { background-color: color-mix(in srgb, var(--world-map-sanction) 33%, transparent); }
+  &.Level_sectoral { background-color: color-mix(in srgb, var(--world-map-sanction) 50%, transparent); }
+}
+
+.World_Map_Sanction_Legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px 4px 32px;
+  color: var(--world-map-muted);
+  font-size: 12px;
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.World_Map_Sanction_Level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--world-map-text);
+  font-size: 13px;
+}
+
+.World_Map_Sanctions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.World_Map_Sanction_By {
+  color: var(--world-map-sanction);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+// Os focos de incêndio: a bola na cor da força (as do mapa, `worldMapStyle.ts`)
+.World_Map_Fire_Dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+
+  &.Level_weak { background-color: var(--world-map-fire-weak); }
+  &.Level_medium { background-color: var(--world-map-fire-medium); }
+  &.Level_strong { background-color: var(--world-map-fire-strong); }
+}
+
+// As ameaças informáticas: a bola na cor da categoria (as do mapa, `worldMapStyle.ts`)
+.World_Map_Threat_Dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--world-map-threat-ring);
+
+  &.Category_c2 { background-color: var(--world-map-threat-c2); }
+  &.Category_malware { background-color: var(--world-map-threat-malware); }
+  &.Category_phishing { background-color: var(--world-map-threat-phishing); }
+  &.Category_attacker { background-color: var(--world-map-threat-attacker); }
+  // As vítimas de ransomware são um anel; os ataques DDoS, um traço
+  &.Category_ransomware {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--world-map-threat-ransomware);
+  }
+  &.Category_ddos {
+    height: 3px;
+    border-radius: 2px;
+    background-color: var(--world-map-threat-ddos-7);
+    box-shadow: none;
+  }
+  &.Category_intel { background-color: var(--world-map-threat-intel); }
+}
+
+// O estado de cada fonte das ameaças (as com chave dizem quando falta)
+.World_Map_Threat_Sources {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 8px 4px 32px;
+  list-style: none;
+  color: var(--world-map-muted);
+  font-size: 12px;
+
+  > li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  > li > span:last-child { font-variant-numeric: tabular-nums; }
+  > .Status_ok { color: var(--world-map-text); }
+  > li > span:last-child { white-space: nowrap; }
+  > .World_Map_Threat_Hint { margin-top: 4px; }
+}
+
+// Os controlos do MapLibre (zoom, bússola, créditos) com as cores do mapa
+.World_Map .maplibregl-ctrl-group {
+  border: 1px solid var(--world-map-control-border);
+  background-color: var(--world-map-control-background);
+  box-shadow: none;
+
+  button + button { border-top-color: var(--world-map-control-border); }
+}
+
+.World_Map .maplibregl-ctrl-attrib {
+  background-color: var(--world-map-control-background);
+  color: var(--world-map-muted);
+
+  a { color: inherit; }
+}
+
+@media (max-width: 720px) {
+  .World_Map_Panel { top: auto; width: 100%; height: 60%; border-left: 0; border-top: 1px solid var(--world-map-panel-border); }
+}

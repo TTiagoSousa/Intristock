@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [3.0.0] - 2026-12-17
+
+### Added
+- **companies**: suppliers and clients (also from the prop firm catalog) and groups, items, payments and receipts with taxes, other currencies and documents, average-cost stock, depreciating assets, bank accounts with balances and the monthly summary; the overview with income, expenses, net for the month and the year, to receive and to pay
+- **companies**: roles with the permissions they grant, members with or without an account, invitations, salaries and freelance pay proposed and accepted by the member, contracts and documents, upcoming payments and the confirmation of each payment received
+- **time tracking**: connected to solidtime; client rates from a date, monthly or by-the-hour clients, hour packs, tips, payouts to each person with a share per client and the credit left over, editable payment dates, and the expected date each client pays
+- **finances**: income, expenses (with items, categories and subscriptions), debts and portfolios, each with its dashboard in EUR, USD, GBP or BRL at each day's and hour's rate
+- **portfolios**: Trading 212 and Bybit accounts, manual buys and sells of stocks, ETFs and crypto (also paid with stablecoins or from outside), motorcycles valued from listings, savings accounts and term deposits with the bank's rules, returns and allocation
+- **portfolios**: growth since the start, this year and this month on the total card, and new Positions, Asset (candle chart with the buys and the average cost), Income and Analysis (monthly returns, drawdowns, exposure and concentration) pages
+- **markets**: a world map with GDELT events, military bases, submarine cables, sanctions, fires and cyber threats, with saved tabs
+- **trading**: a strategy simulator on Binance, Coinbase and Bybit candles, with the chart and live tests with paper orders; the report is being rebuilt
+- **calculators**: compound interest with saved simulations
+- **administration**: users, external APIs, taxes, platforms (banks, brokers, exchanges and prop firms), in-app updates one version at a time and encrypted full-installation backups created, downloaded and restored from the app
+- **installation**: one line installs everything on a Proxmox VM, with signed releases, verified backups, a stale-backup warning, `intristock-restore` and an encrypted off-site copy of the configuration
+
+### Removed
+- **call center**: the data tables, leads, the Shopify connection and the `/w/` workspace; the module is disabled in the database
+- **trading**: the simulation report (Summary and Trades are empty until the rebuild)
+
+### Notes
+- The repository history restarts at this version: v2.0.0 is no longer published. An install on v2.0.0 updates to this one with nothing to do by hand.
+
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/TTiagoSousa/Intristock/releases/tag/v3.0.0
