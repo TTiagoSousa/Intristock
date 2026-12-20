@@ -7,12 +7,10 @@
 // ============================================================
 
 // --- números ---------------------------------------------------------------
-// Todos os valores da app são mono e tabulares: as colunas alinham sempre
-// e o produto lê-se como instrumento, não como texto corrido.
-// Números na letra do texto, com algarismos tabulares: as colunas alinham sem
-// a cara de máquina de escrever do mono (que fica para símbolos e códigos)
+// Todos os valores da app em Geist Mono, tabulares: as colunas alinham sempre e o produto
+// lê-se como instrumento, não como texto corrido
 .Num{
-  font-family: Font.$font_family_sans;
+  font-family: Font.$font_family_mono;
   font-variant-numeric: tabular-nums;
 }
 
@@ -32,7 +30,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: Font.$font_family_sans;
+  font-family: Font.$font_family_mono;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   font-size: var(--text-xs);
@@ -83,7 +81,7 @@
     background-color: currentColor;
   }
 
-  &.Ok{ background-color: var(--gain-soft); color: var(--gain); }
+  &.Ok{ background-color: var(--success-soft); color: var(--success); }
   &.Bad{ background-color: var(--loss-soft); color: var(--loss); }
   &.Warn{ background-color: var(--warn-soft); color: var(--warn); }
   &.Info{ background-color: var(--accent-soft); color: var(--accent); }
@@ -157,16 +155,16 @@ $wave-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
   padding: 16px 20px;
 
   .Tile_Value{
-    font-family: Font.$font_family_sans;
+    font-family: Font.$font_family_mono;
     font-variant-numeric: tabular-nums;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 500;
     line-height: 1.1;
-    letter-spacing: -.01em;
+    letter-spacing: -.02em;
     color: var(--text);
   }
 
-  &.Big .Tile_Value{ font-size: 32px; }
+  &.Big .Tile_Value{ font-size: 30px; }
 
   // Reserva sempre a linha, para os números dos cartões ficarem à mesma altura
   .Tile_Foot{
@@ -186,14 +184,14 @@ $wave-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' v
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 8px;   // os contentores das páginas já põem 16 de gap: 24 até ao conteúdo
 
   h1{
     font-family: Font.$font_family_sans;
-    font-size: 28px;
-    font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -.015em;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.02em;
     color: var(--text);
   }
 

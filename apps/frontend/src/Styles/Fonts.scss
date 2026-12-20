@@ -1,7 +1,6 @@
-// IBM Plex Sans: todo o texto (títulos, navegação, botões, campos)
-// IBM Plex Mono: todos os números, símbolos e variações
-// A mesma família nos dois, desenhada para ler tabelas e números ao lado de texto
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+// Geist: todo o texto (títulos, navegação, botões, campos) — estreita e exata, lê-se bem pequena
+// Geist Mono: todos os números (valores, percentagens, datas em tabela) — o «instrumento» do IntriStock
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
 
-$font_family_sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-$font_family_mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+$font_family_sans: 'Geist', 'Segoe UI', system-ui, sans-serif;
+$font_family_mono: 'Geist Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;

@@ -153,8 +153,8 @@
   // Valores em coluna alinham por baixo uns dos outros
   .Amount,
   .Numeric{
-    font-family: Font.$font_family_sans;
-    font-variant-numeric: tabular-nums;
+    font-family: Font.$font_family_mono;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }

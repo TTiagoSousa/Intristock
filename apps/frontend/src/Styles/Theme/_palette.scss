@@ -5,74 +5,86 @@
 // Ninguém fora de _core.scss deve usar estas variáveis.
 // ============================================================
 
-// Neutros do claro: o papel de um livro-razão, um cinzento com um fio de verde
-// (nem creme, nem azul). O texto apagado (500) e o secundário (600) passam os 4,5:1.
-$gray-50:   #f8f9f7;
-$gray-100:  #f1f2ef;
-$gray-200:  #e9ebe7;
-$gray-300:  #dfe2dd;
-$gray-400:  #c9cdc6;
-$gray-500:  #5f6561;
-$gray-600:  #444a46;
-$gray-text: #161917;
+// Neutros do claro (19 dez 2026, o redesenho): o mesmo cinzento frio do escuro, ao contrário.
+// O fundo um degrau abaixo dos cartões brancos, que assentam numa linha fina (não numa sombra);
+// a barra lateral no 50, os campos brancos. Os títulos no 950, o texto no 700, o apagado no 500.
+$gray-50:   #f8f9fb;
+$gray-100:  #f3f5f8;
+$gray-150:  #eef1f5;
+$gray-200:  #e8ebf0;
+$gray-300:  #dfe3e9;
+$gray-400:  #c6cdd7;
+$gray-500:  #737e8e;
+$gray-700:  #4a5462;
+$gray-950:  #121821;
+$blue-50:   #e9f0fd;
 
-// Neutros do escuro: o mesmo papel à noite. Degraus visíveis entre o fundo, o
-// cartão e o que está por cima, porque no escuro a profundidade vem daí
-$ink-1000: #111312;
-$ink-950:  #191b1a;
-$ink-900:  #1f2220;
-$ink-850:  #272a28;
-$ink-800:  #2e322f;
-$ink-700:  #3c413d;
-$ink-text:   #e8ebe8;
-$ink-text-2: #a7aea9;
-$ink-text-3: #8c938e;
+// Neutros do escuro (19 dez 2026, a imagem do utilizador em Study/Falcon/image.png): um azul-ardósia
+// muito escuro. A barra lateral é a mais funda, o fundo da página um degrau acima, os painéis
+// por cima e os mini-cartões dentro deles um meio-degrau abaixo do painel, com uma linha
+$ink-1000: #0a0d12;   // a barra lateral
+$ink-975:  #0e1116;   // o fundo da página e o topo
+$ink-950:  #151a21;   // os painéis (cartões)
+$ink-925:  #11161d;   // os mini-cartões dentro de um painel, os campos
+$ink-900:  #121821;   // o hover na barra
+$ink-850:  #1c222b;   // o que fica por cima (separadores, tooltips, badges)
+$ink-825:  #18263a;   // a secção escolhida na barra (um azul fundo)
+$ink-800:  #232a34;   // a linha de um painel e as linhas
+$ink-775:  #1c232c;   // a linha de um mini-cartão
+$ink-700:  #2a3341;   // a linha mais forte (botões)
+$ink-text:   #e6eaf0;
+$ink-text-2: #b4bdc9;
+$ink-text-3: #7d8898;
 // tinta escura por cima das cores claras do escuro (o acento, o verde, o vermelho)
-$ink-on-light: #111312;
+$ink-on-light: #0a0d12;
 
 $white: #ffffff;
 
-// Azul da marca — muda por tema: o mais escuro lê-se melhor sobre branco,
-// o mais claro respira sobre o azul-noite
-$blue-light: #2258c4;
-$blue-light-hover: #1c49a6;
-$blue-dark: #7ea3f3;
-$blue-dark-hover: #9bb8f6;
+// Azul da marca: no claro o primary da Falcon; no escuro o da imagem (o botão e as linhas)
+$blue: #2563eb;
+$blue-hover-light: #1d4fc4;
+$blue-dark: #5b9cff;
+$blue-hover-dark: #8dbbff;
 
-// Laranja da marca — reservado a "capital / retorno", nunca a ações
-$orange-light: #a8531a;
-$orange-dark:  #f08b4c;
+// Laranja (o orange da Falcon) — reservado a "capital / retorno", nunca a ações
+$orange-light: #c75a0e;   // escuro o bastante para texto pequeno sobre o branco
+$orange-dark:  #ffa266;
 
-// Linhas de séries (indicadores nos gráficos): longe do azul, do verde e do vermelho
-$violet-light: #7c4dcc;
+// Séries (linhas de indicadores): no claro o indigo, o teal e o pink da Falcon; no escuro os de antes
+$violet-light: #727cf5;
 $violet-dark:  #a98bf5;
-$teal-light:   #0b7a7e;
+$teal-light:   #02a8b5;
 $teal-dark:    #3cc6c9;
-$pink-light:   #c2407e;
+$pink-light:   #ff679b;
 $pink-dark:    #f07aae;
 
-// Estado (semântico de mercado, separado do azul da marca)
-$green-light: #087a4d;
+// Estado: no claro o success, o danger e o warning da Falcon (o verde é o tom de "hover"
+// dela, para o texto pequeno ainda se ler sobre o branco); no escuro os de antes
+$green-light: #0f9d58;
 $green-dark:  #35c98d;
-$red-light:   #c62f3b;
+$red-light:   #dc2626;
 $red-dark:    #f2585f;
-$amber-light: #96600f;
-$amber-dark:  #e0973a;
+$amber-light: #b7791f;
+$amber-dark:  #f5c04a;
 
-// Sombras: os cartões já têm borda, por isso a sombra é só um assento. No escuro a
-// profundidade vem dos degraus das superfícies; só o que flutua (menus, popovers) leva sombra
-$shadow-light:      0 1px 2px rgba(0, 0, 0, .04);
-$shadow-light-lift: 0 8px 24px rgba(0, 0, 0, .06);
-$shadow-light-pop:  0 2px 6px rgba(0, 0, 0, .05), 0 12px 32px rgba(0, 0, 0, .10);
+// Sombras do claro: quase nada — a profundidade vem dos degraus e das linhas, como no escuro.
+// Só o que flutua (menus, popovers) leva uma sombra a sério
+$shadow-light:      0 1px 2px rgba(18, 24, 33, .06);
+$shadow-light-card: 0 1px 2px rgba(18, 24, 33, .04);
+$shadow-light-lift: 0 6px 16px rgba(18, 24, 33, .08), 0 1px 3px rgba(18, 24, 33, .06);
+$shadow-light-pop:  0 12px 32px rgba(18, 24, 33, .14), 0 2px 6px rgba(18, 24, 33, .06);
 
+// No escuro, como antes: a profundidade vem dos degraus das superfícies e das bordas; só o
+// que flutua (menus, popovers) leva sombra
 $shadow-dark:       none;
+$shadow-dark-card:  none;
 $shadow-dark-lift:  0 8px 24px rgba(0, 0, 0, .4);
 $shadow-dark-pop:   0 12px 32px rgba(0, 0, 0, .5);
 
 // Véus por trás dos popovers e a grelha dos gráficos
-$scrim-light:        rgba(24, 24, 27, .44);
+$scrim-light:        rgba(18, 24, 33, .36);
 $scrim-dark:         rgba(4, 6, 10, .66);
-$scrim-strong-light: rgba(14, 14, 16, .64);
+$scrim-strong-light: rgba(18, 24, 33, .6);
 $scrim-strong-dark:  rgba(2, 3, 6, .82);
-$grid-light:         rgba(24, 24, 27, .07);
-$grid-dark:          rgba(236, 236, 238, .07);
+$grid-light:         rgba(18, 24, 33, .06);
+$grid-dark:          rgba(230, 234, 240, .06);

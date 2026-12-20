@@ -37,4 +37,5 @@
   &:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 
-.Company_Finance_Loss{ color: var(--loss); }
+// dentro do .Tile o valor já tem cor (.Tile .Tile_Value): por isso as duas classes
+.Tile .Tile_Value.Company_Finance_Loss{ color: var(--loss); }

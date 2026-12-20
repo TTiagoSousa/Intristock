@@ -32,6 +32,9 @@ const Finances = () => {
 
   return (
     <div className="Finances">
+      <div className="Page_Head">
+        <h1>{t('finances.title')}</h1>
+      </div>
       <div className="Grid Auto_190">
         <button type="button" className="Card Tile Wave_Tile Up Finances_Tile" onClick={() => navigate('/Finances/ganhos')}>
           <span className="Eyebrow">{t('finances.cardEarnings')}</span>

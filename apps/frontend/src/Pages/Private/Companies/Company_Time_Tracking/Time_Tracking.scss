@@ -95,7 +95,7 @@
   &.Bad{ color: var(--loss); }
 }
 
-.Time_Tracking_Error{ color: var(--loss); }
+.Time_Tracking_Error{ color: var(--danger); }
 
 .Time_Tracking_Link{
   font-size: 13px;
@@ -420,7 +420,7 @@
 .Time_App_Error{
   margin: 12px 16px 0;
   font-size: 12px;
-  color: var(--loss);
+  color: var(--danger);
 }
 
 // As definições em linhas: o nome e a explicação à esquerda, o controlo à direita

@@ -167,6 +167,9 @@ const Portfolio_Dashboard = () => {
 
   return (
     <div className="Portfolio_Dashboard">
+      <div className="Page_Head">
+        <h1>{t('menu.portfolio')}</h1>
+      </div>
       {/* Enquanto carrega, os cartões já no sítio, a piscar */}
       {loading && (
         <div className="Portfolio_Tiles" aria-busy="true">

@@ -13,42 +13,75 @@
 
 $core: (
   // --- superfícies, da mais funda para a mais saliente ---
-  'bg':          (light: P.$gray-100,  dark: P.$ink-1000),
+  'bg':          (light: P.$gray-100,  dark: P.$ink-975),
   'surface':     (light: P.$white,     dark: P.$ink-950),
-  'surface-2':   (light: P.$gray-50,   dark: P.$ink-900),
-  'surface-3':   (light: P.$gray-200,  dark: P.$ink-850),
+  'surface-2':   (light: P.$gray-50,   dark: P.$ink-925),
+  'surface-3':   (light: P.$gray-150,  dark: P.$ink-850),
+  // o fundo de um campo (input, select): branco no claro, um degrau acima do cartão no escuro
+  'field':       (light: P.$white,     dark: P.$ink-925),
 
   // --- linhas ---
-  'line':        (light: P.$gray-300,  dark: P.$ink-800),
-  'line-strong': (light: P.$gray-400,  dark: P.$ink-700),
+  'line':        (light: P.$gray-200,  dark: P.$ink-800),
+  'line-strong': (light: P.$gray-300,  dark: P.$ink-700),
+  // a borda de um cartão: uma linha fina nos dois temas (a profundidade vem dos degraus)
+  'card-edge':   (light: P.$gray-200,  dark: P.$ink-800),
+
+  // um mini-cartão dentro de um cartão (os números da Visão geral): meio-degrau abaixo do
+  // painel, com uma linha, nos dois temas
+  'tile':        (light: P.$gray-50,   dark: P.$ink-925),
+  'tile-edge':   (light: P.$gray-200,  dark: P.$ink-775),
+  // o painel que leva os mini-cartões: no claro o fundo suave de sempre, no escuro o do painel
+  // (um degrau acima dos mini-cartões, como na imagem)
+  'tile-panel':  (light: P.$white,     dark: P.$ink-950),
+
+  // --- a barra lateral e o topo ---
+  // a barra um degrau à parte da página, com uma linha; a secção escolhida num fundo azul
+  // (claro no claro, fundo no escuro) com o texto azul ou branco; o topo assenta na página
+  'chrome':          (light: P.$gray-50,    dark: P.$ink-1000),
+  'chrome-edge':     (light: P.$gray-200,   dark: P.$ink-800),
+  'header-edge':     (light: transparent,   dark: transparent),
+  'nav-hover':       (light: P.$gray-150,   dark: P.$ink-900),
+  'nav-active':      (light: P.$blue-50,    dark: P.$ink-825),
+  'nav-active-text': (light: P.$blue,       dark: P.$white),
 
   // --- texto, do mais forte para o mais apagado ---
-  'text':        (light: P.$gray-text, dark: P.$ink-text),
-  'text-2':      (light: P.$gray-600,  dark: P.$ink-text-2),
+  'text':        (light: P.$gray-950,  dark: P.$ink-text),
+  'text-2':      (light: P.$gray-700,  dark: P.$ink-text-2),
   'text-3':      (light: P.$gray-500,  dark: P.$ink-text-3),
 
   // --- azul da marca ---
-  'accent':       (light: P.$blue-light,       dark: P.$blue-dark),
-  'accent-hover': (light: P.$blue-light-hover, dark: P.$blue-dark-hover),
-  'accent-soft':  (light: rgba(P.$blue-light, .10), dark: rgba(P.$blue-dark, .14)),
-  'accent-line':  (light: rgba(P.$blue-light, .30), dark: rgba(P.$blue-dark, .36)),
+  'accent':       (light: P.$blue,             dark: P.$blue-dark),
+  'accent-hover': (light: P.$blue-hover-light, dark: P.$blue-hover-dark),
+  'accent-soft':  (light: rgba(P.$blue, .12), dark: rgba(P.$blue-dark, .14)),
+  'accent-line':  (light: rgba(P.$blue, .30), dark: rgba(P.$blue-dark, .36)),
   // cor do texto POR CIMA do azul — no escuro o azul é claro, por isso é tinta escura
   'accent-ink':   (light: P.$white,    dark: P.$ink-on-light),
   // texto por cima do verde ou do vermelho cheios (alertas, botão de apagar)
   'solid-ink':    (light: P.$white,    dark: P.$ink-on-light),
 
   // --- estado ---
-  'gain':      (light: P.$green-light, dark: P.$green-dark),
-  'gain-soft': (light: rgba(P.$green-light, .12), dark: rgba(P.$green-dark, .15)),
-  'loss':      (light: P.$red-light,   dark: P.$red-dark),
-  'loss-soft': (light: rgba(P.$red-light, .12), dark: rgba(P.$red-dark, .15)),
+  // nos dois temas: a ganhar azul, a perder laranja (o amarelo é o aviso, o vermelho apagar)
+  'gain':      (light: P.$blue,         dark: P.$blue-hover-dark),
+  'gain-soft': (light: rgba(P.$blue, .1), dark: rgba(P.$blue-hover-dark, .15)),
+  'loss':      (light: P.$orange-light, dark: P.$orange-dark),
+  'loss-soft': (light: rgba(P.$orange-light, .1), dark: rgba(P.$orange-dark, .15)),
+  // apagar e os erros ficam sempre no vermelho, nos dois temas (no escuro a perda é laranja)
+  'danger':      (light: P.$red-light,   dark: P.$red-dark),
+  'danger-soft': (light: rgba(P.$red-light, .12), dark: rgba(P.$red-dark, .15)),
+  // as velas ficam no verde e no vermelho de sempre, nos dois temas (a convenção dos gráficos)
+  'candle-up':   (light: P.$green-light, dark: P.$green-dark),
+  'candle-down': (light: P.$red-light,   dark: P.$red-dark),
+  // o que correu bem ou está ligado (ativo, feito, a correr, a condição cumprida): verde. Não é
+  // dinheiro — o dinheiro ganho é o 'gain'
+  'success':      (light: P.$green-light, dark: P.$green-dark),
+  'success-soft': (light: rgba(P.$green-light, .1), dark: rgba(P.$green-dark, .15)),
   'warn':      (light: P.$amber-light, dark: P.$amber-dark),
   'warn-soft': (light: rgba(P.$amber-light, .14), dark: rgba(P.$amber-dark, .16)),
   'gold':      (light: P.$orange-light, dark: P.$orange-dark),
   'gold-soft': (light: rgba(P.$orange-light, .12), dark: rgba(P.$orange-dark, .15)),
   // barras de um histograma por cima das velas (o perfil de volume): fora e dentro do destaque
-  'accent-faint': (light: rgba(P.$blue-light, .22), dark: rgba(P.$blue-dark, .26)),
-  'accent-mid':   (light: rgba(P.$blue-light, .55), dark: rgba(P.$blue-dark, .6)),
+  'accent-faint': (light: rgba(P.$blue, .22), dark: rgba(P.$blue-dark, .26)),
+  'accent-mid':   (light: rgba(P.$blue, .55), dark: rgba(P.$blue-dark, .6)),
   'gold-faint':   (light: rgba(P.$orange-light, .22), dark: rgba(P.$orange-dark, .26)),
   'gold-mid':     (light: rgba(P.$orange-light, .55), dark: rgba(P.$orange-dark, .6)),
 
@@ -56,12 +89,14 @@ $core: (
   'violet':    (light: P.$violet-light, dark: P.$violet-dark),
   'teal':      (light: P.$teal-light,   dark: P.$teal-dark),
   'pink':      (light: P.$pink-light,   dark: P.$pink-dark),
+  'green':     (light: P.$green-light,  dark: P.$green-dark),
 
   // --- profundidade e foco ---
   'shadow':      (light: P.$shadow-light,      dark: P.$shadow-dark),
+  'shadow-card': (light: P.$shadow-light-card, dark: P.$shadow-dark-card),
   'shadow-lift': (light: P.$shadow-light-lift, dark: P.$shadow-dark-lift),
   'shadow-pop':  (light: P.$shadow-light-pop,  dark: P.$shadow-dark-pop),
-  'ring':        (light: 0 0 0 3px rgba(P.$blue-light, .30), dark: 0 0 0 3px rgba(P.$blue-dark, .34)),
+  'ring':        (light: 0 0 0 3px rgba(P.$blue, .25), dark: 0 0 0 3px rgba(P.$blue-dark, .34)),
   'scrim':       (light: P.$scrim-light, dark: P.$scrim-dark),
   'scrim-strong': (light: P.$scrim-strong-light, dark: P.$scrim-strong-dark),
   'grid-line':   (light: P.$grid-light, dark: P.$grid-dark)
@@ -74,11 +109,11 @@ $core: (
 // ============================================================
 
 $constants: (
-  // cantos na grelha de 4: um cartão (12) com um controlo dentro (8), as etiquetas (6)
-  'radius':    12px,
-  'radius-sm': 8px,
-  'radius-lg': 16px,
-  'radius-xs': 6px,
+  // cantos: o cartão (10), os botões e os campos (6), o que vai dentro deles (4)
+  'radius':    10px,
+  'radius-sm': 6px,
+  'radius-lg': 12px,
+  'radius-xs': 4px,
 
   // escala de texto (tamanho / altura da linha)
   'text-xs':      12px,
