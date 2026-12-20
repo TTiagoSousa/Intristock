@@ -265,18 +265,27 @@ class Simulation(PlanningMixin, PositionsMixin, LiquidationMixin, Prepared):
                 for rule, count in enumerate(np.bincount(candidate_rules[cursor:], minlength=len(self.entries))):
                     self.signals_by_rule[rule] += int(count)
                 funnel["noCapital"] += total - cursor
+                if cursor < total:
+                    self.last_signal = (int(candidate_bars[-1]), int(candidate_rules[-1]), "noCapital")
                 break
 
             bar, rule = int(candidate_bars[cursor]), int(candidate_rules[cursor])
             cursor += 1
             if cursor % 256 == 0:
                 self.main_progress((bar - first_bar) / span)
-            if journal is None:
+            if journal is None and cursor < total:
                 self.place(bar, rule)
+            elif journal is None:
+                # O último sinal: o que lhe aconteceu fica para o «Estado atual»
+                before = dict(funnel)
+                self.place(bar, rule)
+                self.last_signal = (bar, rule, self.outcome(before))
             else:
                 before = dict(funnel)
                 self.place(bar, rule)
-                journal.append({"kind": "signal", "bar": bar, "rule": rule, "outcome": self.outcome(before)})
+                outcome = self.outcome(before)
+                journal.append({"kind": "signal", "bar": bar, "rule": rule, "outcome": outcome})
+                self.last_signal = (bar, rule, outcome)
 
     def finish(self) -> tuple[list[Trade], dict, dict]:
         """Depois do ciclo: o resumo, o que o teste ao vivo mostra e as contas do ciclo."""
@@ -311,4 +320,13 @@ class Simulation(PlanningMixin, PositionsMixin, LiquidationMixin, Prepared):
             )
         if not self.lite:
             fill_trade_paths(trades, bars, minutes)
-        return trades, summary, {"orderStats": self.order_stats, "funnel": self.funnel, "addStats": self.add_stats}
+        last_signal = None
+        if self.last_signal is not None:
+            bar, rule, outcome = self.last_signal
+            last_signal = {"time": int(bars.time[bar]), "rule": rule + 1, "outcome": outcome}
+        return trades, summary, {
+            "orderStats": self.order_stats,
+            "funnel": self.funnel,
+            "addStats": self.add_stats,
+            "lastSignal": last_signal,
+        }

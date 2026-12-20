@@ -11,7 +11,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   background-color: var(--navbar-vertical-card-bg-color);
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--chrome-edge);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 
@@ -187,6 +187,11 @@
       padding-left: 32px;
 
       &::before{ left: 16px; }
+    }
+
+    // As vistas de uma simulação: recuadas por baixo do grupo, com o ícone no lugar da linha
+    &.Run_View{
+      padding-left: 16px;
     }
   }
 

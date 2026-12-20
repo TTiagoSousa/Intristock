@@ -144,10 +144,11 @@
   .Sim_Field_Wide{ grid-column: 1 / -1; }
 }
 
-// O resumo fica à vista enquanto se desce a página
+// O resumo fica à vista enquanto se desce a página, por baixo do cabeçalho fixo (48px)
+// com a mesma folga: com `top: 12px` entrava por baixo dele
 .Sim_Summary{
   position: sticky;
-  top: 12px;
+  top: calc(48px + 12px);
 
   @media (max-width: 1100px){ position: static; }
 }

@@ -503,6 +503,7 @@ also returns `total` and `net`: cash in minus cash out of every matching transac
 | GET | `/simulations` | findAll | user |
 | GET | `/simulations/:id` | findOne | user |
 | GET | `/simulations/:id/trades` | findTrades | user |
+| GET | `/simulations/:id/trades/summary` | summarizeTrades | user |
 | GET | `/simulations/:id/chart` | findChart | user |
 | POST | `/simulations/:id/cancel` | cancel | user |
 | DELETE | `/simulations/:id` | delete | user |

@@ -110,6 +110,54 @@ export interface Trades_Filter {
   maxPnlPct?: number;
 }
 
+// Os números dos trades de um filtro (o Diário): os fechados contam para a win rate e a
+// expectancy; os abertos são os que o motor fechou no fim (saída `end`)
+export interface Trades_Summary {
+  total: number;
+  closed: number;
+  wins: number;
+  winRate: number | null;
+  expectancyR: number | null;
+  rTrades: number;
+  open: { index: number; entryRule: number; side: 'long' | 'short'; r: number | null }[];
+}
+
+export const useTradesSummary = (runId: string | null, filter: Trades_Filter = {}) => {
+  const key = runId ? `${runId}|${JSON.stringify(filter)}` : '';
+  const [result, setResult] = useState<{ key: string; summary: Trades_Summary | null; failed: boolean }>({
+    key: '',
+    summary: null,
+    failed: false,
+  });
+
+  useEffect(() => {
+    if (!runId) return;
+    let cancelled = false;
+
+    http
+      .get(End_Points.Simulation_Trades_Summary_Endpoint(runId), { params: filter })
+      .then((response) => {
+        if (!cancelled) setResult({ key, summary: response.data, failed: false });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ key, summary: null, failed: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // A chave já resume o id e o filtro
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const fresh = result.key === key;
+  return {
+    summary: fresh ? result.summary : null,
+    failed: fresh && result.failed,
+    loading: Boolean(runId) && !fresh,
+  };
+};
+
 // Os trades de uma simulação acabada, dez por página
 export const useSimulationTrades = (
   runId: string | null,

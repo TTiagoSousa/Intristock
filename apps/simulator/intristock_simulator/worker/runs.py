@@ -7,6 +7,7 @@ ligações: as do processo principal não passam para os filhos.
 
 import json
 import logging
+import math
 import os
 import signal
 import sys
@@ -21,6 +22,24 @@ from ..market.candles import load_funding, load_minutes, to_bars
 from ..infra.config import load_config
 from ..infra.db import open_connection
 from ..engine import NoCandlesError, run
+from ..report import (
+    hour_by_entry_block,
+    hour_entry_block,
+    hour_exit_block,
+    hour_map_block,
+    hour_night_block,
+    hour_ranking_block,
+    hour_seasonality_block,
+    hour_weekday_block,
+    overview_block,
+    risk_r,
+    session_liquidity_block,
+    session_moments_block,
+    session_rules,
+    session_weekend_block,
+    session_work_block,
+    session_world_block,
+)
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +89,7 @@ TRADE_COLUMNS = (
     "partials",
     "adds",
     '"stopMoves"',
+    "r",
 )
 
 
@@ -147,6 +167,11 @@ def _naive(ms: int) -> datetime:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).replace(tzinfo=None)
 
 
+def _finite(value: float | None) -> float | None:
+    """Um número que o Postgres guarda: sem NaN nem infinitos."""
+    return value if value is not None and math.isfinite(value) else None
+
+
 def _load_run(conn: psycopg.Connection, run_id: str) -> dict:
     return conn.execute(
         """
@@ -172,8 +197,8 @@ def _set_progress(conn: psycopg.Connection, run_id: str, progress: int, info: di
             )
 
 
-def _save(conn: psycopg.Connection, run_id: str, trades, summary: dict) -> None:
-    # Os trades e o "concluída" entram juntos: ou fica tudo, ou nada
+def _save(conn: psycopg.Connection, run_id: str, trades, summary: dict, blocks: dict) -> None:
+    # Os trades, os blocos do relatório e o "concluída" entram juntos: ou fica tudo, ou nada
     with conn.transaction():
         with conn.cursor() as cursor:
             with cursor.copy(f'COPY "SimulationTrade" ({", ".join(TRADE_COLUMNS)}) FROM STDIN') as copy:
@@ -203,13 +228,36 @@ def _save(conn: psycopg.Connection, run_id: str, trades, summary: dict) -> None:
                             json.dumps(trade.partials) if trade.partials else None,
                             json.dumps(trade.adds) if trade.adds else None,
                             json.dumps(trade.stop_moves) if trade.stop_moves else None,
+                            # O resultado em R (nulo sem stop), para o Diário contar a expectancy com os filtros
+                            _finite(risk_r(trade)),
                         )
                     )
         saved = conn.execute(
             """UPDATE "SimulationRun"
-                   SET status = 'done', progress = 100, result = %s, error = NULL, "finishedAt" = now()
+                   SET status = 'done', progress = 100, result = %s, overview = %s, "hourMap" = %s, "hourRanking" = %s,
+                       "hourEntry" = %s, "hourExit" = %s, "hourWeekday" = %s, "hourSeasonality" = %s,
+                       "hourNight" = %s, "hourByEntry" = %s, "sessionWorld" = %s, "sessionMoments" = %s,
+                       "sessionWork" = %s, "sessionWeekend" = %s, "sessionLiquidity" = %s,
+                       error = NULL, "finishedAt" = now()
                  WHERE id = %s AND status = 'running'""",
-            (Jsonb(summary), run_id),
+            (
+                Jsonb(summary),
+                Jsonb(blocks["overview"]),
+                Jsonb(blocks["hourMap"]),
+                Jsonb(blocks["hourRanking"]),
+                Jsonb(blocks["hourEntry"]),
+                Jsonb(blocks["hourExit"]),
+                Jsonb(blocks["hourWeekday"]),
+                Jsonb(blocks["hourSeasonality"]),
+                Jsonb(blocks["hourNight"]),
+                Jsonb(blocks["hourByEntry"]),
+                Jsonb(blocks["sessionWorld"]),
+                Jsonb(blocks["sessionMoments"]),
+                Jsonb(blocks["sessionWork"]),
+                Jsonb(blocks["sessionWeekend"]),
+                Jsonb(blocks["sessionLiquidity"]),
+                run_id,
+            ),
         )
         # Mandaram cancelar enquanto gravava: a exceção desfaz os trades e quem chamou
         # marca-a cancelada
@@ -307,11 +355,32 @@ def execute(run_id: str) -> None:
                 last.update(progress=max(progress, last["progress"]), at=now, step=step)
 
         start_ms = int(_utc(job["fromDate"]).timestamp() * 1000)
-        trades, summary, _ = run(
+        trades, summary, stats = run(
             bars, minutes, job["strategy"], start_ms, on_progress, job["timeframe"], funding
         )
         _set_progress(conn, run_id, SIMULATED_AT, {"phase": "saving", "bars": len(bars), "trades": len(trades)})
-        _save(conn, run_id, trades, summary)
+        # As regras de sessão correm o motor outra vez (uma por regra), por isso vêm antes dos blocos
+        rules = session_rules(
+            bars, minutes, job["strategy"], start_ms, job["timeframe"], funding, trades, summary, check
+        )
+        overview = overview_block(trades, summary, minutes, job["strategy"], start_ms, stats["lastSignal"])
+        blocks = {
+            "overview": overview,
+            "hourMap": hour_map_block(trades),
+            "hourRanking": hour_ranking_block(trades),
+            "hourEntry": hour_entry_block(trades, job["strategy"]),
+            "hourExit": hour_exit_block(trades, job["strategy"]),
+            "hourWeekday": hour_weekday_block(trades, job["strategy"]),
+            "hourSeasonality": hour_seasonality_block(trades, summary, minutes, job["strategy"], start_ms),
+            "hourNight": hour_night_block(trades),
+            "hourByEntry": hour_by_entry_block(trades, job["strategy"], start_ms),
+            "sessionWorld": session_world_block(trades, minutes, start_ms, rules),
+            "sessionMoments": session_moments_block(trades, minutes, start_ms),
+            "sessionWork": session_work_block(trades, minutes, start_ms),
+            "sessionWeekend": session_weekend_block(trades, minutes, job["strategy"], start_ms),
+            "sessionLiquidity": session_liquidity_block(trades, minutes, start_ms),
+        }
+        _save(conn, run_id, trades, summary, blocks)
 
         log.info(
             "Simulação %s concluída: %s trades, %.2f%% em %.1fs",

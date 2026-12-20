@@ -10,10 +10,13 @@ import { fromRun } from '../Trading_Simulator/simulationForm';
 import { RUN_VIEW_PARAM, runViewOf } from '../Trading_Simulator/runTabs';
 import type { Run_Tab } from '../Trading_Simulator/runTabs';
 import Run_Chart from './Run_Chart';
+import Run_Hours from './Run_Hours';
+import Run_Journal from './Run_Journal';
 import Run_Live from './Run_Live';
 import Run_Progress from './Run_Progress';
+import Run_Report from './Run_Report';
+import Run_Sessions from './Run_Sessions';
 import Run_Summary from './Run_Summary';
-import Run_Trades from './Run_Trades';
 import '../Trading_Simulator/Trading_Simulator.scss';
 
 /**
@@ -85,8 +88,11 @@ const Trading_Simulation = () => {
           tab={view}
           onTabChange={changeView}
           views={{
-            summary: <Run_Summary />,
-            trades: <Run_Trades />,
+            summary: <Run_Summary run={seed} />,
+            report: <Run_Report />,
+            journal: <Run_Journal run={seed} />,
+            hours: <Run_Hours run={seed} />,
+            sessions: <Run_Sessions run={seed} />,
             chart: <Run_Chart run={seed} />,
             live: <Run_Live run={seed} />,
           }}

@@ -68,6 +68,16 @@ export class SimulationController {
     return this.simulationService.findTrades(req.user.id, id, query);
   }
 
+  // Os números dos trades do filtro (o Diário), com os mesmos filtros da lista
+  @Get(':id/trades/summary')
+  summarizeTrades(
+    @Req() req: Request & { user: JwtUserPayload },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: FindTradesQueryDto,
+  ) {
+    return this.simulationService.summarizeTrades(req.user.id, id, query);
+  }
+
   // O gráfico: todos os trades (as velas vêm de /market/candles, aos blocos)
   @Get(':id/chart')
   findChart(

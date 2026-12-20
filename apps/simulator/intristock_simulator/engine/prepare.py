@@ -236,6 +236,8 @@ class Prepared:
         self.skipped = 0  # ordens que não entraram por falta de capital ou abaixo do mínimo
         # 2.2 o funil: cada sinal conta uma vez, no primeiro motivo que o parou (ou na ordem que pôs)
         self.funnel = dict.fromkeys(FUNNEL_KEYS, 0)
+        # O último sinal (vela, entrada, o que lhe aconteceu), para o «Estado atual»
+        self.last_signal: tuple[int, int, str] | None = None
         self.signals_by_rule = [0] * len(entries)  # 2.2 os sinais de cada entrada
         # 2.3 as ordens num nível de cada entrada: postas, executadas, caídas (o
         # preço não chegou, ou chegou e a posição já não podia abrir) e canceladas

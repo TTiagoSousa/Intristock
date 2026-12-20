@@ -209,6 +209,186 @@ def check_engine() -> dict[str, str]:
     return results
 
 
+def check_overview() -> None:
+    """Os números principais (a coluna `overview`) saem de todas as estratégias: só números
+    finitos, mini-linhas curtas e, sem depósitos, o índice acaba no capital final ÷ o inicial."""
+    from intristock_simulator.report import overview_block
+
+    minutes = synthetic_minutes()
+    start_ms = ORIGIN_MS + 3 * DAY_MS
+    for name, strategy in strategies().items():
+        trades, summary, stats = run_lite(name, strategy, minutes)
+        block = overview_block(trades, summary, minutes, strategy, start_ms, stats["lastSignal"])
+        json.dumps(block, allow_nan=False)
+        current = block["current"]
+        if stats["funnel"]["signals"] and current["lastSignal"] is None:
+            raise AssertionError(f"{name}: sem o último sinal")
+        record = current["bestWinStreak"] if current["streakKind"] == "win" else current["worstLossStreak"]
+        if current["streak"] > record or current["drawdownPct"] > 0:
+            raise AssertionError(f"{name}: o estado atual está mal")
+        line = block["equity"]
+        if not (len(line["t"]) == len(line["strategy"]) == len(line["buyHold"])) or line["t"] != sorted(line["t"]):
+            raise AssertionError(f"{name}: o gráfico do capital está mal")
+        if abs(line["strategy"][-1] - summary["finalCapital"]) > 0.01 or line["buyHold"][0] != summary["initialCapital"]:
+            raise AssertionError(f"{name}: o gráfico do capital não começa ou não acaba onde devia")
+        cards, series = block["cards"], block["series"]
+        if set(series) - set(cards):
+            raise AssertionError(f"{name}: mini-linha sem cartão")
+        for key, line in series.items():
+            if len(line["t"]) != len(line["v"]) or len(line["t"]) > 121:
+                raise AssertionError(f"{name}: a mini-linha {key} está mal")
+        if not summary.get("totalDeposits"):
+            expected = (summary["finalCapital"] / summary["initialCapital"] - 1) * 100
+            if abs(cards["returnPct"] - expected) > 1e-6 * max(1.0, abs(expected)):
+                raise AssertionError(f"{name}: o índice ({cards['returnPct']}) não bate com o capital ({expected})")
+        if cards["trades"] != len(trades) or cards["days"] < 26:
+            raise AssertionError(f"{name}: contagens erradas")
+
+
+def check_hour_map() -> None:
+    """O mapa dia da semana × hora (a coluna `hourMap`): 7 × 24 em cada hora, só números finitos,
+    e as células somam os trades fechados, tanto pela entrada como pela saída."""
+    from intristock_simulator.report import hour_map_block
+
+    minutes = synthetic_minutes()
+    for name, strategy in strategies().items():
+        trades, _summary, _stats = run_lite(name, strategy, minutes)
+        block = hour_map_block(trades)
+        json.dumps(block, allow_nan=False)
+        closed = sum(trade.exit_reason != "end" for trade in trades)
+        for mode in ("entry", "exit"):
+            grid = block[mode]
+            if len(grid["cells"]) != 7 or any(len(row) != 24 for row in grid["cells"]) or len(grid["days"]) != 7:
+                raise AssertionError(f"{name}: o mapa ({mode}) não é 7 × 24")
+            cells = [cell for row in grid["cells"] for cell in row if cell]
+            if sum(cell["n"] for cell in cells) != closed:
+                raise AssertionError(f"{name}: o mapa ({mode}) não soma os trades fechados")
+            if any(not 0 <= cell["win"] <= 100 or not 0 <= cell["stops"] <= 100 for cell in cells):
+                raise AssertionError(f"{name}: percentagens fora de 0–100 no mapa ({mode})")
+
+
+def check_hour_ranking() -> None:
+    """As 6 melhores e piores combinações (a coluna `hourRanking`): só com 3 ou mais trades,
+    as melhores por ordem do P&L médio, as piores da pior para cima e nenhuma nas duas."""
+    from intristock_simulator.report import hour_ranking_block
+
+    minutes = synthetic_minutes()
+    for name, strategy in strategies().items():
+        trades, _summary, _stats = run_lite(name, strategy, minutes)
+        block = hour_ranking_block(trades)
+        json.dumps(block, allow_nan=False)
+        for mode in ("entry", "exit"):
+            best, worst = block[mode]["best"], block[mode]["worst"]
+            rows = best + worst
+            if len(best) > 6 or len(worst) > 6 or any(row["n"] < 3 for row in rows):
+                raise AssertionError(f"{name}: o ranking ({mode}) tem combinações a mais ou com poucos trades")
+            if [row["avg"] for row in best] != sorted((row["avg"] for row in best), reverse=True):
+                raise AssertionError(f"{name}: as melhores ({mode}) não estão por ordem")
+            if [row["avg"] for row in worst] != sorted(row["avg"] for row in worst):
+                raise AssertionError(f"{name}: as piores ({mode}) não estão da pior para cima")
+            if len({(row["day"], row["hour"]) for row in rows}) != len(rows):
+                raise AssertionError(f"{name}: uma combinação está nas melhores e nas piores ({mode})")
+            if any(abs(row["avg"] * row["n"] - row["total"]) > 1e-6 * max(1.0, abs(row["total"])) for row in rows):
+                raise AssertionError(f"{name}: o total não bate com a média ({mode})")
+
+
+def check_hour_tabs() -> None:
+    """Os outros separadores dos Horários (`hourEntry`, `hourExit`, `hourWeekday`,
+    `hourSeasonality`, `hourNight`, `hourByEntry`): só números finitos e as contagens batem
+    com os trades fechados."""
+    from intristock_simulator.report import (
+        hour_by_entry_block,
+        hour_entry_block,
+        hour_exit_block,
+        hour_night_block,
+        hour_seasonality_block,
+        hour_weekday_block,
+    )
+
+    minutes = synthetic_minutes()
+    start_ms = ORIGIN_MS + 3 * DAY_MS
+    for name, strategy in strategies().items():
+        trades, summary, _stats = run_lite(name, strategy, minutes)
+        closed = sum(trade.exit_reason != "end" for trade in trades)
+        entry = hour_entry_block(trades, strategy)
+        exit_ = hour_exit_block(trades, strategy)
+        weekday = hour_weekday_block(trades, strategy)
+        seasonality = hour_seasonality_block(trades, summary, minutes, strategy, start_ms)
+        night = hour_night_block(trades)
+        by_entry = hour_by_entry_block(trades, strategy, start_ms)
+        for block in (entry, exit_, weekday, seasonality, night, by_entry):
+            json.dumps(block, allow_nan=False)
+        if sum(row["n"] for row in entry["hours"]) != closed or sum(row["n"] for row in exit_["hours"]) != closed:
+            raise AssertionError(f"{name}: as horas de entrada ou de saída não somam os trades")
+        if any(sum(row["byReason"].values()) != row["n"] for row in exit_["hours"]):
+            raise AssertionError(f"{name}: os motivos de saída não somam a hora")
+        if sum(row["n"] for row in weekday["days"]) != closed:
+            raise AssertionError(f"{name}: os dias não somam os trades")
+        if sum(row["stopsOpened"] for row in weekday["days"]) != sum(row["stopsHit"] for row in weekday["days"]):
+            raise AssertionError(f"{name}: os stops abertos e atingidos não batem")
+        if night["night"]["n"] + night["others"]["n"] != closed:
+            raise AssertionError(f"{name}: a noite e os outros não somam os trades")
+        if len(seasonality["months"]) != 12 or len(seasonality["quarters"]) != 4:
+            raise AssertionError(f"{name}: a sazonalidade não tem 12 meses e 4 trimestres")
+        for row in by_entry["entries"]:
+            if sum(hour["win"] + hour["stop"] + hour["other"] for hour in row["byHour"]) != row["n"]:
+                raise AssertionError(f"{name}: as horas da entrada {row['rule']} não somam")
+            if sum(cell["n"] for cell in row["blocks"] if cell) != row["n"]:
+                raise AssertionError(f"{name}: os blocos da entrada {row['rule']} não somam")
+
+
+def check_session_tabs() -> None:
+    """As sub-abas das Sessões e gaps (`sessionWorld`, `sessionMoments`, `sessionWork`,
+    `sessionWeekend`, `sessionLiquidity`): só números finitos, as contagens batem com os trades
+    fechados e as regras de sessão correm no motor (a linha «como está» é a corrida normal)."""
+    from intristock_simulator.market.candles import to_bars
+    from intristock_simulator.report import (
+        session_liquidity_block,
+        session_moments_block,
+        session_rules,
+        session_weekend_block,
+        session_work_block,
+        session_world_block,
+    )
+
+    minutes = synthetic_minutes()
+    start_ms = ORIGIN_MS + 3 * DAY_MS
+    bars = to_bars(minutes, "15m")
+    for name, strategy in strategies().items():
+        trades, summary, _stats = run_lite(name, strategy, minutes)
+        closed = [trade for trade in trades if trade.exit_reason != "end"]
+        rules = session_rules(bars, minutes, strategy, start_ms, "15m", None, trades, summary, lambda: None)
+        world = session_world_block(trades, minutes, start_ms, rules)
+        moments = session_moments_block(trades, minutes, start_ms)
+        work = session_work_block(trades, minutes, start_ms)
+        weekend = session_weekend_block(trades, minutes, strategy, start_ms)
+        liquidity = session_liquidity_block(trades, minutes, start_ms)
+        for block in (world, moments, work, weekend, liquidity):
+            json.dumps(block, allow_nan=False)
+        if len(rules["rows"]) != 5 or rules["rows"][0]["n"] != len(trades):
+            raise AssertionError(f"{name}: as regras de sessão não têm as 5 linhas ou a atual não bate")
+        if sum(row["n"] for row in work["periods"]) != len(closed):
+            raise AssertionError(f"{name}: os períodos do horário de trabalho não somam os trades")
+        if sum(row["n"] for row in work["seasons"]) != len(closed):
+            raise AssertionError(f"{name}: o inverno e o verão não somam os trades")
+        if sum(row["trades"] for row in liquidity["hours"]) != len(closed):
+            raise AssertionError(f"{name}: as horas da liquidez não somam os trades")
+        if sum(row["trades"] for row in liquidity["sessions"]) != len(closed):
+            raise AssertionError(f"{name}: as sessões da liquidez não somam os trades")
+        groups = {row["group"]: row for row in weekend["groups"]}
+        if groups["same_day"]["n"] + groups["cross_daily"]["n"] != len(closed):
+            raise AssertionError(f"{name}: os trades do mesmo dia e os que atravessam não somam")
+        if groups["long"]["n"] + groups["short"]["n"] != len(closed):
+            raise AssertionError(f"{name}: as compras e as vendas não somam")
+        if len(weekend["recent"]) > 180:
+            raise AssertionError(f"{name}: os últimos dias da vela das 00h passam dos 180")
+        for edge in world["edges"]:
+            own = next(row for row in world["sessions"] if row["session"] == edge["session"])
+            parts = [edge["firstPnl"], edge["lastPnl"], edge["restPnl"]]
+            if own["pnl"] is not None and abs(sum(part or 0 for part in parts) - own["pnl"]) > 1e-6:
+                raise AssertionError(f"{name}: a primeira, a última hora e o resto de {edge['session']} não somam")
+
+
 def check_live() -> None:
     """O teste ao vivo, alimentado minuto a minuto no fim, decide como a simulação."""
     from intristock_simulator.engine import run
@@ -307,6 +487,16 @@ def main() -> int:
     results = check_engine()
     if args.fingerprints:
         Path(args.fingerprints).write_text(json.dumps(results, indent=2, sort_keys=True), encoding="utf-8")
+    check_overview()
+    print("números principais: ok")
+    check_hour_map()
+    print("hora × dia: ok")
+    check_hour_ranking()
+    print("melhores e piores: ok")
+    check_hour_tabs()
+    print("separadores dos horários: ok")
+    check_session_tabs()
+    print("sub-abas das sessões e gaps: ok")
     print("ao vivo:")
     check_live()
     check_mailbox()

@@ -6,9 +6,38 @@ import {
   SimulationRepository,
   TradeFilter,
   TradeSort,
+  TradeSummary,
 } from '../simulation-repository';
 import { ACTIVE_RUN_STATUSES } from '../../helpers/runStatus';
 import { ACTIVE_STATUSES as ACTIVE_LIVE_STATUSES } from 'src/live-test/helpers/liveTestStatus';
+
+// O where dos trades de um filtro (a lista e os números usam o mesmo)
+function tradeWhere(
+  runId: string,
+  filter: TradeFilter,
+): Prisma.SimulationTradeWhereInput {
+  return {
+    runId,
+    entryRule: filter.entryRule,
+    exitReason: filter.exitReason,
+    exitRule: filter.exitRule,
+    side: filter.side,
+    pnl:
+      filter.result === 'win'
+        ? { gt: 0 }
+        : filter.result === 'loss'
+          ? { lte: 0 }
+          : undefined,
+    entryTime:
+      filter.from || filter.to
+        ? { gte: filter.from, lt: filter.to }
+        : undefined,
+    pnlPct:
+      filter.minPnlPct != null || filter.maxPnlPct != null
+        ? { gte: filter.minPnlPct, lte: filter.maxPnlPct }
+        : undefined,
+  };
+}
 
 // Uma das simulações a apagar mudou entretanto (começou a correr ou ganhou um
 // teste ao vivo ativo): a transação volta atrás e nada se apaga
@@ -179,27 +208,7 @@ export class PrismaSimulationRepository implements SimulationRepository {
     order: 'asc' | 'desc' = 'asc',
     sort: TradeSort = 'index',
   ) {
-    const where: Prisma.SimulationTradeWhereInput = {
-      runId,
-      entryRule: filter.entryRule,
-      exitReason: filter.exitReason,
-      exitRule: filter.exitRule,
-      side: filter.side,
-      pnl:
-        filter.result === 'win'
-          ? { gt: 0 }
-          : filter.result === 'loss'
-            ? { lte: 0 }
-            : undefined,
-      entryTime:
-        filter.from || filter.to
-          ? { gte: filter.from, lt: filter.to }
-          : undefined,
-      pnlPct:
-        filter.minPnlPct != null || filter.maxPnlPct != null
-          ? { gte: filter.minPnlPct, lte: filter.maxPnlPct }
-          : undefined,
-    };
+    const where = tradeWhere(runId, filter);
     // Empates (e as velas nulas das antigas) pela ordem de entrada
     const orderBy: Prisma.SimulationTradeOrderByWithRelationInput[] =
       sort === 'index'
@@ -217,6 +226,43 @@ export class PrismaSimulationRepository implements SimulationRepository {
       this.prisma.simulationTrade.count({ where }),
     ]);
     return { items, total };
+  }
+
+  // Os números dos trades do filtro: os fechados (sem os `end`, que ficaram abertos
+  // no fim) contam para a win rate e a expectancy
+  async summarizeTrades(
+    runId: string,
+    filter: TradeFilter,
+  ): Promise<TradeSummary> {
+    const where = tradeWhere(runId, filter);
+    const closed: Prisma.SimulationTradeWhereInput = {
+      AND: [where, { exitReason: { not: 'end' } }],
+    };
+    const [total, closedCount, wins, r, open] = await Promise.all([
+      this.prisma.simulationTrade.count({ where }),
+      this.prisma.simulationTrade.count({ where: closed }),
+      this.prisma.simulationTrade.count({
+        where: { AND: [closed, { pnl: { gt: 0 } }] },
+      }),
+      this.prisma.simulationTrade.aggregate({
+        where: { AND: [closed, { r: { not: null } }] },
+        _avg: { r: true },
+        _count: { r: true },
+      }),
+      this.prisma.simulationTrade.findMany({
+        where: { AND: [where, { exitReason: 'end' }] },
+        orderBy: { index: 'asc' },
+        select: { index: true, entryRule: true, side: true, r: true },
+      }),
+    ]);
+    return {
+      total,
+      closed: closedCount,
+      wins,
+      rTrades: r._count.r,
+      avgR: r._avg.r,
+      open,
+    };
   }
 
   // Todos, para o gráfico: só o que ele desenha

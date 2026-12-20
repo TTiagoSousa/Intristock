@@ -174,6 +174,7 @@ export const End_Points = {
     Simulations_Delete_Endpoint:  () => '/simulations/delete',
     Simulation_Endpoint:          (runId: string) => `/simulations/${runId}`,
     Simulation_Trades_Endpoint:   (runId: string) => `/simulations/${runId}/trades`,
+    Simulation_Trades_Summary_Endpoint: (runId: string) => `/simulations/${runId}/trades/summary`,
     Simulation_Chart_Endpoint:    (runId: string) => `/simulations/${runId}/chart`,
     Simulation_Cancel_Endpoint:   (runId: string) => `/simulations/${runId}/cancel`,
     Live_Tests_Endpoint:          () => '/live-tests',

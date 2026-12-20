@@ -69,6 +69,16 @@ export type TradeFilter = {
   maxPnlPct?: number;
 };
 
+// Os números dos trades de um filtro; os abertos são os que o motor fechou no fim (`end`)
+export type TradeSummary = {
+  total: number;
+  closed: number;
+  wins: number;
+  rTrades: number;
+  avgR: number | null;
+  open: Pick<SimulationTrade, 'index' | 'entryRule' | 'side' | 'r'>[];
+};
+
 // Por onde se ordenam os trades
 export type TradeSort = 'index' | 'pnl' | 'pnlPct' | 'bars';
 
@@ -106,6 +116,7 @@ export interface SimulationRepository {
     order?: 'asc' | 'desc',
     sort?: TradeSort,
   ): Promise<{ items: SimulationTrade[]; total: number }>;
+  summarizeTrades(runId: string, filter: TradeFilter): Promise<TradeSummary>;
   findChartTrades(runId: string): Promise<ChartTrade[]>;
   findRunStatus(
     id: string,

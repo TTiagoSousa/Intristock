@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../Trading_Simulator/format';
+import { localeOf } from '../../../../utils/locale';
 import type { Tone } from './Factsheet_Card';
 
 // As moedas que se mostram como $
@@ -68,7 +69,8 @@ export const moneyUnit = (quote: string) => (DOLLAR_QUOTES.includes(quote) ? '$'
  */
 export const useFactsheetFormat = (unit: string) => {
   const { i18n } = useTranslation();
-  const language = i18n.language;
+  // O locale do Intl (pt → pt-PT: 9 117, não 9.117)
+  const language = localeOf(i18n.language);
 
   const number = (value: number | null | undefined, digits = 0) =>
     value == null ? '—' : `${value < 0 ? '−' : ''}${formatNumber(Math.abs(value), language, digits)}`;

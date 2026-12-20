@@ -1253,6 +1253,59 @@ model SimulationRun {
   progressInfo        Json?
   /// resumo: capital final, lucro, drawdown, taxa de acerto…
   result              Json?
+  /// Visão geral → Números principais: os 12 cartões e a mini-linha de cada um (o simulador
+  /// calcula-os no fim, na mesma transação dos trades); nulo nas de antes
+  overview            Json?
+  /// Horários → Hora × dia: o mapa dia da semana × hora (Lisboa) dos trades fechados, pela hora
+  /// de entrada e pela de saída; em cada célula os trades, o P&L médio, a win rate e a % de stops,
+  /// e o total de cada dia; nulo nas de antes
+  hourMap             Json?
+  /// Horários → Hora × dia: as 6 melhores e as 6 piores combinações dia da semana + hora
+  /// (Lisboa) pelo P&L médio, só as com 3 ou mais trades, pela hora de entrada e pela de saída;
+  /// cada uma com o dia, a hora, os trades, o P&L médio e o total; nulo nas de antes
+  hourRanking         Json?
+  /// Horários → Hora de entrada: uma linha por hora (Lisboa) dos trades fechados — a sessão, os
+  /// trades, a % do total, a win rate, os stops, o P&L, a expectancy, a duração média em velas e
+  /// quantos abriu cada entrada da estratégia —, a win rate média e o mínimo para não ficar
+  /// esbatido; nulo nas de antes
+  hourEntry           Json?
+  /// Horários → Hora de saída: os trades fechados pela hora (Lisboa) a que saíram, por motivo
+  /// (stop, alvo, trailing, break-even, tempo, outro), os stops e as saídas a ganhar de cada hora,
+  /// e por entrada as horas com mais stops, a entrada e a saída médias (média circular), a hora com
+  /// mais saídas a ganhar, os stops na 1.ª hora e os de madrugada; nulo nas de antes
+  hourExit            Json?
+  /// Horários → Por dia da semana: por dia (Lisboa, pela abertura) os trades, a win rate, a % de
+  /// stops, o P&L, o R médio, a melhor entrada, o P&L de cada entrada, os stops abertos vs atingidos
+  /// nesse dia e as velas até cada tipo de saída; nulo nas de antes
+  hourWeekday         Json?
+  /// Horários → Sazonalidade: o retorno médio de cada mês do calendário e de cada trimestre (a
+  /// estratégia e o ativo), os anos de cada mês, e o início, meio e fim do mês e a sexta de
+  /// expiração (trades, win, expectancy em R, P&L); nulo nas de antes
+  hourSeasonality     Json?
+  /// Horários → Noite: os trades que estão abertos entre as 00h e as 07h (Lisboa) contra os outros
+  /// (quantos, expectancy em R, stops de madrugada, duração), por faixa de abertura e os stops de
+  /// madrugada de cada hora; nulo nas de antes
+  hourNight           Json?
+  /// Horários → Por entrada: por cada entrada da estratégia o nome, o horário em que pode entrar,
+  /// a direção e o preço, e por hora os que fecharam a ganhar, no stop e noutra saída; e a grelha
+  /// entrada × bloco de 4 horas (trades, win rate, expectancy em R); nulo nas de antes
+  hourByEntry         Json?
+  /// Sessões e gaps → Sessões mundiais: os trades pela sessão aberta na hora de entrada (Sydney,
+  /// Tóquio, Londres, Nova Iorque e as sobreposições), a primeira e a última hora de cada uma e
+  /// as regras de sessão corridas no motor; nulo nas de antes
+  sessionWorld        Json?
+  /// Sessões e gaps → Momentos-chave: o P&L médio pela hora de entrada face à abertura de Nova
+  /// Iorque, à vela das 00h UTC e à abertura de Londres, e as vezes com posição em cada momento
+  sessionMoments      Json?
+  /// Sessões e gaps → Horário de trabalho: os trades em Lisboa no horário de trabalho e fora dele,
+  /// inverno vs verão e os trades por hora nos dias úteis e ao fim de semana
+  sessionWork         Json?
+  /// Sessões e gaps → Fins de semana e gaps: a vela das 00h UTC, os trades que atravessam a vela
+  /// diária e o fim de semana, os stops com gap e as janelas do fim de semana
+  sessionWeekend      Json?
+  /// Sessões e gaps → Liquidez: o volume por hora contra os trades, e o spread e o slippage
+  /// estimados das velas por hora e por sessão
+  sessionLiquidity    Json?
   error               String?
   createdAt           DateTime           @default(now())
   startedAt           DateTime?
@@ -1305,6 +1358,8 @@ model SimulationTrade {
   adds       Json?
   /// por onde andou o stop (ajustes e passagem à entrada): [{time (ms UTC), level}], a começar no da entrada; nulo se não mexeu
   stopMoves  Json?
+  /// o resultado em R: o P&L ÷ o risco inicial (quantidade × entrada × stop %); nulo sem stop e nas antigas
+  r          Float?
 
   @@id([runId, index])
 }

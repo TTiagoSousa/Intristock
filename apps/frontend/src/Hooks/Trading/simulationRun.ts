@@ -68,6 +68,404 @@ export interface Sample_Result {
   buyHoldPct: number;
 }
 
+// Uma mini-linha: os instantes (ms UTC) e os valores
+export interface Overview_Series {
+  t: number[];
+  v: number[];
+}
+
+export interface Overview_Cards {
+  finalCapital: number | null;
+  initialCapital: number;
+  deposits: number | null;
+  netProfit: number | null;
+  returnPct: number | null;
+  cagrPct: number | null;
+  buyHoldPct: number | null;
+  sharpe: number | null;
+  sortino: number | null;
+  maxDrawdownPct: number | null;
+  calmar: number | null;
+  drawdownDays: number | null;
+  volatilityPct: number | null;
+  trades: number;
+  tradesPerMonth: number | null;
+  winRate: number | null;
+  payoff: number | null;
+  profitFactor: number | null;
+  expectancy: number | null;
+  costs: number | null;
+  timeInMarketPct: number | null;
+  maxOpenPositions: number;
+  positiveDaysPct: number | null;
+  days: number;
+}
+
+export type Overview_Key =
+  | 'finalCapital'
+  | 'returnPct'
+  | 'buyHoldPct'
+  | 'sharpe'
+  | 'maxDrawdownPct'
+  | 'volatilityPct'
+  | 'trades'
+  | 'winRate'
+  | 'profitFactor'
+  | 'costs'
+  | 'timeInMarketPct'
+  | 'positiveDaysPct';
+
+// O «Estado atual»: onde está o robô na última vela (as horas em ms UTC)
+export interface Overview_Current {
+  endAt: number;
+  drawdownPct: number | null;
+  peakAt: number;
+  daysSinceHigh: number | null;
+  medianDrawdownDays: number | null;
+  streak: number;
+  streakKind: 'win' | 'loss' | null;
+  worstLossStreak: number;
+  bestWinStreak: number;
+  // As posições que o motor fechou no fim (saída `end`), com o resultado em R nesse momento
+  open: { entryRule: number; side: 'long' | 'short'; r: number | null; pnl: number | null }[];
+  // O motivo do funil que o parou (`entered`, `ordersPlaced`, `blockedMaxPositions`…)
+  lastSignal: { time: number; rule: number; outcome: string } | null;
+  newHighs: number;
+  daysPerHigh: number | null;
+}
+
+// Horários → Hora × dia: uma célula de um dia da semana e de uma hora (Lisboa); nula sem trades
+export interface Hour_Map_Cell {
+  n: number;
+  // O P&L médio na cotada, a win rate e a % que saiu no stop (0–100)
+  pnl: number;
+  win: number;
+  stops: number;
+}
+
+export interface Hour_Map_Grid {
+  // cells[dia][hora], dia 0 = segunda
+  cells: (Hour_Map_Cell | null)[][];
+  // O total de cada dia: os trades somados, o resto a média das células com valor
+  days: (Hour_Map_Cell | null)[];
+}
+
+export interface Run_Hour_Map {
+  timezone: string;
+  // Abaixo disto a célula aparece esbatida
+  minTrades: number;
+  entry: Hour_Map_Grid;
+  exit: Hour_Map_Grid;
+}
+
+// Horários → Hora × dia: uma combinação dia da semana (0 = segunda) + hora, com 3 ou mais trades
+export interface Hour_Ranking_Row {
+  day: number;
+  hour: number;
+  n: number;
+  // O P&L médio por trade e o total, na cotada
+  avg: number;
+  total: number;
+}
+
+export interface Hour_Ranking_Side {
+  // Da melhor para baixo
+  best: Hour_Ranking_Row[];
+  // Da pior para cima (nenhuma das melhores)
+  worst: Hour_Ranking_Row[];
+  // Quantas combinações têm trades que cheguem
+  combinations: number;
+}
+
+export interface Run_Hour_Ranking {
+  timezone: string;
+  minTrades: number;
+  entry: Hour_Ranking_Side;
+  exit: Hour_Ranking_Side;
+}
+
+// Horários → Hora de entrada: uma linha por hora (Lisboa) dos trades fechados, pela hora a que abriram
+export type Hour_Entry_Session = 'asia' | 'europe' | 'overlap' | 'us' | 'night';
+export interface Hour_Entry_Row {
+  hour: number;
+  session: Hour_Entry_Session;
+  n: number;
+  // Nulos numa hora sem trades
+  pct: number | null;
+  win: number | null;
+  stops: number | null;
+  pnl: number | null;
+  expectancy: number | null;
+  // A duração média em velas da simulação (nula se nenhum a tem)
+  bars: number | null;
+  // Os trades de cada entrada da estratégia (pela regra, "1", "2"…)
+  byEntry: Record<string, number>;
+  topEntry: number | null;
+}
+
+export interface Run_Hour_Entry {
+  timezone: string;
+  minTrades: number;
+  total: number;
+  // A win rate de todos os trades fechados (a média tracejada)
+  win: number | null;
+  sessions: { name: Hour_Entry_Session; from: number; to: number }[];
+  // As entradas que abriram trades, com o nome da estratégia (vazio = «Entrada N»)
+  entries: { rule: number; name: string }[];
+  hours: Hour_Entry_Row[];
+}
+
+// As entradas que abriram trades, com o nome da estratégia (vazio = «Entrada N»)
+export interface Hour_Tab_Entry {
+  rule: number;
+  name: string;
+}
+
+// Horários → Hora de saída: os trades fechados pela hora (Lisboa) a que saíram
+export type Hour_Exit_Reason = 'stop_loss' | 'take_profit' | 'trailing_stop' | 'break_even' | 'time' | 'other';
+export interface Run_Hour_Exit {
+  total: number;
+  // A madrugada vai das 00h a esta hora (inclusive)
+  earlyLastHour: number;
+  reasons: Hour_Exit_Reason[];
+  hours: { hour: number; n: number; byReason: Record<Hour_Exit_Reason, number>; stops: number; wins: number }[];
+  entries: (Hour_Tab_Entry & {
+    n: number;
+    stops: number;
+    topStopHours: { hour: number; n: number }[];
+    // Minutos do dia (média circular); nulos sem trades
+    avgEntry: number | null;
+    avgExit: number | null;
+    topWinHour: number | null;
+    firstHourStops: number;
+    firstHourPct: number | null;
+    earlyStops: number;
+  })[];
+}
+
+// Horários → Por dia da semana: pelo dia (Lisboa, 0 = segunda) em que o trade abriu
+export type Hour_Duration_Reason = 'stop_loss' | 'take_profit' | 'trailing_stop' | 'time';
+export interface Run_Hour_Weekday {
+  total: number;
+  entries: Hour_Tab_Entry[];
+  durationReasons: Hour_Duration_Reason[];
+  days: {
+    day: number;
+    n: number;
+    win: number | null;
+    stopsPct: number | null;
+    pnl: number | null;
+    r: number | null;
+    bestEntry: number | null;
+    // O P&L de cada entrada (pela regra)
+    byEntry: Record<string, number>;
+    stopsOpened: number;
+    stopsHit: number;
+    bars: number | null;
+    barsTo: Record<Hour_Duration_Reason, number | null>;
+  }[];
+}
+
+// Horários → Sazonalidade: os meses (1–12) e os trimestres (1–4), e as partes do mês
+export interface Hour_Season_Row {
+  index: number;
+  // O retorno médio em % (a estratégia e o ativo); nulos sem anos
+  strategy: number | null;
+  asset: number | null;
+  years: number;
+}
+export interface Run_Hour_Seasonality {
+  fromYear: number;
+  toYear: number;
+  months: Hour_Season_Row[];
+  quarters: Hour_Season_Row[];
+  monthParts: {
+    part: 'start' | 'middle' | 'end' | 'expiry';
+    n: number;
+    win: number | null;
+    r: number | null;
+    pnl: number | null;
+  }[];
+}
+
+// Horários → Noite: os que estão abertos entre as 00h e as 07h (Lisboa) contra os outros
+export interface Run_Hour_Night {
+  total: number;
+  nightEndHour: number;
+  earlyLastHour: number;
+  night: { n: number; pct: number | null; r: number | null; bars: number | null; earlyStops: number };
+  others: { n: number; r: number | null; bars: number | null };
+  bands: {
+    from: number;
+    to: number;
+    n: number;
+    nightPct: number | null;
+    win: number | null;
+    r: number | null;
+    earlyStops: number;
+  }[];
+  earlyStopsByHour: { hour: number; n: number }[];
+}
+
+// Horários → Por entrada: cada entrada pela hora (Lisboa) a que abriu
+export interface Hour_Block_Cell {
+  n: number;
+  win: number | null;
+  r: number | null;
+}
+export interface Run_Hour_By_Entry {
+  minTrades: number;
+  blockHours: number;
+  entries: (Hour_Tab_Entry & {
+    side: 'long' | 'short' | null;
+    price: 'market' | 'level';
+    // Os dias (0 = segunda) e as horas de Lisboa em que pode entrar; nulos = sem horário
+    days: number[] | null;
+    hours: number[] | null;
+    n: number;
+    stops: number;
+    byHour: { hour: number; win: number; stop: number; other: number }[];
+    blocks: (Hour_Block_Cell | null)[];
+  })[];
+}
+
+// Sessões e gaps (o simulador calcula-os no fim; nulos nas de antes)
+export type Session_City = 'sydney' | 'tokyo' | 'london' | 'new_york';
+export type Session_Rule = 'current' | 'weekend_close' | 'no_weekend' | 'ny_close' | 'no_midnight';
+export interface Run_Session_World {
+  total: number;
+  sessions: {
+    // Uma cidade ou uma sobreposição (london+new_york, sydney+tokyo)
+    session: string;
+    members: Session_City[];
+    // As horas UTC que houve (uma ou duas, com a mudança de hora)
+    utc: { from: number; to: number }[];
+    n: number;
+    win: number | null;
+    stops: number;
+    pnl: number | null;
+    expectancy: number | null;
+    volatility: number | null;
+  }[];
+  edges: {
+    session: Session_City;
+    first: number;
+    last: number;
+    firstN: number;
+    firstPnl: number | null;
+    lastN: number;
+    lastPnl: number | null;
+    restPnl: number | null;
+  }[];
+  rules: {
+    outOfSample: boolean;
+    rows: {
+      rule: Session_Rule;
+      n: number;
+      returnPct: number;
+      maxDrawdownPct: number;
+      outPct: number | null;
+    }[];
+  } | null;
+}
+export type Session_Moment = 'ny_open' | 'daily' | 'london_open' | 'ny_close';
+export interface Run_Session_Moments {
+  total: number;
+  charts: {
+    moment: Session_Moment;
+    zone: string;
+    hour: number;
+    minute: number;
+    bars: { offset: number; n: number; pnl: number | null }[];
+  }[];
+  moments: {
+    moment: Session_Moment;
+    lisbon: string[];
+    count: number;
+    held: number;
+    pct: number | null;
+    pnl: number | null;
+    n: number;
+  }[];
+}
+export type Work_Period = 'work' | 'morning' | 'evening' | 'night' | 'weekend';
+export interface Run_Session_Work {
+  total: number;
+  workFrom: number;
+  workTo: number;
+  periods: {
+    period: Work_Period;
+    weekPct: number;
+    n: number;
+    per100h: number | null;
+    win: number | null;
+    pnl: number | null;
+  }[];
+  seasons: {
+    season: 'winter' | 'summer';
+    offset: number;
+    n: number;
+    win: number | null;
+    r: number | null;
+    expectancy: number | null;
+    pnl: number | null;
+  }[];
+  better: 'winter' | 'summer' | null;
+  weekdays: number;
+  weekendDays: number;
+  hours: { hour: number; weekday: number | null; weekend: number | null }[];
+}
+export type Weekend_Window = 'friday_night' | 'saturday' | 'sunday' | 'sunday_open';
+export type Weekend_Group = 'same_day' | 'cross_daily' | 'cross_weekend' | 'long' | 'short' | 'all';
+export interface Run_Session_Weekend {
+  total: number;
+  candles: number;
+  mondays: number;
+  meanMove: number | null;
+  biggest: { day: number; pct: number } | null;
+  crossDaily: number;
+  crossDailyPct: number | null;
+  crossWeekend: number;
+  gapStops: number;
+  gapCost: number | null;
+  recent: { day: number; pct: number }[];
+  byWeekday: { day: number; n: number; pct: number | null }[];
+  windows: {
+    window: Weekend_Window;
+    volumeVsWeek: number | null;
+    n: number;
+    r: number | null;
+    pnl: number | null;
+  }[];
+  groups: { group: Weekend_Group; n: number; pnl: number | null; stops: number; gaps: number }[];
+}
+export interface Run_Session_Liquidity {
+  total: number;
+  spread: number | null;
+  slippage: number | null;
+  hours: { hour: number; volume: number | null; spread: number | null; slippage: number | null; trades: number }[];
+  sessions: {
+    session: string;
+    from: number;
+    to: number;
+    volumeVsMean: number | null;
+    spread: number | null;
+    slippage: number | null;
+    trades: number;
+  }[];
+}
+
+export interface Run_Overview {
+  cards: Overview_Cards;
+  series: Record<Overview_Key, Overview_Series>;
+  // As janelas das linhas a rolar, em dias
+  windows: { sharpe: number; rolling: number };
+  // Nas de antes do «Estado atual» não vem
+  current?: Overview_Current;
+  // O capital e o do buy & hold (o inicial e cada depósito no ativo), um ponto por semana; nas de antes não vem
+  equity?: { t: number[]; strategy: number[]; buyHold: number[] };
+}
+
 export interface Simulation_Run {
   id: string;
   timeframe: Timeframe;
@@ -96,6 +494,25 @@ export interface Simulation_Run {
   progressInfo: Run_Progress_Info | null;
   startedAt: string | null;
   result: Simulation_Result | null;
+  // Visão geral → Números principais (o simulador calcula-os no fim); nulo nas de antes
+  overview: Run_Overview | null;
+  // Horários → Hora × dia (o simulador calcula-o no fim); nulo nas de antes
+  hourMap: Run_Hour_Map | null;
+  // Horários → as 6 melhores e piores combinações dia + hora; nulo nas de antes
+  hourRanking: Run_Hour_Ranking | null;
+  // Horários → Hora de entrada (o simulador calcula-o no fim); nulo nas de antes
+  hourEntry: Run_Hour_Entry | null;
+  hourExit: Run_Hour_Exit | null;
+  hourWeekday: Run_Hour_Weekday | null;
+  hourSeasonality: Run_Hour_Seasonality | null;
+  hourNight: Run_Hour_Night | null;
+  hourByEntry: Run_Hour_By_Entry | null;
+  // Sessões e gaps → Sessões mundiais, Momentos-chave, Horário de trabalho, Fins de semana e gaps, Liquidez
+  sessionWorld: Run_Session_World | null;
+  sessionMoments: Run_Session_Moments | null;
+  sessionWork: Run_Session_Work | null;
+  sessionWeekend: Run_Session_Weekend | null;
+  sessionLiquidity: Run_Session_Liquidity | null;
   error: string | null;
   instrument: {
     id: string;

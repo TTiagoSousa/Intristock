@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -224,16 +225,26 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
   // Enquanto corre, a página é só o progresso: as vistas aparecem quando acabar
   const runRunning = Boolean(runMatch && runMatch[1] === activeRunId);
   const runView = runViewOf(location.search);
-  const viewButton = (view: Run_Tab, labelKey: string, nested = false, active = runView === view) => (
-    <button
-      key={view + labelKey}
-      type="button"
-      className={['Panel_Item', nested ? 'Nested' : '', active ? 'Active' : ''].filter(Boolean).join(' ')}
-      onClick={() => goTo(`${location.pathname}${view === 'summary' ? '' : `?${RUN_VIEW_PARAM}=${view}`}`)}
-    >
-      <span className="Panel_Item_Label">{t(labelKey)}</span>
-    </button>
-  );
+  // Um grupo (sem ícone) abre a primeira vista; as vistas dele têm um ícone, sem a linha dos submenus
+  const viewButton = (view: Run_Tab, labelKey: string, icon?: ComponentType) => {
+    const ViewIcon = icon;
+    const active = Boolean(ViewIcon) && runView === view;
+    return (
+      <button
+        key={view + labelKey}
+        type="button"
+        className={['Panel_Item', ViewIcon ? 'Run_View' : '', active ? 'Active' : ''].filter(Boolean).join(' ')}
+        onClick={() => goTo(`${location.pathname}${view === 'summary' ? '' : `?${RUN_VIEW_PARAM}=${view}`}`)}
+      >
+        {ViewIcon && (
+          <span className="Panel_Item_Icon">
+            <ViewIcon />
+          </span>
+        )}
+        <span className="Panel_Item_Label">{t(labelKey)}</span>
+      </button>
+    );
+  };
 
   return (
     <aside className="Context_Panel">
@@ -250,16 +261,30 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
         <div className="Panel_Group Panel_Group_Spaced">
           <span className="Panel_Group_Label Eyebrow">{t('trading.runPanel')}</span>
           {/* O Settings abre no Geral; o separador do formulário em uso fica marcado por baixo */}
-          {viewButton('general', 'trading.runNav_settings', false, false)}
-          {viewButton('general', 'trading.tab_general', true)}
-          {viewButton('indicators', 'trading.indicators', true)}
-          {viewButton('strategy', 'trading.tabStrategy', true)}
-          {viewButton('rules', 'trading.tab_rules', true)}
-          {viewButton('summary', 'trading.runNav_summary')}
-          {viewButton('trades', 'trading.runNav_trades')}
-          {viewButton('chart', 'trading.runNav_chart')}
-          {/* O teste ao vivo só nas que acabaram bem (as falhadas e as canceladas não o têm) */}
-          {runMatch[1] === doneRunId && viewButton('live', 'trading.runNav_live')}
+          {viewButton('general', 'trading.runNav_settings')}
+          {viewButton('general', 'trading.tab_general', Icon.Sliders)}
+          {viewButton('indicators', 'trading.indicators', Icon.Trend)}
+          {viewButton('strategy', 'trading.tabStrategy', Icon.Target)}
+          {viewButton('rules', 'trading.tab_rules', Icon.Ban)}
+          {/* O Resumo abre na Visão geral; a vista em uso fica marcada por baixo */}
+          {viewButton('summary', 'trading.runNav_summaryGroup')}
+          {viewButton('summary', 'trading.runNav_summary', Icon.Dashboard)}
+          {viewButton('report', 'trading.runNav_report', Icon.Doc)}
+          {viewButton('chart', 'trading.runNav_chart', Icon.Candles)}
+          {/* Os Trades abrem no Diário */}
+          {viewButton('journal', 'trading.runNav_tradesGroup')}
+          {viewButton('journal', 'trading.runNav_journal', Icon.Book)}
+          {/* Os Horários abrem nos Horários */}
+          {viewButton('hours', 'trading.runNav_hoursGroup')}
+          {viewButton('hours', 'trading.runNav_hours', Icon.Clock)}
+          {viewButton('sessions', 'trading.runNav_sessions', Icon.Calendar)}
+          {/* O Ao vivo só nas que acabaram bem (as falhadas e as canceladas não têm teste ao vivo) */}
+          {runMatch[1] === doneRunId && (
+            <>
+              {viewButton('live', 'trading.runNav_liveGroup')}
+              {viewButton('live', 'trading.runNav_live', Icon.Pulse)}
+            </>
+          )}
 
           <div className="Panel_Danger">
             <Simple_Button

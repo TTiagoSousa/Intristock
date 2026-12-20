@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Factsheet_Explain from './Factsheet_Explain';
 import Factsheet_Help from './Factsheet_Help';
 
@@ -11,10 +12,12 @@ interface Factsheet_Card_Props {
   value: string;
   detail: string;
   tone?: Tone;
+  // Por baixo da linha (a mini-linha da Visão geral)
+  children?: ReactNode;
 }
 
 // Um cartão de um número: o nome (com a ajuda), o valor e uma linha por baixo
-const Factsheet_Card = ({ label, help, explain, value, detail, tone = '' }: Factsheet_Card_Props) => (
+const Factsheet_Card = ({ label, help, explain, value, detail, tone = '', children }: Factsheet_Card_Props) => (
   <div className={`Factsheet_Card ${tone}`}>
     <span className="Factsheet_Label">
       {label}
@@ -22,6 +25,7 @@ const Factsheet_Card = ({ label, help, explain, value, detail, tone = '' }: Fact
     </span>
     <strong className="Factsheet_Value">{value}</strong>
     <span className="Factsheet_Detail">{detail}</span>
+    {children}
   </div>
 );
 

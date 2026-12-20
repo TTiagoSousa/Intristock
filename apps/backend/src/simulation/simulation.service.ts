@@ -7,6 +7,7 @@ import { createSimulation } from './helpers/createSimulation';
 import { findSimulation } from './helpers/findSimulation';
 import { findSimulations } from './helpers/findSimulations';
 import { findSimulationTrades } from './helpers/findSimulationTrades';
+import { summarizeSimulationTrades } from './helpers/summarizeSimulationTrades';
 import { findSimulationChart } from './helpers/findSimulationChart';
 import { deleteSimulations } from './helpers/deleteSimulations';
 import { cancelSimulation } from './helpers/cancelSimulation';
@@ -29,6 +30,10 @@ export class SimulationService {
 
   findTrades(userId: string, id: string, query: FindTradesQueryDto) {
     return findSimulationTrades(userId, id, query, this.repository);
+  }
+
+  summarizeTrades(userId: string, id: string, query: FindTradesQueryDto) {
+    return summarizeSimulationTrades(userId, id, query, this.repository);
   }
 
   findChart(userId: string, id: string) {

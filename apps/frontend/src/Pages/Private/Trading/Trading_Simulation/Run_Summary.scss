@@ -148,9 +148,9 @@
 .Factsheet_Card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--factsheet-card-border);
   border-radius: var(--radius-sm);
   background-color: var(--factsheet-card-background);
@@ -174,13 +174,14 @@
   color: var(--factsheet-label);
 }
 
+// O número de cada cartão em letra fixa e maior, como na imagem de referência (Study/Falcon/image.png)
 .Factsheet_Value {
-  font-family: Font.$font_family_sans;
+  font-family: Font.$font_family_mono;
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 500;
   line-height: 1.25;
+  letter-spacing: 0;
   color: var(--factsheet-value);
   overflow-wrap: anywhere;
 }
@@ -210,25 +211,23 @@
   cursor: help;
   outline: none;
 
-  &:hover .Factsheet_Help_Tip,
-  &:focus-visible .Factsheet_Help_Tip {
-    visibility: visible;
-    opacity: 1;
-  }
-
   &:focus-visible {
     border-color: var(--factsheet-number-color);
   }
 }
 
+// O balão do "?", num portal no body com posição fixa (o Factsheet_Help mede e põe o top/left);
+// fica invisível até estar posto, para não piscar no canto
 .Factsheet_Help_Tip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  z-index: 20;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
   width: max-content;
   max-width: 260px;
   padding: 8px 8px;
+  // Os parágrafos da explicação (as linhas em branco do texto)
+  white-space: pre-line;
   border: 1px solid var(--factsheet-help-border);
   border-radius: var(--radius-sm);
   background-color: var(--factsheet-help-tip-background);
@@ -240,11 +239,15 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--factsheet-help-tip-color);
-  transform: translateX(-50%);
   visibility: hidden;
   opacity: 0;
   transition: opacity var(--dur-fast) ease;
   pointer-events: none;
+
+  &.Open {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 
 // O "?" que abre a explicação longa de um cartão, gráfico ou tabela (num portal no body)
@@ -730,6 +733,334 @@
 .Factsheet_Panel_Button:disabled {
   opacity: .35;
   cursor: default;
+}
+
+// Uma zona da Visão geral: um cartão noutro tom, com os cartões dela dentro no fundo de sempre
+.Overview_Section {
+  padding-bottom: 16px;
+  background-color: var(--run-overview-section-background);
+
+  // Verde a ganhar e vermelho a perder; o resto no tom normal do texto
+  .Factsheet_Card.Positive .Factsheet_Value {
+    color: var(--run-overview-positive);
+  }
+
+  .Factsheet_Card.Negative .Factsheet_Value {
+    color: var(--run-overview-negative);
+  }
+}
+
+.Overview_Section_Heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.Overview_Section_Title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.Overview_Section_Note {
+  margin: 0;
+}
+
+// A mini-linha de cada cartão da Visão geral, por baixo da linha de detalhe
+.Overview_Sparkline {
+  height: 40px;
+  margin-top: 8px;
+}
+
+// O capital contra o buy & hold: o título à esquerda, os períodos à direita
+.Overview_Equity_Header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.Overview_Equity_Body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.Overview_Equity_Legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--run-overview-chart-text);
+
+  strong {
+    color: var(--run-overview-tooltip-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.Overview_Equity_Item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// A amostra de cada linha: cheia na estratégia, tracejada no buy & hold
+.Overview_Equity_Swatch {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--run-overview-equity-strategy);
+
+  &.Buy_Hold {
+    border-top: 2px dashed var(--run-overview-equity-buy-hold);
+  }
+}
+
+.Overview_Equity_Chart {
+  height: 320px;
+}
+
+// Horários → Hora × dia: os dois grupos de botões à direita do título e o mapa
+.Hour_Map_Header {
+  justify-content: space-between;
+}
+
+.Hour_Map_Controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.Hour_Map_Chart {
+  height: 280px;
+  padding: 0 4px;
+}
+
+// A Hora × dia cabe no ecrã sem scroll: a página tem a altura da janela (como o Run_Empty) e o mapa
+// fica com o que sobra das tabelas; num ecrã muito baixo para nos 560px e aí sim desce
+.Run_Hours_Fit {
+  height: calc(100dvh - 96px);
+  min-height: 560px;
+  box-sizing: border-box;
+  gap: 16px;
+
+  .Hour_Map {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .Hour_Map_Chart {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 160px;
+  }
+
+  .Hour_Ranking {
+    flex: none;
+  }
+}
+
+// As 6 melhores e piores combinações: duas colunas por baixo do mapa, uma por baixo da outra
+// num ecrã estreito
+.Hour_Ranking {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .Factsheet_Table .Positive {
+    color: var(--run-hour-ranking-positive);
+  }
+
+  .Factsheet_Table .Negative {
+    color: var(--run-hour-ranking-negative);
+  }
+}
+
+.Hour_Ranking_Link {
+  margin-left: auto;
+  font-family: Font.$font_family_sans;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--run-hour-ranking-positive);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--ring);
+    border-radius: var(--radius-xs);
+  }
+}
+
+.Hour_Ranking_Empty {
+  padding: 0 0 4px;
+}
+
+// Horários → Hora de entrada: os quatro gráficos em 2 × 2 (uma coluna num ecrã estreito) e a
+// tabela de cada hora por baixo
+.Hour_Entry_Charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.Hour_Entry_Chart {
+  height: 240px;
+  padding: 0 4px;
+}
+
+// Os outros separadores dos Horários: dois painéis por linha; um sozinho (Hour_Tab_Wide) ocupa a
+// linha toda
+.Hour_Tab_Grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.Hour_Tab_Wide {
+  grid-column: 1 / -1;
+}
+
+.Hour_Tab_Chart {
+  height: 240px;
+  padding: 0 4px;
+}
+
+.Hour_Tab_Wide .Hour_Tab_Chart {
+  height: 280px;
+}
+
+.Hour_Block_Map {
+  padding: 0 4px;
+}
+
+// Noite: os 4 cartões
+.Hour_Night_Cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.Hour_Night_Card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--surface-2);
+}
+
+.Hour_Night_Card_Label {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Hour_Night_Card_Value {
+  font-family: Font.$font_family_mono;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text);
+
+  &.Positive {
+    color: var(--run-hours-gain);
+  }
+
+  &.Negative {
+    color: var(--run-hours-loss);
+  }
+}
+
+.Hour_Night_Card_Note {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+// Sessões e gaps: os 6 cartões dos fins de semana, as linhas que se destacam e a frase por baixo
+.Session_Cards_Six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+
+  @media (max-width: 1400px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.Hour_Entry_Table {
+  .Session_Overlap td:first-child,
+  .Session_Current td:first-child {
+    font-weight: 600;
+  }
+
+  .Session_Current td {
+    background-color: var(--surface-2);
+  }
+}
+
+.Session_Footnote {
+  margin: 12px 0 0;
+}
+
+.Hour_Entry_Table {
+  .Positive {
+    color: var(--run-hour-entry-gain);
+  }
+
+  .Negative {
+    color: var(--run-hour-entry-loss);
+  }
+
+  // As horas com poucos trades: o mesmo esbatido dos gráficos
+  .Hour_Entry_Few td {
+    opacity: 0.6;
+  }
+}
+
+.Hour_Entry_Top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Hour_Entry_Dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 2px;
+
+  @for $i from 1 through 6 {
+    &.Series_#{$i} {
+      background-color: var(--run-hour-entry-series-#{$i});
+    }
+  }
 }
 
 // O Resumo e os Trades, vazios: o cartão com a altura da janela

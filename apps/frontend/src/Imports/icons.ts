@@ -48,3 +48,7 @@ export { default as Trend } from '../Assets/Icons/Trend/Trend';
 export { default as Pie } from '../Assets/Icons/Pie/Pie';
 export { default as Clock } from '../Assets/Icons/Clock/Clock';
 export { default as Phone } from '../Assets/Icons/Phone/Phone';
+export { default as Target } from '../Assets/Icons/Target/Target';
+export { default as Book } from '../Assets/Icons/Book/Book';
+export { default as Calendar } from '../Assets/Icons/Calendar/Calendar';
+export { default as Pulse } from '../Assets/Icons/Pulse/Pulse';
