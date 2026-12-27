@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-27
+
+### Added
+- **software**: add the software, projects and workflows modules with the GitHub link
+- **company**: add invoices, recurring payments, budgets, period lock, change log, documents, CSV exports, group view, production, machine hours and FIFO costing
+
 ## [3.1.0] - 2026-12-20
 
 ### Added
@@ -37,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Notes
 - The repository history restarts at this version: v2.0.0 is no longer published. An install on v2.0.0 updates to this one with nothing to do by hand.
 
-[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/TTiagoSousa/Intristock/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/TTiagoSousa/Intristock/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/TTiagoSousa/Intristock/releases/tag/v3.0.0
