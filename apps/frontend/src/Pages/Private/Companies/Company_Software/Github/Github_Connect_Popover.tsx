@@ -3,15 +3,17 @@ import { useTranslation } from 'react-i18next';
 import Popover_Shell from '../../../../../Components/Popover_Shell/Popover_Shell';
 import Global_Input from '../../../../../Components/Inputs/Global_Input/Global_Input';
 import Simple_Button from '../../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Global_Dropdown from '../../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import { getErrorMessage } from '../../../../../Hooks/useAsyncRequest';
 import { GITHUB_POLL_MINUTES, githubApi, type Github_Check } from '../../../../../Hooks/Companies/useSoftware';
 import './Github_Connections.scss';
 
 interface Github_Connect_Popover_Props {
   companyId: string;
-  // O software a que o repositório fica ligado
-  softwareId: string;
-  softwareName: string;
+  // O software a que o repositório fica ligado; sem ele (das Apps ligadas) escolhe-se na lista
+  softwareId?: string;
+  softwareName?: string;
+  softwareOptions?: { value: string; label: string }[];
   onClose: () => void;
   onConnected: () => void;
 }
@@ -25,6 +27,7 @@ const Github_Connect_Popover = ({
   companyId,
   softwareId,
   softwareName,
+  softwareOptions,
   onClose,
   onConnected,
 }: Github_Connect_Popover_Props) => {
@@ -33,6 +36,7 @@ const Github_Connect_Popover = ({
   const [token, setToken] = useState('');
   const [checked, setChecked] = useState<Github_Check | null>(null);
   const [githubId, setGithubId] = useState<number | null>(null);
+  const [pickedSoftware, setPickedSoftware] = useState('');
   const [pollMinutes, setPollMinutes] = useState<number>(5);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +61,12 @@ const Github_Connect_Popover = ({
     setBusy(true);
     setError(null);
     try {
-      await githubApi.connect(companyId, { token: token.trim(), githubId, softwareId, pollMinutes });
+      await githubApi.connect(companyId, {
+        token: token.trim(),
+        githubId,
+        softwareId: softwareId ?? (pickedSoftware || null),
+        pollMinutes,
+      });
       onConnected();
     } catch (reason) {
       setError(getErrorMessage(reason));
@@ -72,7 +81,7 @@ const Github_Connect_Popover = ({
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t('software.githubConnectTitle')}</span>
-          <span className="Popover_Subtitle">{softwareName}</span>
+          {softwareName && <span className="Popover_Subtitle">{softwareName}</span>}
         </div>
         <button type="button" className="Popover_Close" onClick={onClose} aria-label={t('common.cancel')}>
           ×
@@ -150,6 +159,19 @@ const Github_Connect_Popover = ({
                     ? t('software.githubCanWrite')
                     : t('software.githubReadOnly')}
               </span>
+            )}
+
+            {!softwareId && softwareOptions && (
+              <div className="Form_Field">
+                <label htmlFor="github-connect-software">{t('software.factSoftware')}</label>
+                <Global_Dropdown
+                  id="github-connect-software"
+                  value={pickedSoftware}
+                  searchable
+                  onChange={(value) => setPickedSoftware(String(value))}
+                  options={softwareOptions}
+                />
+              </div>
             )}
 
             <div className="Form_Field">

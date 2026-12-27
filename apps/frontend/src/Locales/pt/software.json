@@ -237,7 +237,7 @@
   "paymentSoftwareUpdated": "O software do pagamento foi atualizado",
   "paymentSoftwareChange": "Mudar",
   "paymentSoftwareLink": "Ligar a um software",
-  "githubConnectWhere": "Liga-se um repositório na página de cada software, em «Ligar repositório».",
+  "githubConnectWhere": "Carrega em «Ligar repositório» aqui ou na página de um software.",
   "githubNoRepos": "Este token não vê nenhum repositório.",
   "githubRepository": "Repositório",
   "githubPickOne": "O token vê vários: escolhe o deste software (o ideal é um token só dele).",

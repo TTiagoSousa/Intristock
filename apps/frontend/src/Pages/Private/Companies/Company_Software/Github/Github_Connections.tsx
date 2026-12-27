@@ -16,6 +16,7 @@ import Simple_Button from '../../../../../Components/Buttons/Simple_Button/Simpl
 import Global_Input from '../../../../../Components/Inputs/Global_Input/Global_Input';
 import Global_Dropdown from '../../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Confirm_Popover from '../../../../../Components/Confirm_Popover/Confirm_Popover';
+import Github_Connect_Popover from './Github_Connect_Popover';
 import * as Icon from '../../../../../Imports/icons';
 import './Github_Connections.scss';
 
@@ -38,6 +39,7 @@ const Github_Connections = ({ companyId }: { companyId: string }) => {
   const [keeping, setKeeping] = useState<{ connection: Github_Connection; repo: Github_Repository } | null>(null);
   const [deleting, setDeleting] = useState<Github_Connection | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [tokens, setTokens] = useState<Record<string, string>>({});
   // As mudanças a um repositório aparecem logo (e voltam atrás se o pedido falhar)
@@ -109,6 +111,7 @@ const Github_Connections = ({ companyId }: { companyId: string }) => {
           <h2 id={`${groupId}-title`}>{t('software.githubTitle')}</h2>
           <div className="Software_Sub">{t('software.githubSubtitle')}</div>
         </div>
+        {canManage && <Simple_Button text={t('software.connectRepo')} onClick={() => setConnecting(true)} small auto />}
       </div>
 
       {error && <span className="Software_Message Bad">{error}</span>}
@@ -377,6 +380,18 @@ const Github_Connections = ({ companyId }: { companyId: string }) => {
             </div>
           );
         })
+      )}
+
+      {connecting && (
+        <Github_Connect_Popover
+          companyId={companyId}
+          softwareOptions={softwareOptions}
+          onClose={() => setConnecting(false)}
+          onConnected={() => {
+            setConnecting(false);
+            reload();
+          }}
+        />
       )}
 
       {keeping && (
