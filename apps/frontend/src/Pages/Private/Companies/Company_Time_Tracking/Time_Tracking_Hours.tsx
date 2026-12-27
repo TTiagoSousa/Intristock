@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import {
+  browserTimeZone,
   fetchAllTimeEntries,
   formatDuration,
   useTimeClients,
@@ -268,6 +271,18 @@ const Hours_Body = ({ company }: { company: { id: string } }) => {
                 </button>
               ))}
             </div>
+            <Export_Csv_Button
+              url={End_Points.Time_Tracking_Endpoint(company.id, 'entries/export.csv')}
+              params={{
+                ...validRange,
+                clientId,
+                personId,
+                status: status || undefined,
+                tz: browserTimeZone(),
+              }}
+              fileName="horas"
+              disabled={!validRange.from || total === 0}
+            />
           </div>
         </div>
         <div className="Time_Tracking_Body">

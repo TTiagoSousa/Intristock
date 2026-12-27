@@ -37,5 +37,15 @@ export async function activateCompanyModule(
     throw new ConflictException('Este módulo já foi adicionado à empresa');
   }
 
-  return companyModuleRepository.create({ companyId, moduleId: dto.moduleId });
+  const created = await companyModuleRepository.create({ companyId, moduleId: dto.moduleId });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'module',
+    entityId: created.moduleId,
+    action: 'create',
+    label: created.module.name,
+    after: { isActive: created.isActive },
+  });
+  return created;
 }

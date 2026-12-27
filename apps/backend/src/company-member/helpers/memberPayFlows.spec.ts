@@ -40,7 +40,7 @@ const memberRepo = (extra: Record<string, unknown> = {}) => ({
 });
 
 const save = (repo: ReturnType<typeof memberRepo>, dto: Record<string, unknown>) =>
-  saveMemberPay('owner', 'c1', 'm1', 'pay1', dto as never, {} as never, repo as never);
+  saveMemberPay('owner', 'c1', 'm1', 'pay1', dto as never, { recordAudit: jest.fn() } as never, repo as never);
 
 describe('mudar um salário já aceite', () => {
   it('não mexe no aceite: cria uma proposta que o substitui, a começar depois do último mês pago', async () => {

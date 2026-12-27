@@ -76,6 +76,16 @@
   min-width: 150px;
 }
 
+// O «Exportar CSV» encosta à direita, antes da ação principal (se houver)
+.Card_Header_Export{
+  margin-left: auto;
+  flex-shrink: 0;
+
+  & + .Card_Header_Action{
+    margin-left: 8px;
+  }
+}
+
 .Card_Body{
   display: flex;
   flex-direction: column;
@@ -92,7 +102,8 @@
 .Assets_Table_Scroll,
 .Sections_Table_Scroll,
 .Trades_Table_Scroll,
-.Results_Table_Scroll{
+.Results_Table_Scroll,
+.Page_Table_Scroll{
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -112,7 +123,8 @@
 .Stock_Table,
 .Assets_Table,
 .Sections_Table,
-.Trades_Table{
+.Trades_Table,
+.Page_Table{
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
@@ -245,4 +257,51 @@
 .Page_Card > .Card_Body > .Empty_Message{
   border: 1px dashed var(--line-strong);
   border-radius: var(--border-radius);
+}
+
+// --- filtros dentro de um cartão -----------------------------------------
+// A faixa entre o cabeçalho e a tabela, como a do Resumo dos Pagamentos: cada
+// filtro com o rótulo por cima (.Eyebrow) e o controlo por baixo
+.Card_Filters{
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-2);
+}
+
+.Card_Filter{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 200px;
+
+  &.Auto{ width: auto; }
+}
+
+// As linhas que abrem alguma coisa (tabelas do .Page_Table)
+.Page_Table tbody tr{
+  &.Clickable{ cursor: pointer; }
+  &.Selected{ background-color: var(--surface-2); }
+  &[tabindex]:focus-visible{
+    outline: 2px solid var(--table-row-focus-ring);
+    outline-offset: -2px;
+    background-color: var(--surface-2);
+  }
+}
+
+// Rodapé de um cartão (ações de um formulário, uma linha de juntar): fecha-o
+// como a paginação, com o mesmo recuo e fundo do cabeçalho
+.Card_Footer{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background-color: var(--card-global-header-background);
+
+  &.End{ justify-content: flex-end; }
 }

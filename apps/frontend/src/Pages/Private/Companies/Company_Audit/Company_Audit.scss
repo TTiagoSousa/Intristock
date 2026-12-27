@@ -1,0 +1,106 @@
+// O registo de alterações da empresa e o «Histórico» de um registo
+
+.Audit_Filters{
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-2);
+}
+
+.Audit_Filter{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 180px;
+
+  &.Audit_Range{ width: auto; }
+}
+
+.Audit_Range_Fields{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.Audit_Range_Sep{
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.Audit_Events{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.Audit_Events_Page{
+  padding: 0 16px;
+}
+
+.Audit_Event{
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+
+  &:last-child{ border-bottom: none; }
+}
+
+.Audit_Event_When{
+  color: var(--text-3);
+  font-size: 12px;
+  padding-top: 1px;
+}
+
+.Audit_Event_Body{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.Audit_Event_Summary{
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.Audit_Event_Changes{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+
+  li{
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+}
+
+.Audit_Event_Field{
+  color: var(--text-3);
+}
+
+.Audit_Event_Values{
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.Audit_Event_Arrow{
+  color: var(--text-3);
+}
+
+.Audit_History .Audit_Event{
+  grid-template-columns: 1fr;
+  gap: 2px;
+}

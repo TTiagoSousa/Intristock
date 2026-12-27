@@ -33,3 +33,21 @@
 // Stock negativo é sempre um erro de registo — tem de saltar à vista
 .Stock_Negative{ color: var(--loss); }
 .Stock_Value{ font-weight: 500; }
+
+// O dia do saldo, no cabeçalho do cartão
+.Stock_As_Of{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input{ width: 160px; }
+}
+
+.Stock_As_Of_Today{
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+
+  &:hover{ color: var(--accent-hover); }
+}

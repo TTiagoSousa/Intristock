@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,8 +8,10 @@ import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyStockRepository } from 'src/company-stock/repositories/prisma/prisma-company-stock-repository';
 import { PrismaCompanyAssetRepository } from 'src/company-asset/repositories/prisma/prisma-company-asset-repository';
-import { calculateStockBalance } from 'src/company-stock/helpers/calculateStockBalance';
+import { StockMovementWithItem } from 'src/company-stock/repositories/company-stock-repository';
+import { checkPaymentStock, PaymentStockPlan } from './checkPaymentStock';
 import { StorageService } from 'src/storage/storage.service';
+import { paymentAuditFields, paymentAuditLabel } from './paymentAuditFields';
 
 const logger = new Logger('deleteCompanyPayment');
 
@@ -38,6 +39,9 @@ export async function deleteCompanyPayment(
     throw new NotFoundException('Pagamento não encontrado');
   }
 
+  // O fecho de períodos: um pagamento de um período fechado não se apaga
+  await companyRepository.assertPeriodOpen(companyId, [payment.paymentDate]);
+
   // Um ativo não é um número que se recomponha: é uma ficha em que se trabalha
   // ao longo dos anos — taxa, vida útil, notas de manutenção, abate. A fatura é
   // só o papel de onde a máquina veio, e apagá-la não pode levar a máquina
@@ -55,24 +59,23 @@ export async function deleteCompanyPayment(
   }
 
   // Apagar uma compra devolve o stock que ela trouxe. Se esse stock já foi
-  // gasto, o saldo ficava negativo — e o negativo não passa por lado nenhum.
+  // gasto — em qualquer ponto desde o dia dela —, o saldo ficava negativo, e o
+  // negativo não passa por lado nenhum. Vê-se com os itens trancados, na
+  // transação que apaga.
   const movements = await stockRepository.findAllByPaymentId(paymentId);
-  const affectedItems = new Set(movements.map((movement) => movement.itemId));
-
-  for (const itemId of affectedItems) {
-    const all = await stockRepository.findAllByItemId(companyId, itemId);
-    const [without] = calculateStockBalance(
-      all.filter((row) => row.paymentId !== paymentId),
-    );
-
-    if (without && without.quantity < 0) {
-      const unit = without.stockUnit ? ` ${without.stockUnit}` : '';
-
-      throw new BadRequestException(
-        `Sem esta compra, "${without.itemName}" ficava a ${without.quantity}${unit} — o stock que ela trouxe já foi gasto`,
-      );
-    }
-  }
+  const stockPlan: PaymentStockPlan = {
+    paymentId,
+    removeOwn: true,
+    now: new Date(),
+  };
+  const stockGuard =
+    movements.length > 0
+      ? {
+          itemIds: movements.map((movement) => movement.itemId),
+          check: (rows: StockMovementWithItem[]) =>
+            checkPaymentStock(rows, stockPlan),
+        }
+      : undefined;
 
   // As chaves são lidas antes de as linhas desaparecerem, senão perdia-se a
   // referência para os ficheiros e ficavam para sempre no bucket
@@ -80,7 +83,20 @@ export async function deleteCompanyPayment(
   // O ganho de quem pagou as horas a si próprio sai com o pagamento (o de outra pessoa é dela)
   const payoutIncome = await companyPaymentRepository.findTimeTrackingPayoutIncome(paymentId);
 
-  await companyPaymentRepository.delete(paymentId);
+  await companyPaymentRepository.delete(paymentId, stockGuard, (tx) =>
+    companyRepository.recordAudit(
+      {
+        companyId,
+        userId,
+        entity: 'payment',
+        entityId: paymentId,
+        action: 'delete',
+        label: paymentAuditLabel(payment),
+        before: paymentAuditFields(payment),
+      },
+      tx,
+    ),
+  );
   if (payoutIncome && payoutIncome.userId === userId) await companyPaymentRepository.deletePersonalIncome(payoutIncome.id);
 
   // Os ficheiros saem depois e por tentativa: se o storage estiver em baixo,

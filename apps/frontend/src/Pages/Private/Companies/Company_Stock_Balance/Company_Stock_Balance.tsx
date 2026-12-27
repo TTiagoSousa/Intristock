@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
 import { useCompanyStock } from '../../../../Hooks/Companies/useCompanyStock';
@@ -6,13 +6,17 @@ import { useCompanyItemOptions } from '../../../../Hooks/Companies/useCompanyOpt
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
+import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import './Company_Stock_Balance.scss';
 import { localeOf } from '../../../../utils/locale';
-import { formatDateOnly } from '../../../../utils/dates';
+import { formatDateOnly, localToday } from '../../../../utils/dates';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 
-// Quanto há de cada item e quanto vale. O porquê de cada quantidade está nos
-// movimentos — daí cada linha levar lá, já filtrada.
+// Quanto há de cada item e quanto vale (hoje ou num dia escolhido, `?asOf=`).
+// O porquê de cada quantidade está nos movimentos — daí cada linha levar lá,
+// já filtrada.
 const Company_Stock_Balance = () => {
   const { slug } = useParams();
   const { companies } = useCompanies();
@@ -21,6 +25,11 @@ const Company_Stock_Balance = () => {
   const navigate = useNavigate();
 
   const company = companies.find((item) => item.slug === slug);
+  // O dia do saldo fica no endereço; sem ele, o de hoje com tudo
+  const [searchParams, setSearchParams] = useSearchParams();
+  const asOf = searchParams.get('asOf') ?? '';
+  const chooseAsOf = (value: string) =>
+    setSearchParams(value ? { asOf: value } : {}, { replace: true });
   const {
     balance,
     balancePage,
@@ -32,7 +41,7 @@ const Company_Stock_Balance = () => {
     stockValue,
     pageSize,
     loading,
-  } = useCompanyStock(company?.id);
+  } = useCompanyStock(company?.id, undefined, asOf);
   const { items } = useCompanyItemOptions(company?.id);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
@@ -53,7 +62,34 @@ const Company_Stock_Balance = () => {
             <span className="Card_Title">{t('stock.balanceTitle')}</span>
             <span className="Card_Subtitle">
               {loading ? ' ' : t('stock.balanceCount', { count: balanceTotal })}
+              {asOf && ` · ${t('stock.balanceAsOf', { date: formatDateOnly(asOf, localeOf(i18n.language)) })}`}
             </span>
+          </div>
+
+          {company && (
+            <div className="Card_Header_Export">
+              <Export_Csv_Button
+                url={`${End_Points.Company_Stock_Balance_Endpoint(company.id)}/export.csv`}
+                params={{ asOf }}
+                fileName="stock"
+                disabled={balanceTotal === 0}
+              />
+            </div>
+          )}
+
+          <div className="Card_Header_Action Stock_As_Of">
+            <label className="Eyebrow" htmlFor="stock-balance-as-of">{t('stock.asOf')}</label>
+            <Global_Input
+              id="stock-balance-as-of"
+              type="date"
+              value={asOf || localToday()}
+              onChange={(event) => chooseAsOf(event.target.value === localToday() ? '' : event.target.value)}
+            />
+            {asOf && (
+              <button type="button" className="Stock_As_Of_Today" onClick={() => chooseAsOf('')}>
+                {t('stock.asOfToday')}
+              </button>
+            )}
           </div>
         </div>
 

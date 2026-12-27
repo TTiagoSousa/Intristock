@@ -1,4 +1,35 @@
 {
+  "companyGroup": {
+    "title": "Grupo",
+    "subtitle": "{{name}} e as filiais, em {{currency}}",
+    "period": "Período",
+    "chartTitle": "Receitas vs despesas do grupo",
+    "companiesTitle": "Por empresa",
+    "monthsTitle": "Líquido por mês",
+    "company": "Empresa",
+    "currency": "Moeda",
+    "receive": "Receitas",
+    "pay": "Despesas",
+    "net": "Líquido",
+    "excluded": "Entre empresas",
+    "excludedTitle": "Fora das contas: {{receive}} recebidos e {{pay}} pagos a outras empresas do grupo",
+    "excludedHint_one": "{{count}} pagamento entre empresas do grupo fica de fora (reconhecido pelo nome do fornecedor)",
+    "excludedHint_other": "{{count}} pagamentos entre empresas do grupo ficam de fora (reconhecidos pelo nome do fornecedor)",
+    "hidden_one": "{{count}} filial que não podes ver",
+    "hidden_other": "{{count}} filiais que não podes ver",
+    "estimated_one": "{{count}} dia pela cotação de referência",
+    "estimated_other": "{{count}} dias pela cotação de referência",
+    "month": "Mês",
+    "total": "Total do grupo",
+    "parent": "Mãe",
+    "parentLabel": "Empresa-mãe",
+    "parentHint": "Esta empresa passa a ser uma filial: as contas dela entram no Grupo da mãe. Só entre as tuas empresas.",
+    "noParent": "Nenhuma",
+    "parentSaved": "Empresa-mãe gravada"
+  },
+  "exportCsv": {
+    "button": "Exportar CSV"
+  },
   "common": {
     "loading": "A carregar…",
     "save": "Guardar",
@@ -67,6 +98,10 @@
     "genericError": "Não foi possível entrar. Tenta outra vez."
   },
   "menu": {
+    "projects": "Projetos",
+    "workflows": "Workflows",
+    "workflowsList": "Workflows",
+    "workflowsRuns": "Execuções",
     "dashboard": "Início",
     "calculators": "Calculadoras",
     "calculatorsDashboard": "Dashboard",
@@ -96,8 +131,10 @@
     "stockDashboard": "Dashboard",
     "stockBalance": "Existências",
     "stockMovements": "Movimentos",
+    "stockSetup": "Configuração",
     "assetsDashboard": "Dashboard",
     "assetsRegister": "Registo",
+    "production": "Produção",
     "companySettings": "Definições",
     "administration": "Administração",
     "users": "Utilizadores",
@@ -129,6 +166,7 @@
     "portfolioTransactions": "Transações",
     "portfolioConnections": "Corretoras",
     "companySettingsGeneral": "Geral",
+    "companyAudit": "Registo de alterações",
     "connectedApps": "Apps ligadas",
     "invitations": "Convites e propostas",
     "manageModules": "Gerir módulos",
@@ -138,7 +176,11 @@
     "worldMap": "Mapa do mundo",
     "portfolioPositions": "Posições",
     "portfolioIncome": "Rendimentos",
-    "portfolioAnalysis": "Análise"
+    "portfolioAnalysis": "Análise",
+    "invoices": "Faturas",
+    "invoiceNew": "Nova fatura",
+    "recurringPayments": "Recorrentes",
+    "budgets": "Orçamentos"
   },
   "purchasesSetup": {
     "title": "Configuração de compras",
@@ -156,7 +198,10 @@
     "empty": "Sem faturas nem recibos",
     "emptyForm": "Anexa a fatura agora ou mais tarde, no pagamento",
     "uploadFailed": "O pagamento foi criado, mas estes ficheiros não foram anexados: {{names}}. Anexa-os no pagamento.",
-    "deleteConfirm": "Eliminar \"{{name}}\"? Não dá para recuperar."
+    "deleteConfirm": "Eliminar \"{{name}}\"? Não dá para recuperar.",
+    "deleteTitle": "Eliminar documento",
+    "emptyGeneric": "Sem documentos",
+    "subtitle": "Contratos, certificados e outros ficheiros (PDF, PNG, JPG ou WEBP, até 15 MB)"
   },
   "payments": {
     "title": "Pagamentos",
@@ -168,6 +213,23 @@
     "deleteTitle": "Eliminar pagamento",
     "deleteConfirm": "Eliminar este pagamento? Os itens, impostos e movimentos de stock vão com ele. Não dá para desfazer.",
     "empty": "Ainda não há pagamentos",
+    "filters": {
+      "search": "Pesquisa",
+      "searchPlaceholder": "Referência, fornecedor ou membro",
+      "dates": "Datas",
+      "dateEnd": "Data de fim",
+      "type": "Tipo",
+      "status": "Estado",
+      "bankAccount": "Conta bancária",
+      "currency": "Moeda",
+      "software": "Software",
+      "sort": "Ordenar",
+      "sort_date_desc": "Data, mais recentes",
+      "sort_date_asc": "Data, mais antigos",
+      "sort_amount_desc": "Valor, maiores",
+      "sort_amount_asc": "Valor, menores",
+      "empty": "Nenhum pagamento com estes filtros"
+    },
     "columnDate": "Data",
     "columnType": "Tipo",
     "columnSupplier": "Contraparte",
@@ -337,7 +399,8 @@
     "catalogEmpty": "Esta firma não tem planos",
     "catalogAdded": "Já adicionado",
     "catalogAddCount_one": "Adicionar {{count}} item",
-    "catalogAddCount_other": "Adicionar {{count}} itens"
+    "catalogAddCount_other": "Adicionar {{count}} itens",
+    "isRecurringHint": "O valor e o período daqui são só a referência; para o pagamento aparecer nos próximos pagamentos cria-o em Pagamentos → Recorrentes."
   },
   "suppliers": {
     "addSupplier": "+ Adicionar fornecedor",
@@ -507,6 +570,18 @@
       "trading": {
         "label": "Trading",
         "description": "Contas em corretoras e prop firms, com regras, resultados e estatísticas"
+      },
+      "software": {
+        "label": "Software",
+        "description": "As apps e os sites que a empresa cria, com os custos, as receitas e os repositórios do GitHub"
+      },
+      "projects": {
+        "label": "Projetos",
+        "description": "Quadros de projeto com colunas, tarefas, ciclos e módulos, cada um com os seus admins e membros"
+      },
+      "workflows": {
+        "label": "Workflows",
+        "description": "Automações com um gatilho e passos, como uma issue nova no GitHub a criar uma tarefa num projeto"
       }
     },
     "search": "Pesquisar módulos",
@@ -603,14 +678,22 @@
       "assets": "Ativos",
       "trading": "Trading",
       "salaries": "Salários e contratos",
-      "timesheet": "Banco de horas"
+      "timesheet": "Banco de horas",
+      "software": "Software",
+      "projects": "Projetos",
+      "workflows": "Workflows",
+      "invoices": "Faturas",
+      "budgets": "Orçamentos e recorrentes",
+      "production": "Produção",
+      "audit": "Registo de alterações"
     },
     "actions": {
       "view": "Ver",
       "create": "Criar",
       "edit": "Editar",
       "delete": "Apagar",
-      "manage": "Gerir"
+      "manage": "Gerir",
+      "run": "Correr"
     }
   },
   "supplierGroups": {
@@ -777,7 +860,20 @@
     "mismatch": "As passwords novas não coincidem",
     "changeTitle": "Alterar password"
   },
-  "dashboard": {},
+  "dashboard": {
+    "title": "Visão geral",
+    "subtitle": "O que fixaste para teres à mão, de todas as empresas",
+    "pinnedProjects": {
+      "count_one": "{{count}} projeto",
+      "count_other": "{{count}} projetos",
+      "emptyTitle": "Ainda não fixaste nenhum projeto",
+      "open": "abertas",
+      "title": "Projetos fixados",
+      "empty": "Fixa um projeto com a estrela, na página dele, para o veres aqui.",
+      "openTasks_one": "{{count}} tarefa aberta",
+      "openTasks_other": "{{count}} tarefas abertas"
+    }
+  },
   "finances": {
     "ratesEstimated_one": " · {{count}} dia sem cotação (usada a de referência)",
     "ratesEstimated_other": " · {{count}} dias sem cotação (usada a de referência)",
@@ -883,6 +979,9 @@
   },
   "stock": {
     "balanceTitle": "Stock em mão",
+    "asOf": "Saldo a",
+    "asOfToday": "Hoje",
+    "balanceAsOf": "a {{date}}",
     "movementsTitle": "Movimentos",
     "createMovement": "+ Novo movimento",
     "showItem": "ver movimentos",
@@ -2716,6 +2815,11 @@
     "menuHours": "Horas",
     "menuClients": "Clientes e pessoas"
   },
+  "software": {
+    "title": "Software",
+    "menuOverview": "Visão geral",
+    "menuAll": "Todos"
+  },
   "invitations": {
     "title": "Convites e propostas",
     "pending_one": "{{count}} à espera de resposta",
@@ -2773,7 +2877,22 @@
   },
   "errors": {
     "generic": "Alguma coisa correu mal. Tenta outra vez.",
-    "tooManyRequests": "Demasiados pedidos. Espera um pouco e tenta outra vez."
+    "tooManyRequests": "Demasiados pedidos. Espera um pouco e tenta outra vez.",
+    "periodLocked": "O período até {{date}} está fechado: nada se cria, muda ou apaga até esse dia. Quem tem permissão reabre-o em Empresa → Definições."
+  },
+  "periodLock": {
+    "title": "Fecho de períodos",
+    "description": "Até ao dia escolhido (inclusive) não se cria, muda nem apaga nada nos pagamentos, no stock, nos ativos e no banco de horas.",
+    "label": "Fechar período até",
+    "save": "Fechar",
+    "reopen": "Reabrir tudo",
+    "closedUntil": "Fechado até {{date}}",
+    "open": "Nenhum período fechado",
+    "saved": "Período fechado até {{date}}",
+    "reopened": "Períodos reabertos",
+    "badge": "Fechado",
+    "badgeTitle": "Num período fechado (até {{date}})",
+    "readOnly": "Só quem pode editar as definições fecha ou reabre períodos"
   },
   "pendingPayments": {
     "received": "Recebido",
@@ -2793,7 +2912,10 @@
     "toReceiveFoot_one": "{{count}} pendente do banco de horas",
     "toReceiveFoot_other": "{{count}} pendentes do banco de horas",
     "toPay": "Por pagar",
-    "toPayFoot": "Salários do mês e horas às pessoas"
+    "toPayFoot": "Salários do mês e horas às pessoas",
+    "overdueInvoices": "Faturas em atraso",
+    "overdueInvoicesFoot_one": "{{count}} a pagar em atraso · {{receivable}} por receber em atraso",
+    "overdueInvoicesFoot_other": "{{count}} a pagar em atraso · {{receivable}} por receber em atraso"
   },
   "backups": {
     "title": "Backups",
@@ -3110,5 +3232,170 @@
     "cyberIncoming": "Ataques DDoS que chegam aqui",
     "cyberVictims": "Vítimas de ransomware",
     "cyberHosts": "Servidores e IPs"
+  },
+  "audit": {
+    "title": "Registo de alterações",
+    "count_one": "{{count}} alteração",
+    "count_other": "{{count}} alterações",
+    "filterEntity": "Registo",
+    "filterUser": "Quem mudou",
+    "filterDates": "Datas",
+    "filterDateEnd": "Até",
+    "rangeTo": "a",
+    "all": "Todos",
+    "clearFilters": "Limpar filtros",
+    "empty": "Ainda não há alterações registadas.",
+    "emptyFiltered": "Nenhuma alteração com estes filtros.",
+    "history": "Histórico",
+    "historyEmpty": "Sem alterações registadas.",
+    "someone": "Alguém",
+    "yes": "sim",
+    "no": "não",
+    "sentence": {
+      "create": "{{user}} criou {{target}}",
+      "delete": "{{user}} apagou {{target}}",
+      "changed": "{{user}} mudou {{target}}",
+      "changedValue": "{{user}} mudou {{field}} de {{from}} para {{to}} {{where}}",
+      "changedField": "{{user}} mudou {{field}} {{where}}",
+      "changedMany": "{{user}} mudou {{count}} campos {{where}}"
+    },
+    "entities": {
+      "payment": "Pagamentos",
+      "supplier": "Fornecedores",
+      "item": "Itens",
+      "stock_movement": "Movimentos de stock",
+      "asset": "Ativos",
+      "bank_account": "Contas bancárias",
+      "member": "Membros",
+      "role": "Cargos",
+      "member_pay": "Salários",
+      "company": "Empresa",
+      "module": "Módulos",
+      "document": "Documentos"
+    },
+    "entityThe": {
+      "payment": "o pagamento",
+      "supplier": "o fornecedor",
+      "item": "o item",
+      "stock_movement": "o movimento de stock",
+      "asset": "o ativo",
+      "bank_account": "a conta bancária",
+      "member": "o membro",
+      "role": "o cargo",
+      "member_pay": "o salário",
+      "company": "a empresa",
+      "module": "o módulo",
+      "document": "o documento",
+      "other": "o registo"
+    },
+    "entityIn": {
+      "payment": "no pagamento",
+      "supplier": "no fornecedor",
+      "item": "no item",
+      "stock_movement": "no movimento de stock",
+      "asset": "no ativo",
+      "bank_account": "na conta bancária",
+      "member": "no membro",
+      "role": "no cargo",
+      "member_pay": "no salário",
+      "company": "na empresa",
+      "module": "no módulo",
+      "document": "no documento",
+      "other": "no registo"
+    },
+    "fields": {
+      "document": "o documento",
+      "jobTitle": "a função",
+      "disposedAt": "a data do abate ou venda",
+      "notes": "as notas",
+      "initialBalance": "o saldo inicial",
+      "platformId": "o banco",
+      "userId": "a conta",
+      "paymentMethod": "a forma de pagamento",
+      "defaultPrice": "o preço por omissão",
+      "stockUnit": "a unidade de stock",
+      "usefulLifeHours": "a vida útil em horas",
+      "amount": "o valor",
+      "companyAmount": "o valor na moeda da empresa",
+      "exchangeRate": "a taxa de câmbio",
+      "rateSource": "a origem da taxa",
+      "status": "o estado",
+      "paymentDate": "a data",
+      "paymentType": "o tipo",
+      "partyType": "a contraparte",
+      "reference": "a referência",
+      "description": "a descrição",
+      "supplierId": "o fornecedor",
+      "memberId": "o membro",
+      "currencyId": "a moeda",
+      "fromBankAccountId": "a conta de origem",
+      "toBankAccountId": "a conta de destino",
+      "name": "o nome",
+      "alias": "o nome alternativo",
+      "isActive": "o estado ativo",
+      "active": "o estado ativo",
+      "email": "o email",
+      "website": "o site",
+      "city": "a cidade",
+      "countryId": "o país",
+      "groupId": "o grupo",
+      "type": "o tipo",
+      "kind": "o tipo",
+      "quantity": "a quantidade",
+      "unitCost": "o custo unitário",
+      "occurredAt": "a data",
+      "note": "a nota",
+      "itemId": "o item",
+      "category": "a categoria",
+      "acquisitionDate": "a data de aquisição",
+      "acquisitionValue": "o valor de aquisição",
+      "depreciationRate": "a taxa de amortização",
+      "disposalDate": "a data de abate",
+      "disposalValue": "o valor de abate",
+      "residualValue": "o valor residual",
+      "roleId": "o cargo",
+      "permissions": "as permissões",
+      "extraPermissions": "as permissões a mais",
+      "deniedPermissions": "as permissões tiradas",
+      "salary": "o salário",
+      "grossAmount": "o valor bruto",
+      "payDay": "o dia de pagamento",
+      "timesPerYear": "as vezes por ano",
+      "startDate": "o início",
+      "endDate": "o fim",
+      "withholdingPct": "a retenção",
+      "lockedUntil": "o fecho do período",
+      "parentId": "a empresa-mãe",
+      "slug": "o endereço",
+      "fileName": "o ficheiro",
+      "bankName": "o banco",
+      "balance": "o saldo"
+    },
+    "values": {
+      "status": {
+        "draft": "Rascunho",
+        "completed": "Concluído",
+        "cancelled": "Cancelado",
+        "pending": "Pendente",
+        "active": "Ativo",
+        "inactive": "Inativo",
+        "invited": "Convidado",
+        "declined": "Recusado",
+        "proposed": "Proposto",
+        "accepted": "Aceite",
+        "disposed": "Abatido"
+      },
+      "paymentType": {
+        "pay": "Pagamento",
+        "receive": "Recebimento",
+        "internal_transfer": "Transferência interna"
+      },
+      "type": {
+        "in": "Entrada",
+        "out": "Saída",
+        "adjustment": "Acerto"
+      }
+    },
+    "emptyValue": "vazio"
   }
 }

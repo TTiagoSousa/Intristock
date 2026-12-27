@@ -8,3 +8,7 @@ export { default as Company_Item } from '../../Pages/Private/Companies/Company_I
 export { default as Company_Payments } from '../../Pages/Private/Companies/Company_Payments/Company_Payments';
 export { default as Company_Purchases_Setup } from '../../Pages/Private/Companies/Company_Purchases_Setup/Company_Purchases_Setup';
 export { default as Company_Upcoming_Payments } from '../../Pages/Private/Companies/Company_Upcoming_Payments/Company_Upcoming_Payments';
+export { default as Company_Invoices } from '../../Pages/Private/Companies/Company_Invoices/Company_Invoices';
+export { default as Company_Invoice } from '../../Pages/Private/Companies/Company_Invoices/Company_Invoice';
+export { default as Company_Recurring_Payments } from '../../Pages/Private/Companies/Company_Recurring_Payments/Company_Recurring_Payments';
+export { default as Company_Budgets } from '../../Pages/Private/Companies/Company_Budgets/Company_Budgets';

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { assertPeriodOpen } from '../../helpers/assertPeriodOpen';
+import { CompanyAuditInput, recordCompanyAudit } from '../../helpers/recordCompanyAudit';
 import {
   CompanyBankAccountInput,
   CompanyMemberWithRole,
@@ -12,6 +14,7 @@ import {
   BankAccount,
   Company,
   CompanyMember,
+  Prisma,
 } from 'src/generated/prisma/client/client';
 
 @Injectable()
@@ -99,6 +102,10 @@ export class PrismaCompanyRepository implements CompanyRepository {
       country: true,
       currency: true,
       parent: { select: { id: true, name: true } },
+      // Quantas filiais tem (a página Grupo só aparece numa empresa-mãe)
+      _count: {
+        select: { children: { where: { status: { not: 'deleted' } } } },
+      },
     };
 
     const [owned, memberships] = await Promise.all([
@@ -170,6 +177,39 @@ export class PrismaCompanyRepository implements CompanyRepository {
         },
         role: { select: { id: true, name: true, permissions: true } },
       },
+    });
+  }
+
+  /** O fecho de períodos (ver `assertPeriodOpen`): 409 `PERIOD_LOCKED` se alguma data cair nele. */
+  async assertPeriodOpen(
+    companyId: string,
+    dates: Array<Date | string | null | undefined>,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    await assertPeriodOpen(tx ?? this.prisma, companyId, dates);
+  }
+
+  /**
+   * Uma linha no registo de alterações (`recordCompanyAudit`). Com `tx`, na transação da
+   * operação; sem ela, logo a seguir à escrita (as que são um só `update`).
+   */
+  async recordAudit(input: CompanyAuditInput, tx?: Prisma.TransactionClient): Promise<void> {
+    await recordCompanyAudit(tx ?? this.prisma, input);
+  }
+
+  /** Fecha (ou reabre, com `null`) os períodos até ao dia dado, com a linha do registo junta. */
+  async setLockedUntil(
+    id: string,
+    lockedUntil: Date | null,
+    audit: Omit<CompanyAuditInput, 'before' | 'after'> & { before: Record<string, unknown> },
+  ): Promise<Company> {
+    return this.prisma.$transaction(async (tx) => {
+      const company = await tx.company.update({ where: { id }, data: { lockedUntil } });
+      await recordCompanyAudit(tx, {
+        ...audit,
+        after: { lockedUntil: lockedUntil ? lockedUntil.toISOString().slice(0, 10) : null },
+      });
+      return company;
     });
   }
 }

@@ -84,6 +84,31 @@ export async function saveMemberPay(
   companyRepository: PrismaCompanyRepository,
   memberRepository: PrismaCompanyMemberRepository,
 ) {
+  const before = payId ? await memberRepository.findPay(memberId, payId) : null;
+  const saved = await writeMemberPay(userId, companyId, memberId, payId, dto, companyRepository, memberRepository);
+  // O registo de alterações: o valor, as datas, o estado (sem os dados da pessoa)
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'member_pay',
+    entityId: saved.id,
+    action: before && before.id === saved.id ? 'update' : 'create',
+    label: null,
+    before: before && before.id === saved.id ? before : null,
+    after: saved,
+  });
+  return saved;
+}
+
+async function writeMemberPay(
+  userId: string,
+  companyId: string,
+  memberId: string,
+  payId: string | null,
+  dto: CreateMemberPayDto | UpdateMemberPayDto,
+  companyRepository: PrismaCompanyRepository,
+  memberRepository: PrismaCompanyMemberRepository,
+) {
   const { company, member } = await assertMemberAccess(
     userId,
     companyId,

@@ -18,6 +18,8 @@ interface CompanyContextType {
   can: (...permissions: CompanyPermission[]) => boolean;
   loading: boolean;
   refreshModules: () => Promise<void>;
+  // Volta a ler as empresas (depois de mudar algo que as listas usam, como o fecho de períodos)
+  refreshCompanies: () => Promise<void>;
 }
 
 const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
@@ -113,7 +115,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const loading = loadingCompanies || Boolean(company && !current);
 
   return (
-    <CompanyContext.Provider value={{ company, activeModules, access, can, loading, refreshModules }}>
+    <CompanyContext.Provider value={{ company, activeModules, access, can, loading, refreshModules, refreshCompanies: fetchCompanies }}>
       {children}
     </CompanyContext.Provider>
   );

@@ -41,10 +41,13 @@ export class TimeTrackingSyncService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     const delay = FIRST_CHECK_MIN_MS + Math.floor(Math.random() * FIRST_CHECK_JITTER_MS);
+    // `unref`: os temporizadores não seguram o processo (num teste ou ao fechar)
     this.firstCheck = setTimeout(() => {
       void this.check();
       this.timer = setInterval(() => void this.check(), CHECK_EVERY_MS);
+      this.timer.unref();
     }, delay);
+    this.firstCheck.unref();
   }
 
   onModuleDestroy() {

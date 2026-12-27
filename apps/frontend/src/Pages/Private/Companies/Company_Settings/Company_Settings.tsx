@@ -18,16 +18,19 @@ import Bank_Account_Edit_Popover from './Bank_Account_Edit_Popover';
 // Partilhado com o popover de fornecedores, que é de onde ele veio
 import Bank_Account_Form_Popover from '../Company_Suppliers/Bank_Account_Form_Popover';
 import Delete_Company_Popover from './Delete_Company_Popover';
+import Company_Parent_Card from './Company_Parent_Card';
+import Company_Period_Lock_Card from './Company_Period_Lock_Card';
 import type { CompanyBankAccount } from '../../../../Hooks/Companies/useCompanyBankAccounts';
 import * as Icon from '../../../../Imports/icons';
 import { useCompany } from '../../../../Contexts/Company_Context';
+import Documents_Card from '../../../../Components/Documents_Card/Documents_Card';
 import './Company_Settings.scss';
 
 const Company_Settings = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { can, access } = useCompany();
+  const { can, access, refreshCompanies } = useCompany();
 
   const { companies, loading: loadingCompanies, refresh } = useCompanies();
   const company = companies.find((item) => item.slug === slug);
@@ -337,6 +340,32 @@ const Company_Settings = () => {
           )}
         </div>
       </div>
+
+      {/* O fecho de períodos: até ao dia escolhido nada se cria, muda ou apaga */}
+      <Company_Period_Lock_Card
+        company={company}
+        canEdit={can('settings.edit') && !isInactive}
+        onSaved={() => Promise.all([refresh(), refreshCompanies()])}
+      />
+
+      {/* Os documentos da empresa (a certidão permanente, os estatutos, os contratos) */}
+      <Documents_Card
+        className="Settings_Block"
+        companyId={company.id}
+        entityType="company"
+        entityId={company.id}
+        canEdit={can('settings.edit') && !isInactive}
+        canDelete={can('settings.edit') && !isInactive}
+      />
+
+      {/* A empresa-mãe: só o dono, e só entre as empresas dele */}
+      {access?.owner && !isInactive && (
+        <Company_Parent_Card
+          company={company}
+          companies={companies}
+          onSaved={() => Promise.all([refresh(), refreshCompanies()])}
+        />
+      )}
 
       {/* Parar e apagar ficam juntos e no fim, longe do que se mexe todos os
           dias. São as duas únicas coisas nesta página que mudam a empresa

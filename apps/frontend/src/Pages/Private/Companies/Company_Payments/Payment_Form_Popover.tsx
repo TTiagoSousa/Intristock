@@ -9,6 +9,8 @@ import { useCompanyItemOptions } from '../../../../Hooks/Companies/useCompanyOpt
 import { useTaxes } from '../../../../Hooks/Companies/useTaxes';
 import { useExchangeRate } from '../../../../Hooks/Companies/useExchangeRate';
 import { useCurrency } from '../../../../Contexts/Currency_Context';
+import { useCompany } from '../../../../Contexts/Company_Context';
+import { SOFTWARE_PAYMENT_CATEGORIES, useSoftwareList } from '../../../../Hooks/Companies/useSoftware';
 import { useAlert } from '../../../../Contexts/Alert_Context';
 import type {
   CompanyPaymentPayload,
@@ -29,6 +31,7 @@ import Payment_Company_Amount_Field from './Payment_Company_Amount_Field';
 import Payment_Lines_Field from './Payment_Lines_Field';
 import Payment_Taxes_Field from './Payment_Taxes_Field';
 import Payment_Files_Field from './Payment_Files_Field';
+import Payment_Invoices_Field from './Payment_Invoices_Field';
 import { clearPaymentDraft, readPaymentDraft, savePaymentDraft } from './paymentDraft';
 
 interface Payment_Form_Popover_Props {
@@ -80,6 +83,14 @@ const Payment_Form_Popover = ({
   const { items, loading: loadingItems } = useCompanyItemOptions(companyId);
   const { taxes, loading: loadingTaxes } = useTaxes(companyCountryId);
   const { currencies } = useCurrency();
+  // O «Software» só com o módulo ligado na empresa
+  const { activeModules, can } = useCompany();
+  // «Liquida faturas»: o valor de cada fatura escolhida, pelo id dela (do fornecedor e do tipo em que se escolheu)
+  const [invoicePick, setInvoicePick] = useState<{ scope: string; amounts: Record<string, string> }>({ scope: '', amounts: {} });
+  const softwareOn = activeModules.some((item) => item.module.name === 'software');
+  const { data: softwareList } = useSoftwareList(softwareOn ? companyId : undefined);
+  const [softwareId, setSoftwareId] = useState(draft?.softwareId ?? '');
+  const [softwareCategory, setSoftwareCategory] = useState(draft?.softwareCategory ?? '');
 
   const [paymentType, setPaymentType] = useState<PaymentType>(draft?.paymentType ?? 'pay');
   // O fornecedor acabado de criar ganha ao do rascunho
@@ -134,6 +145,8 @@ const Payment_Form_Popover = ({
       lines,
       selectedTaxIds,
       pricesIncludeTax,
+      softwareId,
+      softwareCategory,
     });
 
   // Só itens ativos: um item desativado não deve entrar em compras novas
@@ -270,6 +283,17 @@ const Payment_Form_Popover = ({
     updateLine(key, { itemId, ...(suggestedPrice ? { unitPrice: suggestedPrice } : {}) });
   };
 
+  // Só um pagamento ou recebimento concluído a um fornecedor liquida faturas
+  const settlesInvoices =
+    can('invoices.edit') &&
+    partyType === 'supplier' &&
+    Boolean(supplierId) &&
+    (paymentType === 'pay' || paymentType === 'receive') &&
+    status === 'completed';
+  const invoiceScope = `${supplierId}|${paymentType}`;
+  const invoiceAmounts = invoicePick.scope === invoiceScope ? invoicePick.amounts : {};
+  const setInvoiceAmounts = (amounts: Record<string, string>) => setInvoicePick({ scope: invoiceScope, amounts });
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
@@ -373,6 +397,9 @@ const Payment_Form_Popover = ({
       pricesIncludeTax: pricesIncludeTax && hasTaxes ? true : undefined,
       currencyId,
       companyAmount: manualCompanyAmount ? Number(companyAmount) : undefined,
+      ...(softwareOn && softwareId
+        ? { softwareId, ...(softwareCategory ? { softwareCategory } : {}) }
+        : {}),
       description: description.trim(),
       reference: reference.trim(),
       paymentDate,
@@ -385,6 +412,11 @@ const Payment_Form_Popover = ({
           }))
         : undefined,
       taxes: selectedTaxIds.length > 0 ? selectedTaxIds.map((taxId) => ({ taxId })) : undefined,
+      invoices: settlesInvoices
+        ? Object.entries(invoiceAmounts)
+            .map(([invoiceId, value]) => ({ invoiceId, amount: Number(value.replace(',', '.')) }))
+            .filter((invoice) => invoice.amount > 0)
+        : undefined,
     };
 
     setSaving(true);
@@ -599,6 +631,40 @@ const Payment_Form_Popover = ({
           />
         </div>
 
+        {softwareOn && (
+          <>
+            <div className="Form_Field">
+              <label htmlFor="payment-software">{t('software.paymentSoftware')}</label>
+              <Global_Dropdown
+                id="payment-software"
+                value={softwareId}
+                onChange={(value) => {
+                  setSoftwareId(String(value));
+                  if (!value) setSoftwareCategory('');
+                }}
+                searchable
+                options={[
+                  { value: '', label: t('software.paymentSoftwareNone') },
+                  ...(softwareList ?? []).map((item) => ({ value: item.id, label: item.name })),
+                ]}
+              />
+            </div>
+            <div className="Form_Field">
+              <label htmlFor="payment-software-category">{t('software.paymentCategory')}</label>
+              <Global_Dropdown
+                id="payment-software-category"
+                value={softwareCategory}
+                onChange={(value) => setSoftwareCategory(String(value))}
+                disabled={!softwareId}
+                options={[
+                  { value: '', label: t('software.paymentCategoryNone') },
+                  ...SOFTWARE_PAYMENT_CATEGORIES.map((value) => ({ value, label: t(`software.category_${value}`) })),
+                ]}
+              />
+            </div>
+          </>
+        )}
+
         <Payment_Lines_Field
           lines={lines}
           setLines={setLines}
@@ -677,6 +743,16 @@ const Payment_Form_Popover = ({
             )}
           </div>
         </div>
+
+        {settlesInvoices && (
+          <Payment_Invoices_Field
+            companyId={companyId}
+            supplierId={supplierId}
+            paymentType={paymentType}
+            value={invoiceAmounts}
+            onChange={setInvoiceAmounts}
+          />
+        )}
 
         <Payment_Files_Field files={files} setFiles={setFiles} saving={saving} />
 

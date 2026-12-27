@@ -11,6 +11,8 @@ import { deleteCompany } from './helpers/deleteCompany';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 import { UpdateCompanyStatusDto } from './dto/update-company-status.dto';
+import { UpdateCompanyLockDto } from './dto/update-company-lock.dto';
+import { setCompanyLock } from './helpers/setCompanyLock';
 
 @Injectable()
 export class CompanyService {
@@ -49,6 +51,10 @@ export class CompanyService {
     dto: UpdateCompanyStatusDto,
   ) {
     return updateCompanyStatus(userId, companyId, dto, this.companyRepository);
+  }
+
+  async updateLock(userId: string, companyId: string, dto: UpdateCompanyLockDto) {
+    return setCompanyLock(userId, companyId, dto, this.companyRepository);
   }
 
   async remove(userId: string, companyId: string) {

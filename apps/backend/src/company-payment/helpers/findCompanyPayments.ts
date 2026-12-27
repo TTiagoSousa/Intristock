@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { PrismaCompanyPaymentRepository } from '../repositories/prisma/prisma-company-payment-repository';
 import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
@@ -24,10 +24,25 @@ export async function findCompanyPayments(
 
   // O `total` é o número de pagamentos da empresa toda, não o desta página — é
   // dele que o frontend tira quantas páginas existem sem os ir buscar todos
-  const q = query.q?.trim();
+  if (query.from && query.to && query.from > query.to) {
+    throw new BadRequestException('A data de início vem depois da de fim');
+  }
+
   return companyPaymentRepository.findAllByCompanyId(
     companyId,
     { skip, take },
-    { q: q || undefined, paymentType: query.paymentType },
+    {
+      q: query.q?.trim() || undefined,
+      paymentType: query.paymentType,
+      status: query.status,
+      from: query.from,
+      to: query.to,
+      supplierId: query.supplierId,
+      supplierGroupId: query.supplierGroupId,
+      bankAccountId: query.bankAccountId,
+      currencyId: query.currencyId,
+      softwareId: query.softwareId,
+      sort: query.sort,
+    },
   );
 }

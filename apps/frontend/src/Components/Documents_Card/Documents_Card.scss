@@ -1,0 +1,107 @@
+// A casca vem do .Card e do .Card_Header (Styles/Primitives.scss e Cards.scss); aqui só a lista
+.Documents_Card_Header_Action{
+  margin-left: auto;
+}
+
+.Documents_Card_Body{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Documents_Card_Input{
+  display: none;
+}
+
+.Documents_Card_Empty{
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.Documents_Card_List{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Documents_Card_Row{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+
+.Documents_Card_Info{
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.Documents_Card_Name{
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Documents_Card_Meta{
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Documents_Card_Actions{
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.Documents_Card_Action{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+
+  svg{ width: 16px; height: 16px; }
+
+  &:hover{ background-color: var(--surface-3); color: var(--text); }
+  &.Danger:hover{ color: var(--danger); }
+}
+
+// Dentro de um popover (o do ativo): sem cartão, só o título e a lista
+.Documents_Card.Bare{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Documents_Card_Bare_Header{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > :last-child:not(:first-child){ margin-left: auto; }
+}
+
+.Documents_Card_Bare_Title{
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}

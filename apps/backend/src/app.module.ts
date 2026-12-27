@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
+import { CompanyExportModule } from './company-export/company-export.module';
 import { DEFAULT_THROTTLE, THROTTLE_MESSAGE } from './common/throttle/throttle.constants';
 import { UserModule } from './user/user.module';
 import { AuthUserModule } from './auth-user/auth-user.module';
@@ -29,7 +30,13 @@ import { CompanyModuleModule } from './company-module/company-module.module';
 import { CompanyItemModule } from './company-item/company-item.module';
 import { CompanyAssetModule } from './company-asset/company-asset.module';
 import { CompanyStockModule } from './company-stock/company-stock.module';
+import { CompanyProductionModule } from './company-production/company-production.module';
 import { CompanyPaymentDocumentModule } from './company-payment-document/company-payment-document.module';
+import { CompanyDocumentModule } from './company-document/company-document.module';
+import { CompanyAuditModule } from './company-audit/company-audit.module';
+import { CompanyInvoiceModule } from './company-invoice/company-invoice.module';
+import { CompanyRecurringPaymentModule } from './company-recurring-payment/company-recurring-payment.module';
+import { CompanyBudgetModule } from './company-budget/company-budget.module';
 import { AppSettingModule } from './app-setting/app-setting.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { CatalogSeedModule } from './catalog-seed/catalog-seed.module';
@@ -39,6 +46,7 @@ import { SimulationModule } from './simulation/simulation.module';
 import { LiveTestModule } from './live-test/live-test.module';
 import { NotificationModule } from './notification/notification.module';
 import { TimeTrackingModule } from './time-tracking/time-tracking.module';
+import { SoftwareModule } from './software/software.module';
 import { CompanyInvitationModule } from './company-invitation/company-invitation.module';
 import { RetentionModule } from './retention/retention.module';
 import { WorldEventsModule } from './world-events/world-events.module';
@@ -47,6 +55,9 @@ import { SubmarineCablesModule } from './submarine-cables/submarine-cables.modul
 import { SanctionsModule } from './sanctions/sanctions.module';
 import { FiresModule } from './fires/fires.module';
 import { CyberThreatsModule } from './cyber-threats/cyber-threats.module';
+import { CompanyProjectModule } from './company-project/company-project.module';
+import { WorkflowModule } from './workflow/workflow.module';
+import { CompanyGroupModule } from './company-group/company-group.module';
 
 @Module({
   imports: [
@@ -58,6 +69,8 @@ import { CyberThreatsModule } from './cyber-threats/cyber-threats.module';
     // UserThrottlerGuard (common/throttle)
     ThrottlerModule.forRoot({ throttlers: [DEFAULT_THROTTLE], errorMessage: THROTTLE_MESSAGE }),
     PrismaModule,
+    // As exportações em CSV antes das listas: o `GET suppliers/:slug` apanhava o `suppliers/export.csv`
+    CompanyExportModule,
     UserModule,
     AuthUserModule,
     CalculatorModule,
@@ -82,7 +95,13 @@ import { CyberThreatsModule } from './cyber-threats/cyber-threats.module';
     CompanyItemModule,
     CompanyAssetModule,
     CompanyStockModule,
+    CompanyProductionModule,
     CompanyPaymentDocumentModule,
+    CompanyDocumentModule,
+    CompanyAuditModule,
+    CompanyInvoiceModule,
+    CompanyRecurringPaymentModule,
+    CompanyBudgetModule,
     AppSettingModule,
     ApiKeyModule,
     CatalogSeedModule,
@@ -92,6 +111,7 @@ import { CyberThreatsModule } from './cyber-threats/cyber-threats.module';
     LiveTestModule,
     NotificationModule,
     TimeTrackingModule,
+    SoftwareModule,
     CompanyInvitationModule,
     RetentionModule,
     WorldEventsModule,
@@ -100,6 +120,9 @@ import { CyberThreatsModule } from './cyber-threats/cyber-threats.module';
     SanctionsModule,
     FiresModule,
     CyberThreatsModule,
+    CompanyProjectModule,
+    WorkflowModule,
+    CompanyGroupModule,
   ],
   controllers: [AppController],
   providers: [AppService],

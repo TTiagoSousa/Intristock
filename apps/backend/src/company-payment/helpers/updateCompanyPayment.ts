@@ -7,10 +7,15 @@ import { PrismaCompanyItemRepository } from 'src/company-item/repositories/prism
 import { PrismaCompanyStockRepository } from 'src/company-stock/repositories/prisma/prisma-company-stock-repository';
 import { PrismaCompanyAssetRepository } from 'src/company-asset/repositories/prisma/prisma-company-asset-repository';
 import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
-import { calculateStockBalance } from 'src/company-stock/helpers/calculateStockBalance';
+import { StockMovementWithItem } from 'src/company-stock/repositories/company-stock-repository';
 import { UpdateCompanyPaymentDto } from '../dto/update-company-payment.dto';
 import { derivePaymentEffects } from './derivePaymentEffects';
 import { PaymentRateLookup, resolvePaymentRate } from './resolvePaymentRate';
+import { checkPaymentStock, PaymentStockPlan } from './checkPaymentStock';
+import { toStockCostMethod } from 'src/company-stock/helpers/stockOutflowUnitCost';
+import { planPaymentUnsettle } from './planPaymentUnsettle';
+import { PaymentUnsettle } from '../repositories/company-payment-repository';
+import { paymentAuditFields, paymentAuditLabel } from './paymentAuditFields';
 
 export async function updateCompanyPayment(
   userId: string,
@@ -70,6 +75,25 @@ export async function updateCompanyPayment(
     }
   };
 
+  // O software: da empresa; sem software (o de antes ou o nulo que vem) a categoria sai
+  if (
+    dto.softwareId &&
+    !(await companyPaymentRepository.findSoftware(companyId, dto.softwareId))
+  ) {
+    throw new BadRequestException('O software não pertence a esta empresa');
+  }
+
+  const softwareId =
+    dto.softwareId === undefined ? payment.softwareId : dto.softwareId;
+
+  if (!softwareId && dto.softwareCategory) {
+    throw new BadRequestException(
+      'A categoria de software só vai com o software',
+    );
+  }
+
+  const softwareCategory = softwareId ? dto.softwareCategory : null;
+
   if (dto.fromBankAccountId) await assertAccount(dto.fromBankAccountId, 'origem');
   if (dto.toBankAccountId) await assertAccount(dto.toBankAccountId, 'destino');
 
@@ -78,6 +102,9 @@ export async function updateCompanyPayment(
   const willBeSettled = (dto.status ?? payment.status) === 'completed';
 
   const paymentDate = dto.paymentDate ? new Date(dto.paymentDate) : payment.paymentDate;
+
+  // O fecho de períodos: nem o pagamento de um período fechado muda, nem outro passa para lá
+  await companyRepository.assertPeriodOpen(companyId, [payment.paymentDate, paymentDate]);
 
   // --- a taxa para a moeda da empresa ---------------------------------------
   // Muda quando se escreve o valor do extrato, quando se volta à cotação do
@@ -116,10 +143,28 @@ export async function updateCompanyPayment(
   const oldRate = Number(payment.exchangeRate);
   const newRate = rate?.exchangeRate ?? oldRate;
 
+  // Um pagamento que liquida faturas não muda de fornecedor nem de taxa: as alocações ficavam
+  // a apontar para faturas de outro ou a passar o que o pagamento vale. Tiram-se primeiro.
+  const changesSupplier = !!supplierId && supplierId !== payment.supplierId;
+  if (
+    (changesSupplier || newRate !== oldRate) &&
+    (await companyPaymentRepository.countInvoiceAllocations(paymentId)) > 0
+  ) {
+    throw new ConflictException(
+      'Este pagamento liquida faturas: tira as alocações antes de mudar o fornecedor ou a taxa',
+    );
+  }
+
   // Deixar de estar concluído desfaz o que a compra tinha deixado. As mesmas
   // travas do apagar: um ativo é uma ficha em que se trabalha, e stock que já
-  // foi gasto não se pode tirar de baixo dos pés de quem o gastou.
-  if (wasSettled && !willBeSettled) {
+  // foi gasto não se pode tirar de baixo dos pés de quem o gastou (isto vê-se
+  // com o stock trancado, no `stockGuard`). E desfaz o que o contava como pago,
+  // como o apagar: a liquidação ou o payout do banco de horas, os ganhos e a
+  // ligação da despesa pessoal (`planPaymentUnsettle`; 409 se não se pode).
+  const unsettling = wasSettled && !willBeSettled;
+  let unsettle: PaymentUnsettle | undefined;
+
+  if (unsettling) {
     const assets = await assetRepository.findAllByPaymentId(paymentId);
 
     if (assets.length > 0) {
@@ -130,24 +175,15 @@ export async function updateCompanyPayment(
       );
     }
 
-    const movements = await stockRepository.findAllByPaymentId(paymentId);
-
-    for (const itemId of new Set(movements.map((movement) => movement.itemId))) {
-      const all = await stockRepository.findAllByItemId(companyId, itemId);
-      const [without] = calculateStockBalance(all.filter((row) => row.paymentId !== paymentId));
-
-      if (without && without.quantity < 0) {
-        const unit = without.stockUnit ? ` ${without.stockUnit}` : '';
-
-        throw new BadRequestException(
-          `Sem esta compra, "${without.itemName}" ficava a ${without.quantity}${unit} — o stock que ela trouxe já foi gasto`,
-        );
-      }
-    }
+    unsettle = planPaymentUnsettle(
+      await companyPaymentRepository.findSettledLinks(paymentId),
+      userId,
+    );
   }
 
   // Passar a concluído é o momento em que a compra deixa rasto: é agora que se
-  // conta o stock e se abrem as fichas, não quando o rascunho foi escrito
+  // conta o stock e se abrem as fichas, não quando o rascunho foi escrito. Não
+  // refaz a liquidação nem o payout do banco de horas: isso faz-se lá.
   const effects =
     !wasSettled && willBeSettled
       ? await derivePaymentEffects(
@@ -160,9 +196,39 @@ export async function updateCompanyPayment(
             unitPrice: Number(line.unitPrice) * newRate,
           })),
           companyItemRepository,
-          stockRepository,
         )
       : null;
+
+  // O stock que o pagamento mexe, visto com os itens trancados na transação que
+  // grava: sai o dele (deixa de estar concluído), entra o novo (passa a
+  // concluído, com o custo de uma venda ao médio desse dia) ou muda de dia
+  const ownItemIds =
+    unsettling || (wasSettled && willBeSettled && dateChanged)
+      ? (await stockRepository.findAllByPaymentId(paymentId)).map(
+          (movement) => movement.itemId,
+        )
+      : [];
+  const addedItemIds =
+    effects?.stockMovements.map((movement) => movement.itemId) ?? [];
+  const stockPlan: PaymentStockPlan = {
+    paymentId,
+    removeOwn: unsettling,
+    moveOwnTo:
+      wasSettled && willBeSettled && dateChanged ? paymentDate : undefined,
+    add: effects?.stockMovements,
+    addAt: paymentDate,
+    now: new Date(),
+    items: effects?.stockItems,
+    costMethod: toStockCostMethod(company.stockCostMethod),
+  };
+  const stockGuard =
+    ownItemIds.length + addedItemIds.length > 0
+      ? {
+          itemIds: [...ownItemIds, ...addedItemIds],
+          check: (movements: StockMovementWithItem[]) =>
+            checkPaymentStock(movements, stockPlan),
+        }
+      : undefined;
 
   // Passar a concluído (de rascunho ou de cancelado) um período de salário: tem de continuar
   // por pagar, e o repositório confirma-o com o trinco do período
@@ -191,6 +257,8 @@ export async function updateCompanyPayment(
       toBankAccountId: dto.toBankAccountId,
       exchangeRate: rate?.exchangeRate,
       rateSource: rate?.rateSource,
+      softwareId: dto.softwareId,
+      softwareCategory,
     },
     // Concluído antes e depois, com outra taxa: o stock e os ativos que a
     // compra criou acompanham
@@ -201,12 +269,29 @@ export async function updateCompanyPayment(
     // Os movimentos aconteceram quando o pagamento aconteceu: mudar a data dele
     // sem mudar a deles deixava o stock a contar noutro dia
     occurredAt: dto.paymentDate ? paymentDate : undefined,
-    // Deixou de estar concluído: o rasto sai
-    clearEffects: wasSettled && !willBeSettled,
+    // Deixou de estar concluído: o rasto sai, e o que o contava como pago também
+    clearEffects: unsettling,
+    unsettle,
+    stockGuard,
     // Passou a concluído: o rasto entra
     effects,
     // Os ativos contam-se na moeda da empresa
     currencyId: company.currencyId,
+    // O registo de alterações: `status` quando só muda o estado
+    audit: (tx, after) =>
+      companyRepository.recordAudit(
+        {
+          companyId,
+          userId,
+          entity: 'payment',
+          entityId: paymentId,
+          action: after.status !== payment.status ? 'status' : 'update',
+          label: paymentAuditLabel(after),
+          before: paymentAuditFields(payment),
+          after: paymentAuditFields(after),
+        },
+        tx,
+      ),
   });
 
   if (!updated) {

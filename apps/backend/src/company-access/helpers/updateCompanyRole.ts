@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyAccessRepository } from '../repositories/prisma/prisma-company-access-repository';
+import { roleAuditFields } from './accessAuditFields';
 import { UpdateCompanyRoleDto } from '../dto/company-role.dto';
 import { assertCanGrant } from './assertCanGrant';
 import { getMyCompanyAccess } from './getMyCompanyAccess';
@@ -36,9 +37,20 @@ export async function updateCompanyRole(
     }
   }
 
-  return accessRepository.updateRole(roleId, {
+  const updated = await accessRepository.updateRole(roleId, {
     ...(name ? { name } : {}),
     ...(dto.description !== undefined ? { description: dto.description.trim() || null } : {}),
     ...(dto.permissions ? { permissions: dto.permissions } : {}),
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'role',
+    entityId: roleId,
+    action: 'update',
+    label: updated.name,
+    before: roleAuditFields(role),
+    after: roleAuditFields(updated),
+  });
+  return updated;
 }

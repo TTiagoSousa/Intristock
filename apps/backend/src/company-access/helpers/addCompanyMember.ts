@@ -7,6 +7,7 @@ import { AddCompanyMemberDto } from '../dto/company-member.dto';
 import { assertCanGrant } from './assertCanGrant';
 import { buildMemberProfile } from './buildMemberProfile';
 import { getMyCompanyAccess } from './getMyCompanyAccess';
+import { memberAuditFields, memberAuditLabel } from './accessAuditFields';
 
 /**
  * Junta um membro à empresa: com `accountEmail`, um utilizador da instalação
@@ -37,7 +38,17 @@ export async function addCompanyMember(
     if (dto.roleId) {
       throw new BadRequestException('Um membro sem conta não entra na app, por isso não tem cargo');
     }
-    return accessRepository.createRecordMember(companyId, profile);
+    const record = await accessRepository.createRecordMember(companyId, profile);
+    await companyRepository.recordAudit({
+      companyId,
+      userId,
+      entity: 'member',
+      entityId: record.id,
+      action: 'create',
+      label: memberAuditLabel(record),
+      after: memberAuditFields(record),
+    });
+    return record;
   }
 
   // Sem conta com esse email devolve null: o service responde como a um convite feito,
@@ -69,9 +80,19 @@ export async function addCompanyMember(
       invitedById: invite.invitedById,
       invitedAt: invite.invitedAt,
     }));
-  return accessRepository.updateMember(member.id, {
+  const invited = await accessRepository.updateMember(member.id, {
     ...profile,
     ...invite,
     ...(dto.roleId ? { roleId: dto.roleId } : {}),
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'member',
+    entityId: invited.id,
+    action: 'create',
+    label: memberAuditLabel(invited),
+    after: memberAuditFields(invited),
+  });
+  return invited;
 }

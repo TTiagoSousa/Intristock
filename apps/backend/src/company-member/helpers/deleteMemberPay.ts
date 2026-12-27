@@ -42,4 +42,13 @@ export async function deleteMemberPay(
   }
 
   await memberRepository.deletePay(payId);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'member_pay',
+    entityId: payId,
+    action: 'delete',
+    label: null,
+    before: pay,
+  });
 }

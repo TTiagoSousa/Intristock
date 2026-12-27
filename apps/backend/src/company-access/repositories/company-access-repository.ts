@@ -68,4 +68,17 @@ export interface CompanyAccessRepository {
   countMemberHistory(memberId: string): Promise<CompanyMemberHistory>;
   findCompanyBankAccount(companyId: string, bankAccountId: string): Promise<BankAccount | null>;
   deleteMember(memberId: string): Promise<void>;
+  // O que a conta tinha nos projetos e nos workflows da empresa (sai com o acesso)
+  removeWorkAccess(
+    companyId: string,
+    userId: string,
+    byUserId: string,
+  ): Promise<CompanyWorkAccessRemoved>;
+}
+
+export interface CompanyWorkAccessRemoved {
+  projects: number;
+  pins: number;
+  workflows: number;
+  unassigned: number;
 }

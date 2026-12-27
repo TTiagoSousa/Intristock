@@ -1,8 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaCompanyItemRepository } from 'src/company-item/repositories/prisma/prisma-company-item-repository';
-import { PrismaCompanyStockRepository } from 'src/company-stock/repositories/prisma/prisma-company-stock-repository';
-import { assertEnoughStock } from 'src/company-stock/helpers/assertStockInput';
-import { calculateStockBalance } from 'src/company-stock/helpers/calculateStockBalance';
 import {
   CompanyAssetInput,
   CompanyStockMovementInput,
@@ -24,6 +21,8 @@ export interface PaymentEffectLine {
 export interface PaymentEffects {
   stockMovements: CompanyStockMovementInput[];
   assets: CompanyAssetInput[];
+  // O nome e a unidade dos itens de stock, para as mensagens do saldo
+  stockItems: Record<string, { name: string; stockUnit: string | null }>;
 }
 
 /**
@@ -35,21 +34,19 @@ export interface PaymentEffects {
  * que nasceu em rascunho. Escrito duas vezes, seriam duas regras a divergir.
  *
  * Só se chama para pagamentos concluídos: um rascunho é uma intenção e não
- * mexe no inventário.
+ * mexe no inventário. O saldo (não se vende mais do que há) e o custo das
+ * saídas de uma venda veem-se depois, com o stock trancado na transação que
+ * grava (`checkPaymentStock`): aqui as saídas vão sem custo.
  */
 export async function derivePaymentEffects(
   companyId: string,
   paymentType: string,
   lines: PaymentEffectLine[],
   companyItemRepository: PrismaCompanyItemRepository,
-  stockRepository: PrismaCompanyStockRepository,
-  // Movimentos que já existem e vão desaparecer nesta operação. Ao recalcular
-  // um pagamento, o stock que ele próprio trouxe não pode contar como saldo
-  // disponível para ele mesmo.
-  ignoreMovementsOfPaymentId?: string,
 ): Promise<PaymentEffects> {
   const stockMovements: CompanyStockMovementInput[] = [];
   const assets: CompanyAssetInput[] = [];
+  const stockItems: PaymentEffects['stockItems'] = {};
 
   for (const line of lines) {
     const item = await companyItemRepository.findById(line.itemId);
@@ -66,13 +63,14 @@ export async function derivePaymentEffects(
       // Compras bobines mas contas gramas: a quantidade de stock é a da linha
       // vezes o que cada unidade comprada traz
       const perUnit = item.stockPerUnit === null ? 1 : Number(item.stockPerUnit);
+      stockItems[item.id] = { name: item.name, stockUnit: item.stockUnit };
 
       stockMovements.push({
         itemId: line.itemId,
         // Numa compra entra, numa venda sai
         type: paymentType === 'receive' ? 'out' : 'in',
         quantity: line.quantity * perUnit,
-        // À saída o custo é preenchido abaixo com o médio do momento
+        // À saída o custo é o médio do dia, posto com o stock trancado
         unitCost: paymentType === 'receive' ? null : roundUnitCost(line.unitPrice / perUnit),
       });
     }
@@ -94,42 +92,5 @@ export async function derivePaymentEffects(
     }
   }
 
-  if (paymentType !== 'receive') return { stockMovements, assets };
-
-  // Uma venda tira do stock, e daí não pode sair mais do que há em mão. As
-  // linhas são somadas por item primeiro: duas linhas do mesmo filamento na
-  // mesma fatura contam como uma só contra o saldo.
-  const leaving = new Map<string, number>();
-
-  for (const movement of stockMovements) {
-    leaving.set(movement.itemId, (leaving.get(movement.itemId) ?? 0) + movement.quantity);
-  }
-
-  for (const [itemId, quantity] of leaving) {
-    const all = await stockRepository.findAllByItemId(companyId, itemId);
-    const relevant = ignoreMovementsOfPaymentId
-      ? all.filter((row) => row.paymentId !== ignoreMovementsOfPaymentId)
-      : all;
-
-    const [balance] = calculateStockBalance(relevant);
-    const item = await companyItemRepository.findById(itemId);
-
-    assertEnoughStock(
-      item?.name ?? itemId,
-      item?.stockUnit ?? null,
-      balance?.quantity ?? 0,
-      quantity,
-    );
-
-    // O custo do que sai fica congelado, com o médio que o item tinha neste
-    // momento. É isto que torna o custo das vendas — e portanto a margem —
-    // calculável: o médio de amanhã já não é o de hoje.
-    for (const movement of stockMovements) {
-      if (movement.itemId === itemId) {
-        movement.unitCost = balance?.averageUnitCost ?? 0;
-      }
-    }
-  }
-
-  return { stockMovements, assets };
+  return { stockMovements, assets, stockItems };
 }

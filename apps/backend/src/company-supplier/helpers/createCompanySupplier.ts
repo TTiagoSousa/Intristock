@@ -86,5 +86,15 @@ export async function createCompanySupplier(
     companySupplierRepository,
   );
 
-  return companySupplierRepository.create({ ...dto, companyId, slug });
+  const created = await companySupplierRepository.create({ ...dto, companyId, slug });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'supplier',
+    entityId: created.id,
+    action: 'create',
+    label: created.name,
+    after: created,
+  });
+  return created;
 }

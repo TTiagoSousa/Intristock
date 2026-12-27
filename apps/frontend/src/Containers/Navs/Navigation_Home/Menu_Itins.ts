@@ -7,6 +7,8 @@ type IconComponent = ComponentType<{ color?: string }>;
 export interface Menu_Section {
   id: string;
   labelKey: string;
+  // Um nome que não se traduz (o de um registo, como cada software no menu dele)
+  label?: string;
   path: string;
   // Outros caminhos que também contam como estando nesta secção. As páginas de
   // configuração vivem fora do menu mas pertencem a um item dele. Um caminho
@@ -179,8 +181,8 @@ export interface Company_Area {
   moduleName?: string;
   // Só aparece a quem tiver uma destas permissões do cargo (o dono vê tudo)
   permissions?: CompanyPermission[];
-  // Um módulo: na barra fica dentro do grupo «Módulos», não solto
-  inModules?: boolean;
+  // Só aparece numa empresa-mãe (com filiais, `Company._count.children`)
+  requiresChildren?: boolean;
 }
 
 /**
@@ -198,15 +200,27 @@ export const companyAreas: Company_Area[] = [
     path: (slug) => `/Companies/${slug}`,
   },
   {
+    // As contas consolidadas da mãe e das filiais
+    id: 'group',
+    labelKey: 'companyGroup.title',
+    icon: Icon.Company,
+    path: (slug) => `/Companies/${slug}/grupo`,
+    permissions: ['payments.view'],
+    requiresChildren: true,
+  },
+  {
     id: 'purchases',
     labelKey: 'companies.purchases',
     icon: Icon.Wallet,
     path: (slug) => `/Companies/${slug}/compras`,
-    permissions: ['payments.view', 'suppliers.view', 'items.view', 'salaries.view'],
+    permissions: ['payments.view', 'suppliers.view', 'items.view', 'salaries.view', 'invoices.view', 'budgets.view'],
     sections: (slug) => [
       { id: 'summary', labelKey: 'menu.purchasesDashboard', path: `/Companies/${slug}/compras`, permissions: ['payments.view'] },
       { id: 'payments', labelKey: 'menu.paymentsList', path: `/Companies/${slug}/compras/pagamentos`, permissions: ['payments.view'] },
-      { id: 'upcoming', labelKey: 'menu.upcomingPayments', path: `/Companies/${slug}/compras/proximos-pagamentos`, permissions: ['salaries.view'] },
+      { id: 'invoices', labelKey: 'menu.invoices', path: `/Companies/${slug}/compras/faturas`, permissions: ['invoices.view'] },
+      { id: 'upcoming', labelKey: 'menu.upcomingPayments', path: `/Companies/${slug}/compras/proximos-pagamentos`, permissions: ['salaries.view', 'payments.view', 'budgets.view'] },
+      { id: 'recurring', labelKey: 'menu.recurringPayments', path: `/Companies/${slug}/compras/recorrentes`, permissions: ['budgets.view'] },
+      { id: 'budgets', labelKey: 'menu.budgets', path: `/Companies/${slug}/compras/orcamentos`, permissions: ['budgets.view'] },
       { id: 'suppliers', labelKey: 'menu.suppliers', path: `/Companies/${slug}/compras/fornecedores`, permissions: ['suppliers.view'] },
       { id: 'groups', labelKey: 'menu.supplierGroups', path: `/Companies/${slug}/compras/grupos-fornecedores`, permissions: ['suppliers.view'] },
       { id: 'items', labelKey: 'menu.items', path: `/Companies/${slug}/compras/itens`, permissions: ['items.view'] },
@@ -223,6 +237,7 @@ export const companyAreas: Company_Area[] = [
       { id: 'summary', labelKey: 'menu.stockDashboard', path: `/Companies/${slug}/stock` },
       { id: 'balance', labelKey: 'menu.stockBalance', path: `/Companies/${slug}/stock/existencias` },
       { id: 'movements', labelKey: 'menu.stockMovements', path: `/Companies/${slug}/stock/movimentos` },
+      { id: 'setup', labelKey: 'menu.stockSetup', path: `/Companies/${slug}/stock/configuracao`, permissions: ['settings.edit'] },
     ],
   },
   {
@@ -237,13 +252,57 @@ export const companyAreas: Company_Area[] = [
     ],
   },
   {
+    id: 'production',
+    labelKey: 'menu.production',
+    icon: Icon.Sliders,
+    path: (slug) => `/Companies/${slug}/producao`,
+    permissions: ['production.view'],
+  },
+  {
     id: 'trading',
     labelKey: 'companyTrading.title',
     icon: Icon.Candles,
     path: (slug) => `/Companies/${slug}/trading`,
     moduleName: 'trading',
     permissions: ['trading.view'],
-    inModules: true,
+  },
+  {
+    id: 'software',
+    labelKey: 'software.title',
+    icon: Icon.Code,
+    path: (slug) => `/Companies/${slug}/software`,
+    moduleName: 'software',
+    permissions: ['software.view'],
+    // Depois destas, uma secção por software (o Context_Panel junta-as, `useSoftwareMenu`)
+    sections: (slug) => [
+      { id: 'overview', labelKey: 'software.menuOverview', path: `/Companies/${slug}/software` },
+      { id: 'all', labelKey: 'software.menuAll', path: `/Companies/${slug}/software/todos` },
+    ],
+  },
+  {
+    id: 'projects',
+    labelKey: 'menu.projects',
+    icon: Icon.Board,
+    path: (slug) => `/Companies/${slug}/projetos`,
+    moduleName: 'projects',
+    permissions: ['projects.view'],
+  },
+  {
+    id: 'workflows',
+    labelKey: 'menu.workflows',
+    icon: Icon.Workflow,
+    path: (slug) => `/Companies/${slug}/workflows`,
+    moduleName: 'workflows',
+    permissions: ['workflows.view', 'workflows.manage'],
+    sections: (slug) => [
+      {
+        id: 'list',
+        labelKey: 'menu.workflowsList',
+        path: `/Companies/${slug}/workflows`,
+        matchPaths: [`/Companies/${slug}/workflows/w/`],
+      },
+      { id: 'runs', labelKey: 'menu.workflowsRuns', path: `/Companies/${slug}/workflows/execucoes` },
+    ],
   },
   {
     id: 'time_tracking',
@@ -280,10 +339,13 @@ export const companyAreas: Company_Area[] = [
     labelKey: 'menu.companySettings',
     icon: Icon.Settings,
     path: (slug) => `/Companies/${slug}/definicoes`,
-    permissions: ['settings.view', 'timesheet.manage'],
+    permissions: ['settings.view', 'timesheet.manage', 'software.edit', 'audit.view'],
     sections: (slug) => [
       { id: 'general', labelKey: 'menu.companySettingsGeneral', path: `/Companies/${slug}/definicoes`, permissions: ['settings.view'] },
-      { id: 'apps', labelKey: 'menu.connectedApps', path: `/Companies/${slug}/definicoes/apps`, permissions: ['timesheet.manage'] },
+      // O solidtime (banco de horas) e o GitHub (módulo `software`)
+      { id: 'apps', labelKey: 'menu.connectedApps', path: `/Companies/${slug}/definicoes/apps`, permissions: ['timesheet.manage', 'software.edit'] },
+      // Quem mudou o quê e quando
+      { id: 'audit', labelKey: 'menu.companyAudit', path: `/Companies/${slug}/definicoes/registo`, permissions: ['audit.view'] },
     ],
   },
 ];

@@ -21,6 +21,21 @@ export const COMPANY_PERMISSION_AREAS = {
   trading: ['view', 'create', 'edit', 'delete'],
   // O banco de horas: ver as horas e os pagamentos; gerir as ligações, os clientes, as pessoas e marcar pagos
   timesheet: ['view', 'manage'],
+  // O software da empresa (as apps e os sites) e as ligações ao GitHub
+  software: ['view', 'create', 'edit', 'delete'],
+  // Os projetos: ver os da empresa e criar novos (dentro de cada um manda o papel do membro)
+  projects: ['view', 'create', 'manage'],
+  // Os workflows: ver os seus, criar, correr à mão e gerir todos (o admin dos workflows da empresa).
+  // Dentro de cada um manda o papel do membro (`CompanyWorkflowMember`)
+  workflows: ['view', 'create', 'run', 'manage'],
+  // As faturas (a pagar e a receber) e as alocações aos pagamentos
+  invoices: ['view', 'create', 'edit', 'delete'],
+  // Os orçamentos e os pagamentos recorrentes
+  budgets: ['view', 'manage'],
+  // A produção (consome stock e horas de máquina, faz peças)
+  production: ['view', 'create', 'delete'],
+  // O registo de alterações da empresa
+  audit: ['view'],
 } as const;
 
 type Areas = typeof COMPANY_PERMISSION_AREAS;

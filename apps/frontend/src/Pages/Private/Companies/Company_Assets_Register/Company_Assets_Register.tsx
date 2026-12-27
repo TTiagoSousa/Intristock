@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
 import { useCompanyAssets, type CompanyAsset } from '../../../../Hooks/Companies/useCompanyAssets';
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Asset_Form_Popover from './Asset_Form_Popover';
 import Delete_Asset_Popover from './Delete_Asset_Popover';
@@ -14,11 +16,12 @@ import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Assets_Register.scss';
 import { localeOf } from '../../../../utils/locale';
 import { formatDateOnly } from '../../../../utils/dates';
+import Period_Lock_Badge from '../../../../Components/Period_Lock_Badge/Period_Lock_Badge';
 
 const Company_Assets_Register = () => {
   const { slug } = useParams();
   const { companies } = useCompanies();
-  const { can } = useCompany();
+  const { can, company: currentCompany } = useCompany();
   const { t, i18n } = useTranslation();
   const { formatIn } = useCurrencyFormat();
 
@@ -69,6 +72,16 @@ const Company_Assets_Register = () => {
             </span>
           </div>
 
+          {company && (
+            <div className="Card_Header_Export">
+              <Export_Csv_Button
+                url={`${End_Points.Company_Assets_Endpoint(company.id)}/export.csv`}
+                fileName="ativos"
+                disabled={total === 0}
+              />
+            </div>
+          )}
+
           <div className="Card_Header_Action">
             {can('assets.create') && (
               <Simple_Button text={t('assets.create')} onClick={() => setIsFormOpen(true)} />
@@ -103,7 +116,10 @@ const Company_Assets_Register = () => {
                   {assets.map((asset) => (
                     <tr key={asset.id}>
                       <td className="Asset_Name">
-                        {asset.name}
+                        {/* A página do ativo: as horas de uso e o mapa de amortizações */}
+                        <Link className="Asset_Name_Link" to={`/Companies/${slug}/ativos/registo/${asset.id}`}>
+                          {asset.name}
+                        </Link>
                         <span className={`Asset_Origin ${asset.payment ? '' : 'Manual'}`}>
                           {asset.payment
                             ? t('assets.fromPayment', {
@@ -117,6 +133,7 @@ const Company_Assets_Register = () => {
                       </td>
                       <td className="Numeric Left">
                         {formatDateOnly(asset.acquisitionDate, localeOf(i18n.language))}
+                        <Period_Lock_Badge date={asset.acquisitionDate} lockedUntil={currentCompany?.lockedUntil} />
                       </td>
                       <td className="Amount">{money(Number(asset.acquisitionValue))}</td>
                       <td className="Amount">{Number(asset.depreciationRate)}%</td>

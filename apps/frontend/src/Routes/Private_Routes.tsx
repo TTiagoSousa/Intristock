@@ -80,12 +80,30 @@ const Private_Routes = () => {
         <Route path='compras/itens/:itemSlug' element={ <Private_Page.Company_Item /> } />
         <Route path='compras/pagamentos' element={ <Private_Page.Company_Payments /> } />
         <Route path='compras/proximos-pagamentos' element={ <Private_Page.Company_Upcoming_Payments /> } />
+        <Route path='compras/faturas' element={ <Private_Page.Company_Invoices /> } />
+        <Route path='compras/faturas/nova' element={ <Private_Page.Company_Invoice /> } />
+        <Route path='compras/faturas/:invoiceId' element={ <Private_Page.Company_Invoice /> } />
+        <Route path='compras/recorrentes' element={ <Private_Page.Company_Recurring_Payments /> } />
+        <Route path='compras/orcamentos' element={ <Private_Page.Company_Budgets /> } />
         <Route path='stock' element={ <Private_Page.Company_Stock /> } />
         <Route path='stock/existencias' element={ <Private_Page.Company_Stock_Balance /> } />
         <Route path='stock/movimentos' element={ <Private_Page.Company_Stock_Movements /> } />
+        <Route path='stock/configuracao' element={ <Private_Page.Company_Stock_Setup /> } />
         <Route path='ativos' element={ <Private_Page.Company_Assets /> } />
         <Route path='ativos/registo' element={ <Private_Page.Company_Assets_Register /> } />
+        <Route path='ativos/registo/:assetId' element={ <Private_Page.Company_Asset /> } />
+        <Route path='producao' element={ <Private_Page.Company_Productions /> } />
+        <Route path='producao/new-production' element={ <Private_Page.Company_Production /> } />
+        <Route path='producao/:productionId' element={ <Private_Page.Company_Production /> } />
         <Route path='trading' element={ <Private_Page.Company_Trading /> } />
+        <Route path='software' element={ <Private_Page.Company_Software_Dashboard /> } />
+        <Route path='software/todos' element={ <Private_Page.Company_Software /> } />
+        <Route path='software/:softwareSlug' element={ <Private_Page.Company_Software_Page /> } />
+        <Route path='projetos' element={ <Private_Page.Company_Projects /> } />
+        <Route path='projetos/:projectId' element={ <Private_Page.Company_Project /> } />
+        <Route path='workflows' element={ <Private_Page.Company_Workflows /> } />
+        <Route path='workflows/execucoes' element={ <Private_Page.Company_Workflow_Runs /> } />
+        <Route path='workflows/w/:workflowId' element={ <Private_Page.Company_Workflow /> } />
         <Route path='horas' element={ <Private_Page.Time_Tracking_Overview /> } />
         <Route path='horas/registo' element={ <Private_Page.Time_Tracking_Hours /> } />
         <Route path='horas/clientes' element={ <Private_Page.Time_Tracking_Clients /> } />
@@ -96,6 +114,8 @@ const Private_Routes = () => {
         <Route path='modulos' element={ <Private_Page.Company_Modules /> } />
         <Route path='modulos/:moduleName' element={ <Private_Page.Company_Module_Settings /> } />
         <Route path='definicoes' element={ <Private_Page.Company_Settings /> } />
+        <Route path='grupo' element={ <Private_Page.Company_Group /> } />
+        <Route path='definicoes/registo' element={ <Private_Page.Company_Audit /> } />
       </Route>
       {/* Um endereço que não existe */}
       <Route

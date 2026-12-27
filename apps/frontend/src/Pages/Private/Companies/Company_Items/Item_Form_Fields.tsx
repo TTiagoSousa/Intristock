@@ -211,6 +211,7 @@ const Item_Form_Fields = ({
           />
           <span>{t('items.isRecurring')}</span>
         </label>
+        {values.isRecurring && <span className="Field_Hint">{t('items.isRecurringHint')}</span>}
       </div>
     ),
     // Valor e período só existem em itens recorrentes: é o custo da

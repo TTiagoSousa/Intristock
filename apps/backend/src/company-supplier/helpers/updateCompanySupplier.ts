@@ -106,5 +106,16 @@ export async function updateCompanySupplier(
       : undefined;
 
   // 9. Atualizar
-  return companySupplierRepository.update(supplierId, { ...dto, slug });
+  const updated = await companySupplierRepository.update(supplierId, { ...dto, slug });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'supplier',
+    entityId: supplierId,
+    action: 'update',
+    label: updated.name,
+    before: supplier,
+    after: updated,
+  });
+  return updated;
 }

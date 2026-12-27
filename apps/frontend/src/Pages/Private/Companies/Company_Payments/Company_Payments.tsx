@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
-import { useCompanyPayments } from '../../../../Hooks/Companies/useCompanyPayments';
+import { useCompanyPayments, type CompanyPaymentsFilters } from '../../../../Hooks/Companies/useCompanyPayments';
 import { uploadPaymentDocument } from '../../../../Hooks/Companies/useCompanyPaymentDocuments';
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import { useAlert } from '../../../../Contexts/Alert_Context';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Payment_Form_Popover from './Payment_Form_Popover';
 import { hasPaymentDraft } from './paymentDraft';
 import Payment_Details_Popover from './Payment_Details_Popover';
 import Delete_Payment_Popover from './Delete_Payment_Popover';
+import Payments_Filters from './Payments_Filters';
+import { PAYMENT_FILTER_KEYS } from './paymentFilters';
 import { usePendingPayments, type Pending_Payment } from './usePendingPayments';
 import { formatDuration } from '../../../../Hooks/Companies/useTimeTracking';
 import type { New_Supplier_Result } from '../Company_Suppliers/Company_Supplier';
@@ -23,11 +27,12 @@ import './Company_Payments.scss';
 import { localeOf } from '../../../../utils/locale';
 import { formatDateOnly } from '../../../../utils/dates';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
+import Period_Lock_Badge from '../../../../Components/Period_Lock_Badge/Period_Lock_Badge';
 
 const Company_Payments = () => {
   const { slug } = useParams();
   const { companies, loading: loadingCompanies } = useCompanies();
-  const { can } = useCompany();
+  const { can, company: currentCompany } = useCompany();
   const { t, i18n } = useTranslation();
   const { setAlert } = useAlert();
   const location = useLocation();
@@ -44,7 +49,7 @@ const Company_Payments = () => {
 
   useEffect(() => {
     if (returned.newSupplierId || returned.newItemId) {
-      navigate(location.pathname, { replace: true, state: null });
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -54,6 +59,27 @@ const Company_Payments = () => {
   const company = companies.find((item) => item.slug === slug);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
+
+  // Os filtros da lista vivem no endereço (`?from=…&status=…`)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useMemo(() => {
+    const next: CompanyPaymentsFilters = {};
+    for (const key of PAYMENT_FILTER_KEYS) {
+      const value = searchParams.get(key);
+      if (value) next[key] = value;
+    }
+    return next;
+  }, [searchParams]);
+  const setFilters = (next: CompanyPaymentsFilters) => {
+    const params = new URLSearchParams();
+    for (const key of PAYMENT_FILTER_KEYS) {
+      const value = next[key]?.trim();
+      if (value) params.set(key, value);
+    }
+    setSearchParams(params, { replace: true });
+  };
+  // Os pendentes do banco de horas não passam pelos filtros: com um ligado, saem da tabela
+  const hasFilters = PAYMENT_FILTER_KEYS.some((key) => key !== 'sort' && filters[key]);
 
   // Também ao voltar sem ter criado nada (cancelou o fornecedor ou o item): o
   // formulário reabre com o que se tinha escrito (o rascunho guardado ao sair)
@@ -76,11 +102,11 @@ const Company_Payments = () => {
     createPayment,
     updatePayment,
     deletePayment,
-  } = useCompanyPayments(company?.id);
+  } = useCompanyPayments(company?.id, filters);
 
   // Os pendentes do banco de horas entram na mesma tabela, por cima dos gravados (só na 1.ª página)
   const pending = usePendingPayments(company?.id, () => void refresh());
-  const pendingRows = page === 1 ? pending.rows : [];
+  const pendingRows = page === 1 && !hasFilters ? pending.rows : [];
   const formatPendingAmount = (item: Pending_Payment) => {
     const formatted = item.row.netAmount.toLocaleString(localeOf(i18n.language), {
       minimumFractionDigits: 2,
@@ -165,6 +191,15 @@ const Company_Payments = () => {
             <span className="Card_Subtitle">{company.name}</span>
           </div>
 
+          <div className="Card_Header_Export">
+            <Export_Csv_Button
+              url={`${End_Points.Company_Payments_Endpoint(company.id)}/export.csv`}
+              params={filters}
+              fileName="pagamentos"
+              disabled={totalPayments === 0}
+            />
+          </div>
+
           <div className="Card_Header_Action">
             {can('payments.create') && (
               <Simple_Button text={t('payments.addPayment')} onClick={() => {
@@ -175,11 +210,15 @@ const Company_Payments = () => {
           </div>
         </div>
 
+        <Payments_Filters companyId={company.id} filters={filters} onChange={setFilters} />
+
         <div className="Payments_Body">
           {loadingPayments ? (
             <span className="Company_Payments_Message">{t('common.loading')}</span>
           ) : totalPayments === 0 && pendingRows.length === 0 ? (
-            <span className="Company_Payments_Message">{t('payments.empty')}</span>
+            <span className="Company_Payments_Message">
+              {hasFilters ? t('payments.filters.empty') : t('payments.empty')}
+            </span>
           ) : (
             <>
               {/* Ao mudar de bloco as linhas anteriores ficam à vista, só mais
@@ -241,7 +280,10 @@ const Company_Payments = () => {
                         className="Payment_Row"
                         onClick={() => setPaymentToView(payment)} tabIndex={0} onKeyDown={activateOnKey}
                       >
-                        <td>{formatDate(payment.paymentDate)}</td>
+                        <td>
+                          {formatDate(payment.paymentDate)}
+                          <Period_Lock_Badge date={payment.paymentDate} lockedUntil={currentCompany?.lockedUntil} />
+                        </td>
                         <td>{t(`payments.type_${payment.paymentType}`)}</td>
                         <td className="Payment_Party">
                           {formatCounterparty(payment)}
@@ -364,6 +406,10 @@ const Company_Payments = () => {
                 ...paymentToView,
                 exchangeRate: updated.exchangeRate,
                 rateSource: updated.rateSource,
+                softwareId: updated.softwareId ?? null,
+                softwareCategory: updated.softwareCategory ?? null,
+                // O nome do software novo vem da lista (a resposta não traz a relação)
+                software: updated.softwareId === paymentToView.softwareId ? paymentToView.software : null,
               });
             }
 

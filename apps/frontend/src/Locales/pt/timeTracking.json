@@ -117,7 +117,7 @@
   "back": "Voltar",
   "connect": "Ligar",
   "connected": "Ligado. A primeira sincronização está a correr",
-  "connectionsSubtitle": "As apps de onde a empresa traz dados e quando sincronizam. Por agora o solidtime, para o banco de horas.",
+  "connectionsSubtitle": "As apps de onde a empresa traz dados e quando sincronizam. O solidtime, para o banco de horas, e o GitHub, para o software.",
   "settleAction": "Marcar como pago",
   "settleTitle": "Marcar horas como pagas",
   "settleSubtitle": "O que o cliente pagou: um mês, umas datas ou umas horas. Fica nos Pagamentos da empresa",

@@ -108,9 +108,18 @@ The module folder is `src/calculator-catalog` (the catalogue of calculators); th
 | GET | `/company/:companyId/members/:memberId` | findMember | user |
 | POST | `/company/:companyId/members` | addMember (an invitation when the person has an account) | user |
 | PATCH | `/company/:companyId/members/:memberId` | updateMember | user |
-| DELETE | `/company/:companyId/members/:memberId` | removeMember | user |
+| DELETE | `/company/:companyId/members/:memberId` | removeMember (a member with an account also leaves the company's projects, tasks, pins and workflows, even as a project's last admin) | user |
 
 `GET /company-permissions` is the fixed list of permissions a role can grant; the rest are per company. A member's personal data (tax number, social security, ID card, IBAN, address) only comes back to whoever has `salaries.view` or `members.manage`.
+
+### company-audit
+
+The company's change log (`CompanyAuditEvent`, written by `recordCompanyAudit` inside the services): who changed what and when, with `changes` = `{ field: [before, after] }` (secrets and personal identifiers are never stored). Filters, all optional: `entity` (payment, supplier, item, stock_movement, asset, bank_account, member, role, member_pay, company, module, document), `entityId`, `userId`, `from`/`to` (YYYY-MM-DD, UTC, inclusive). Needs `audit.view`; the history of one payment or supplier (`entity` + `entityId`) also passes with `payments.view` / `suppliers.view`.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/audit` | findAll (`page`, 20 each, newest first; `{ items, total, page, take, users }` — each item with `user { id, name }`, and `users` the people who appear with the same filters but the `userId`) | audit.view |
+| GET | `/company/:companyId/audit/export.csv` | exportCsv (the same filters; one row per changed field — date, user, entity, entityId, action, label, field, before, after; at most 50 000 changes) | audit.view |
 
 ### company-asset
 
@@ -120,6 +129,12 @@ The module folder is `src/calculator-catalog` (the catalogue of calculators); th
 | PATCH | `/company/:companyId/assets/:id` | update | user |
 | DELETE | `/company/:companyId/assets/:id` | delete | user |
 | GET | `/company/:companyId/assets` | findAll | user |
+| GET | `/company/:companyId/assets/:assetId` | findOne (the asset with the depreciation of today and `usage`: `hoursUsed` — manual + completed productions —, `usefulLifeHours`, `hoursLeft`, `usedPct`, `overLife`, `costPerHour` = (value − residual) ÷ useful life hours, `costConsumed`, `manualHours`, `productionHours`) | assets.view |
+| GET | `/company/:companyId/assets/:assetId/schedule` | schedule (the depreciation schedule: `depreciable`, `annualCharge` and `rows` one per year — `months`, `opening`, `charge`, `accumulated`, `closing`, `projected`; straight line at the asset's rate, the acquisition month counts and the disposal month doesn't, stops at the residual value or the disposal) | assets.view |
+| GET | `/company/:companyId/assets/:assetId/usage` | findUsage (`page`, `take`; manual hours and the ones of completed productions, with `production { id, status, outputItem }`) | assets.view |
+| POST | `/company/:companyId/assets/:assetId/usage` | createUsage (`date` between the acquisition and the disposal, `hours` > 0, `note`) | assets.edit |
+| PATCH | `/company/:companyId/assets/:assetId/usage/:usageId` | updateUsage (only manual hours; a production's are changed in the production, 400) | assets.edit |
+| DELETE | `/company/:companyId/assets/:assetId/usage/:usageId` | deleteUsage (only manual hours) | assets.edit |
 
 ### company-item
 
@@ -168,24 +183,144 @@ The module folder is `src/calculator-catalog` (the catalogue of calculators); th
 | GET | `/company/:companyId/payments/:paymentId/documents/:documentId/download` | download | user |
 | DELETE | `/company/:companyId/payments/:paymentId/documents/:documentId` | remove | user |
 
+### company-document
+
+The company's loose documents, attached to a record: `entityType` company, supplier, asset, item or invoice and its `entityId` (the record must belong to the company). Same storage and checks as the payment documents (PDF, PNG, JPG or WEBP by their magic bytes, up to 15 MB). Permission of the record's area: `<area>.view` to list and download, `<area>.create` or `<area>.edit` to upload, `<area>.delete` to delete (`settings.view` / `settings.edit` for the company's own). Uploads and deletes go to the audit log (`document`).
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/documents` | findAll (`?entityType&entityId`; with `uploadedBy`) | user |
+| POST | `/company/:companyId/documents` | upload (multipart: `entityType`, `entityId`, `file`) | user |
+| GET | `/company/:companyId/documents/:documentId/download` | download | user |
+| DELETE | `/company/:companyId/documents/:documentId` | remove | user |
+
+### company-export
+
+CSV downloads of the company lists (`text/csv`, attachment): UTF-8 with BOM, `;` as separator, CRLF rows, dates in ISO (`YYYY-MM-DD` for date-only fields), numbers with `.`; at most 50 000 rows (`CSV_MAX_ROWS`). Each one asks for the list's view permission. Registered before the list modules (`suppliers/:slug` would catch `suppliers/export.csv`).
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/payments/export.csv` | payments (the same filters and order as `GET …/payments`; `skip`/`take` ignored; the amount, the rate and the amount in the company currency) | payments.view |
+| GET | `/company/:companyId/stock/balance/export.csv` | stockBalance (`asOf` YYYY-MM-DD) | stock.view |
+| GET | `/company/:companyId/stock/movements/export.csv` | stockMovements (`itemId`) | stock.view |
+| GET | `/company/:companyId/assets/export.csv` | assets (with the depreciation computed on read) | assets.view |
+| GET | `/company/:companyId/suppliers/export.csv` | suppliers | suppliers.view |
+| GET | `/company/:companyId/time-tracking/entries/export.csv` | timeEntries (`from`, `to`, `connectionId`, `clientId`, `personId`, `status` paid|unpaid, `tz`; the price, the value and what is paid) | timesheet.view |
+
 ### company-payment
 
 | Method | Path | Handler | Access |
 |---|---|---|---|
-| POST | `/company/:companyId/payments` | create | user |
-| GET | `/company/:companyId/payments` | findAll (`q` na referência, fornecedor e membro; `paymentType` pay|receive|internal_transfer; o `total` conta os filtros) | user |
-| GET | `/company/:companyId/payments/monthly` | monthly | user |
-| PATCH | `/company/:companyId/payments/:paymentId` | update | user |
-| DELETE | `/company/:companyId/payments/:paymentId` | remove (a time tracking receipt or payout goes with it: the hours become unpaid again) | user |
+| POST | `/company/:companyId/payments` | create (`softwareId`, a software of the company, and `softwareCategory`: store_registration, domain, hosting, services, license, marketing, sale, subscription, other — only with the software; `recurringId` + `recurringPeriod` YYYY-MM register a period of a recurring payment, one payment per period — 409 if it already has one —, the month must be one of its own and the type the same; `invoices: [{ invoiceId, amount }]` settles invoices with it, «Liquida faturas», also `invoices.edit`: if an allocation fails the new payment is removed and the 400 comes back) | user |
+| GET | `/company/:companyId/payments` | findAll (`q` in the reference, supplier and member; `paymentType` pay|receive|internal_transfer; `status` draft|completed|cancelled; `from`/`to` YYYY-MM-DD, inclusive; `supplierId`, `supplierGroupId`, `bankAccountId` — from or to —, `currencyId`, `softwareId`; `sort` date_desc (default)|date_asc|amount_desc|amount_asc, the amount in each payment's currency; the `total` counts the filters) | user |
+| GET | `/company/:companyId/payments/monthly` | monthly (`plannedPay` = the unpaid salaries and freelance receipts, with `salaries.view` and no supplier filter, plus the unregistered periods of the active recurring payments to pay, with the supplier/group filters; a period with a completed payment — or a draft, with `includeDrafts` — is already in `pay` and does not count twice) | user |
+| PATCH | `/company/:companyId/payments/:paymentId` | update (also `softwareId` and `softwareCategory`, null to clear). Completed → draft/cancelled undoes what DELETE undoes: stock, the time tracking receipt or payout (the hours become unpaid again), the payout income of whoever undoes it, their own auto-created member income, the personal expense's link; 409 if another member already confirmed it in their earnings. Back to completed re-derives only stock and assets. 400 if the stock would go negative at any date. Leaving completed also drops its invoice allocations (the invoices' paid amount and status are recomputed) | user |
+| DELETE | `/company/:companyId/payments/:paymentId` | remove (a time tracking receipt or payout goes with it: the hours become unpaid again; its invoice allocations go too, and the invoices are recomputed) | user |
+
+### company-invoice
+
+Invoices (`CompanyInvoice`): `direction` payable (from a supplier) or receivable (to a client — clients are suppliers of the company too), the number (unique per company, direction and supplier), the issue and due dates, the currency (default the company's), `notes`, `softwareId` and the lines (`itemId` optional, `description`, `quantity`, `unitPrice`, `taxId` from the `Tax` catalogue). The totals are computed on the server: each line `quantity × unitPrice`, its tax the catalogue rate on that (the payments' `calculatePaymentTaxes`, frozen in `taxRate`). Settled by payments through allocations (`CompanyInvoicePayment`, the amount in the invoice currency; a payment can settle several invoices and an invoice can be paid by several payments, in part): only a completed payment, of the same supplier, in the matching direction (payable ↔ pay, receivable ↔ receive), in the invoice's currency or — the invoice being in the company currency — in any currency at `amount × exchangeRate`; any other combination is a 400. Neither the invoice (its total) nor the payment (its amount, all its allocations converted to the payment currency) goes over, checked under an advisory lock per payment and per invoice. `paidAmount` and `status` (draft, open, partial, paid, cancelled) follow the allocations; `overdue`/`daysOverdue` come from `dueDate` on read (open or partial only), with `outstanding` = total − paid. Writes check the period lock (`assertPeriodOpen`: the issue date, before and after; an allocation the payment's date) and record `invoice` in the change log.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/invoices` | findAll (`direction`, `status`, `supplierId`, `overdue=true`, `openOnly=true` — open or partial, also readable with `payments.create`/`payments.edit` for the payment form —, `from`/`to` issue date YYYY-MM-DD, `q` in the number, the notes and the supplier; `skip`/`take`, 10 by default; `{ items, total }`) | invoices.view |
+| GET | `/company/:companyId/invoices/summary` | summary — the ageing of what is open in the company currency (other currencies through `Currency.rate`): `payable` and `receivable`, each `notDue`, `days0to30`, `days31to60`, `days61to90`, `days90plus`, `overdue`, `total`, `count`, `overdueCount` | invoices.view |
+| GET | `/company/:companyId/invoices/by-payment/:paymentId` | forPayment — the invoices a payment settles and how much of each | invoices.view or payments.view |
+| GET | `/company/:companyId/invoices/:invoiceId` | findOne (the lines with the item and the tax, the allocations with the payment) | invoices.view |
+| POST | `/company/:companyId/invoices` | create (`status` draft or open, default open) | invoices.create |
+| PATCH | `/company/:companyId/invoices/:invoiceId` | update — the number, the dates, the notes, the software and `status` draft/open always; the direction, the supplier, the currency and the lines (replaced) only without allocations (409); not a cancelled one | invoices.edit |
+| POST | `/company/:companyId/invoices/:invoiceId/cancel` | cancel (409 with allocations) | invoices.edit |
+| DELETE | `/company/:companyId/invoices/:invoiceId` | remove (409 with allocations) | invoices.delete |
+| POST | `/company/:companyId/invoices/:invoiceId/allocations` | allocate (`{ paymentId, amount }`, in the invoice currency; an existing allocation of that payment takes the new amount) | invoices.edit |
+| DELETE | `/company/:companyId/invoices/:invoiceId/allocations/:allocationId` | unallocate | invoices.edit |
+
+### company-recurring-payment
+
+Recurring payments (`CompanyRecurringPayment`): pay or receive `amount` (in its currency, default the company's) every `intervalMonths` months on `dayOfMonth` (the last day in short months), from `startDate` to `endDate` (optional); the supplier, the bank account, the software and its category optional; `status` active, paused or ended. The periods (`YYYY-MM`) are computed on read; registering one creates a normal `CompanyPayment` (`POST …/payments` with `recurringId` + `recurringPeriod`), once per period, under an advisory lock. Only a completed payment counts as paid; a draft or cancelled one keeps the period due (with its `draftPaymentId`) but still holds it. Deleting a recurring payment keeps its payments, without the link.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/recurring-payments` | findAll (with `nextPeriod`/`nextDate`, `lastPaidPeriod` and `paidCount`) | budgets.view |
+| GET | `/company/:companyId/recurring-payments/upcoming?months` | upcoming — the unpaid periods of the active ones from 2 months back (overdue) to the end of the next `months` (1–12, default 3) | payments.view or budgets.view |
+| POST | `/company/:companyId/recurring-payments` | create | budgets.manage |
+| PATCH | `/company/:companyId/recurring-payments/:recurringId` | update (the payments already registered stay as they are) | budgets.manage |
+| DELETE | `/company/:companyId/recurring-payments/:recurringId` | remove | budgets.manage |
+
+### company-budget
+
+Budgets (`CompanyBudget`): how much may be spent (`paymentType` pay) or is expected (receive) between `periodStart` and `periodEnd`, in the company currency, for everything (`scope` all) or one supplier, supplier group or software. The actual is computed on read: the completed payments of that type in the period and scope, `amount × exchangeRate`; with `usedPct`, `remaining` and `state` ok, warning (≥ 80%) or over (> 100%).
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/budgets` | findAll (each with `target`, the supplier/group/software, `actual`, `paymentCount`, `usedPct`, `remaining`, `state`) | budgets.view |
+| POST | `/company/:companyId/budgets` | create | budgets.manage |
+| PATCH | `/company/:companyId/budgets/:budgetId` | update | budgets.manage |
+| DELETE | `/company/:companyId/budgets/:budgetId` | remove | budgets.manage |
+
+### company-project
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/projects/pinned` | pinned | user |
+| GET | `/company/:companyId/projects` | findAll (the owner and `projects.manage` see every project as admin; each row has `role` and `roleSource` owner, manager or member) | user |
+| POST | `/company/:companyId/projects` | create | user |
+| GET | `/company/:companyId/projects/:projectId` | findOne | user |
+| GET | `/company/:companyId/projects/:projectId/options` | options | user |
+| PATCH | `/company/:companyId/projects/:projectId` | update | user |
+| DELETE | `/company/:companyId/projects/:projectId` | remove | user |
+| POST | `/company/:companyId/projects/:projectId/pin` | pin | user |
+| DELETE | `/company/:companyId/projects/:projectId/pin` | unpin | user |
+| POST | `/company/:companyId/projects/:projectId/members` | addMember | user |
+| PATCH | `/company/:companyId/projects/:projectId/members/:memberId` | updateMember | user |
+| DELETE | `/company/:companyId/projects/:projectId/members/:memberId` | removeMember (their tasks become unassigned in the same transaction, with the activity; returns `id`, `unassigned`) | user |
+| POST | `/company/:companyId/projects/:projectId/states` | createState | user |
+| PUT | `/company/:companyId/projects/:projectId/states/order` | reorderStates | user |
+| PATCH | `/company/:companyId/projects/:projectId/states/:stateId` | updateState | user |
+| DELETE | `/company/:companyId/projects/:projectId/states/:stateId` | removeState | user |
+| POST | `/company/:companyId/projects/:projectId/modules` | createModule | user |
+| PATCH | `/company/:companyId/projects/:projectId/modules/:moduleId` | updateModule | user |
+| DELETE | `/company/:companyId/projects/:projectId/modules/:moduleId` | removeModule | user |
+| POST | `/company/:companyId/projects/:projectId/cycles` | createCycle | user |
+| PATCH | `/company/:companyId/projects/:projectId/cycles/:cycleId` | updateCycle | user |
+| DELETE | `/company/:companyId/projects/:projectId/cycles/:cycleId` | removeCycle | user |
+| GET | `/company/:companyId/projects/:projectId/tasks` | findTasks | user |
+| POST | `/company/:companyId/projects/:projectId/tasks` | createTask | user |
+| GET | `/company/:companyId/projects/:projectId/tasks/:taskId` | findTask | user |
+| PATCH | `/company/:companyId/projects/:projectId/tasks/:taskId` | updateTask | user |
+| DELETE | `/company/:companyId/projects/:projectId/tasks/:taskId` | removeTask | user |
+| POST | `/company/:companyId/projects/:projectId/tasks/:taskId/comments` | addComment | user |
+| PATCH | `/company/:companyId/projects/:projectId/tasks/:taskId/comments/:commentId` | updateComment | user |
+| DELETE | `/company/:companyId/projects/:projectId/tasks/:taskId/comments/:commentId` | removeComment | user |
+| POST | `/company/:companyId/projects/:projectId/tasks/:taskId/links` | addLink | user |
+| DELETE | `/company/:companyId/projects/:projectId/tasks/:taskId/links/:linkId` | removeLink | user |
+| POST | `/company/:companyId/projects/:projectId/tasks/:taskId/relations` | addRelation | user |
+| DELETE | `/company/:companyId/projects/:projectId/tasks/:taskId/relations/:relationId` | removeRelation | user |
 
 ### company-stock
 
 | Method | Path | Handler | Access |
 |---|---|---|---|
-| GET | `/company/:companyId/stock/balance` | findBalance | user |
+| GET | `/company/:companyId/stock/balance` | findBalance (`skip`, `take`, `asOf` YYYY-MM-DD inclusive; summed in SQL: `items` one per item with the unit cost and value by the company's method — moving weighted average or FIFO, `costMethod` —, `total`, `totalValue`, `asOf`) | user |
+| GET | `/company/:companyId/stock/cost-method` | findCostMethod (`method` average\|fifo, today's stock value by both, `totalValueAverage`/`totalValueFifo`, and up to 20 `items` whose value changes most) | stock.view or settings.edit |
+| PATCH | `/company/:companyId/stock/cost-method` | setCostMethod (`method`; revalues the stock on hand from now on — the cost of sales and productions already saved stays frozen; audit `company`) | settings.edit |
 | GET | `/company/:companyId/stock/movements` | findMovements | user |
-| POST | `/company/:companyId/stock/movements` | create | user |
+| POST | `/company/:companyId/stock/movements` | create (an outflow or negative adjustment cannot leave the stock negative at its date or any later one; checked with the item locked) | user |
 | DELETE | `/company/:companyId/stock/movements/:id` | delete | user |
+
+### company-production
+
+A production consumes stock items (`inputs`) and machine hours (`machines`, assets with `usefulLifeHours`) and makes one stock item (`outputItemId` × `outputQuantity`). A draft changes freely; completing it writes, in one transaction with the items locked, an `out` movement per input (cost by the company's method at the production date, refused 400 if the stock is short at that date) and an `in` of the output at `unitCost` = (inputs + hours × cost per hour + `laborCost`) ÷ quantity, and freezes `totalCost`/`unitCost`. Cancelling a completed one (or deleting it) removes the movements, refused 400 if a later outflow would leave the stock negative. All dates go through `assertPeriodOpen` and every write through `recordCompanyAudit` (`production`).
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/productions` | findAll (`page`, `take`, `status` draft\|completed\|cancelled, `itemId`; with `inputsCount`, `machinesCount`) | production.view |
+| GET | `/company/:companyId/productions/options` | options (the active stock items and the assets with useful life hours, with `costPerHour`) | production.view |
+| GET | `/company/:companyId/productions/:productionId` | findOne (with `breakdown`: the estimate of a draft — inputs with the stock available, `shortfalls`, `missingRates` — or the frozen cost of a completed one; `costMethod`) | production.view |
+| POST | `/company/:companyId/productions` | create (a draft: `date`, `outputItemId`, `outputQuantity`, `inputs [{ itemId, quantity }]`, `machines [{ assetId, hours }]`, `laborCost`, `notes`) | production.create |
+| PATCH | `/company/:companyId/productions/:productionId` | update (only drafts; the lists are replaced) | production.create |
+| POST | `/company/:companyId/productions/:productionId/complete` | complete | production.create |
+| POST | `/company/:companyId/productions/:productionId/cancel` | cancel (a completed one; undoes the movements) | production.delete |
+| DELETE | `/company/:companyId/productions/:productionId` | delete (a completed one is undone first) | production.delete |
 
 ### company-supplier-group
 
@@ -217,7 +352,23 @@ The module folder is `src/calculator-catalog` (the catalogue of calculators); th
 | GET | `/company` | findAll | user |
 | PATCH | `/company/:id` | update | user |
 | PATCH | `/company/:id/status` | updateStatus | user |
+| PATCH | `/company/:id/lock` | updateLock | user |
 | DELETE | `/company/:id` | remove | user |
+
+- `PATCH /company/:id/lock` `{ lockedUntil: 'YYYY-MM-DD' | null }` (`settings.edit`): o fecho de períodos (`Company.lockedUntil`). Até esse dia (inclusive) nada se cria, muda ou apaga; `null` reabre tudo; um dia à frente de hoje é 400. Fica no registo de alterações (`company`, `lockedUntil`). Com um período fechado, as escritas que tocam um dia dele respondem **409** `{ code: 'PERIOD_LOCKED', message, lockedUntil }` (`assertPeriodOpen`): os pagamentos (criar, mudar — a data de antes e a de depois, também o estado —, apagar e os documentos), os movimentos de stock (criar, apagar), os ativos (criar; mudar a aquisição ou o abate/venda; apagar) e, no banco de horas, as liquidações e os payouts pelo dia do pagamento que criam (criar, mudar o dia, desfazer).
+- As escritas de uma empresa gravam o registo de alterações (`CompanyAuditEvent`, ver `company-audit`): os pagamentos (na transação deles; `status` quando muda o estado), os movimentos de stock (na transação), os fornecedores, os itens, os ativos, as contas bancárias, os membros (juntar, tirar, cargo e permissões), os cargos, os salários e recibos verdes (`member_pay`), as definições e o estado da empresa, os módulos e o fecho de períodos. Os segredos e os identificadores pessoais (IBAN, NIF, Segurança Social, CC, data de nascimento, morada, telefone) nunca entram (`SKIP` em `recordCompanyAudit.ts`).
+
+### company-group
+
+A empresa-mãe (`Company.parentId`) e as contas consolidadas do grupo.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| PATCH | `/company/:companyId/parent` | setParent | user |
+| GET | `/company/:companyId/group` | summary | user |
+
+- `PATCH …/parent` `{ parentId: uuid | null }`: só o dono, e a mãe também tem de ser dele (não apagada); recusa a própria empresa ou uma filial dela (ciclo, `wouldCreateCycle`). Fica no registo de alterações (`company`, `parentId`).
+- `GET …/group?months&from&to` (`payments.view` na mãe): `{ currency, months, totals, companies, hiddenCount, estimatedRates }` — a mãe e as filiais diretas que quem pede pode ver (`payments.view` em cada uma; as outras contam em `hiddenCount`), cada uma com `months` (`receive`, `pay`, `net` por mês), `totals` e `excluded` (os pagamentos a outras empresas do grupo), tudo na moeda da mãe: cada pagamento concluído `amount × exchangeRate` passa da moeda da empresa para a da mãe pela cotação do dia (`CurrencyService.converter`). Os pagamentos entre empresas do grupo reconhecem-se pelo nome (o do fornecedor ou o da plataforma dele igual ao de outra empresa do grupo, sem acentos, maiúsculas nem pontuação): não há ligação na base entre um fornecedor e uma empresa.
 
 ### country
 
@@ -508,6 +659,40 @@ also returns `total` and `net`: cash in minus cash out of every matching transac
 | POST | `/simulations/:id/cancel` | cancel | user |
 | DELETE | `/simulations/:id` | delete | user |
 
+### software
+
+The company's software (module `software`, permissions `software.view|create|edit|delete`; every route also needs the module on). Each GitHub connection is the fine-grained token of one repository, stored encrypted and never returned; the only write to GitHub is closing or reopening an issue when its status changes (and only with a key that can write issues).
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/software` | findAll (with the `owner`, the `labels` and `_count.payments`/`repositories`/`components`; the payment form and the side menu read it too) | software.view, payments.create or payments.edit |
+| POST | `/company/:companyId/software` | create (`name`, `kind`, `status`, `pricingModel`, `tagline`, `description`, `color` 0–7, `ownerId` — the company owner or an active member with an account —, `techStack`, `license`, `audience`, `currentVersion`, `website`, `docsUrl`, `supportEmail`, `startedAt`, `launchedAt`, `labelIds`; the `slug` comes from the name, unique in the company, and never `todos`) | software.create |
+| GET | `/company/:companyId/software/:software?months` | findOne — by id or slug: the software (with the `owner`, the `labels` and the `components` in order), `totals`/`byCategory`/`byMonth` in the company currency (`amount × exchangeRate`, completed only, summed in SQL over all of its payments; `months` 1–60, default 12) and the linked GitHub repositories (with `issuesSyncedAt` and the connection's `canWriteIssues`, `paused`, `pollMinutes`, `lastError`) | software.view |
+| GET | `/company/:companyId/software/:software/payments?page` | payments — a page (10, newest first; `page` from 1) of the software's payments (with `softwareCategory` and `companyAmount`): `items`, `total`, `page`, `pageSize` | software.view |
+| PATCH | `/company/:companyId/software/:software` | update (the same fields, all optional; a new name gives a new slug; `labelIds` replaces the labels) | software.edit |
+| POST | `/company/:companyId/software/:software/components` | createComponent (`name`, `kind` web, android, ios, desktop, backend, api, extension, cli, selfhost or other, `status`, `url`, `storeUrl`, `version`, `notes`; goes last; at most 50) | software.edit |
+| POST | `/company/:companyId/software/:software/components/reorder` | reorderComponents (`ids`: all the parts, in the new order; returns them) | software.edit |
+| PATCH | `/company/:companyId/software/:software/components/:componentId` | updateComponent | software.edit |
+| DELETE | `/company/:companyId/software/:software/components/:componentId` | deleteComponent | software.edit |
+| GET | `/company/:companyId/software/:software/issues?status&skip&take&kind&state&label&author&search` | issues — the repositories of the software and their stored issues and PRs (`GithubIssue`, newest update first; `githubId` as text; `statusChangedBy`), filtered in the database (`kind` issue/pull, `state` open/closed, `label`, `author`, `search` in the title or `#number`) and paged per board column: without `status`, `columns` (each status with its `total` and its first `take`, default 50, max 100), `total`, and the `labels`/`authors` for the filters; with `status`, only that column from `skip` (the «Load more»). Issues GitHub no longer has (`state` deleted) are left out. Never calls GitHub | software.view |
+| POST | `/company/:companyId/software/:software/issues/sync` | syncIssues — reads the software's repositories on GitHub now (joins a read already running for the same repository instead of starting another; throttled per user, 6/min); returns `{ id, count }` or `{ id, error }` per repository | software.view |
+| DELETE | `/company/:companyId/software/:software` | delete (the payments stay, without the software and the category; the parts and the label links go with it) | software.delete |
+| GET | `/company/:companyId/software-overview?months` | overview — every software: `counts` by status, `totals`/`byMonth`/`byCategory` (as on a software's page), `ranking` by net, `upcoming` (launch date from today, not discontinued, up to 6), `labels` (count and net of each; a software with two labels counts in both), `unlabelled` and `issues` (each software with open issues or PRs on GitHub: `open`, `issues`, `pulls`, `byStatus`; most first) | software.view |
+| GET | `/company/:companyId/software-people` | people — who can be a software's owner: the company owner (`isOwner`) and the active members with an account | software.view, software.create or software.edit |
+| GET | `/company/:companyId/software-labels` | findLabels (with `_count.software`) | software.view |
+| POST | `/company/:companyId/software-labels` | createLabel (`name`, unique in the company — 409 —, `color` 0–7) | software.create or software.edit |
+| PATCH | `/company/:companyId/software-labels/:labelId` | updateLabel (`name`, `color`) | software.edit |
+| DELETE | `/company/:companyId/software-labels/:labelId` | deleteLabel (it leaves every software) | software.edit |
+| GET | `/company/:companyId/github/connections` | connections (each with its `repositories`, `canWriteIssues` and `needsChoice` — an older key with several repositories) | software.view |
+| POST | `/company/:companyId/github/connections/check` | check (throttled per user, 10/min) — `token` → the account (`GET /user`) and the repositories it sees (`GET /user/repos`); with exactly one, `canWriteIssues` (the repo `permissions` and a POST of an issue without a title, which GitHub refuses with 422 without creating anything); nothing is saved or written | software.edit |
+| POST | `/company/:companyId/github/connections` | connect (`token`, `githubId` — one of the repositories the token sees —, `softwareId`, `pollMinutes` 5, 15 or 60): a connection with that one repository, watched and linked to the software; `canWriteIssues` probed; 409 if the repository is already connected in the company; the issues start reading in the background | software.edit |
+| PATCH | `/company/:companyId/github/connections/:id` | updateConnection (`name`, `pollMinutes`, `paused`, `token` — any account, but it must see the connection's repository; `canWriteIssues` probed again) | software.edit |
+| DELETE | `/company/:companyId/github/connections/:id` | deleteConnection (and its repository and issues) | software.edit |
+| POST | `/company/:companyId/github/connections/:id/refresh` | refreshConnection — reads the repository again on GitHub and probes `canWriteIssues`; a failure goes to `lastError` (400) | software.edit |
+| POST | `/company/:companyId/github/connections/:id/keep` | keepRepository (`repositoryId`) — an older key with several repositories keeps this one; the others linked to a software move to new connections with the same key (same repository ids, so the workflow triggers stay), the unlinked ones are removed; returns `moved`, `removed` | software.edit |
+| PATCH | `/company/:companyId/github/repositories/:id` | updateRepository (`softwareId`, a software of the company or null; `watched`) | software.edit |
+| PATCH | `/company/:companyId/github/issues/:id` | updateIssue (`status` backlog, todo, in_progress, review, done or cancelled; saves who and when). To done or cancelled it closes the issue on GitHub (`state_reason` completed or not_planned) and back reopens it, only with `canWriteIssues` and never for PRs; returns `issue`, `github` (`updated` — with the `updated_at` GitHub returns, so an older sync does not overwrite it —, `local`, `failed` — GitHub refused, the change stays local and only a 401/403 that is not the rate limit clears `canWriteIssues` —, `missing` — a 404: the issue no longer exists on GitHub, it is marked `deleted` and leaves the board, `issue` is null —, `none`) and `message` | software.edit |
+
 ### system
 
 | Method | Path | Handler | Access |
@@ -592,3 +777,29 @@ The company time bank (part of every company, permissions `timesheet.view` / `ti
 | Method | Path | Handler | Access |
 |---|---|---|---|
 | GET | `/world-events` | findEvents | user |
+
+### workflow
+
+Todas com o módulo `workflows` ligado na empresa; o papel no workflow (owner, editor, runner, viewer) decide o resto.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| GET | `/company/:companyId/workflows` | findAll | user |
+| POST | `/company/:companyId/workflows` | create | user |
+| GET | `/company/:companyId/workflows/nodes` | nodes | user |
+| GET | `/company/:companyId/workflows/options` | options | user |
+| GET | `/company/:companyId/workflows/runs` | companyRuns | user |
+| GET | `/company/:companyId/workflows/:workflowId` | findOne — with `triggerWarning` (`queue_full`: the GitHub trigger is waiting for the queue) | user |
+| PATCH | `/company/:companyId/workflows/:workflowId` | update — only the new or changed nodes are checked against whoever saves; each node keeps its author (`settings.nodeAuthors`), re-checked at run time | user |
+| DELETE | `/company/:companyId/workflows/:workflowId` | remove | user |
+| POST | `/company/:companyId/workflows/:workflowId/enabled` | setEnabled | user |
+| POST | `/company/:companyId/workflows/:workflowId/run` | run — `@UserThrottle` (20/min); 429 with 50 runs already queued in the workflow | user |
+| GET | `/company/:companyId/workflows/:workflowId/runs` | runs | user |
+| GET | `/company/:companyId/workflows/:workflowId/runs/:runId` | findRun | user |
+| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/retry` | retry — `@UserThrottle` (20/min); a run is retried once (`retryOfId`, a second retry is 409); 429 with a full queue | user |
+| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/cancel` | cancel | user |
+| GET | `/company/:companyId/workflows/:workflowId/versions` | versions | user |
+| POST | `/company/:companyId/workflows/:workflowId/versions/:versionId/restore` | restore | user |
+| POST | `/company/:companyId/workflows/:workflowId/members` | addMember | user |
+| PATCH | `/company/:companyId/workflows/:workflowId/members/:memberId` | updateMember | user |
+| DELETE | `/company/:companyId/workflows/:workflowId/members/:memberId` | removeMember | user |

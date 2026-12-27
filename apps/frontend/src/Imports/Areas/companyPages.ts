@@ -8,4 +8,5 @@ export { default as Company_Members } from '../../Pages/Private/Companies/Compan
 export { default as Company_Member } from '../../Pages/Private/Companies/Company_Members/Company_Member';
 export { default as Company_Roles } from '../../Pages/Private/Companies/Company_Members/Company_Roles';
 export { default as Company_Settings } from '../../Pages/Private/Companies/Company_Settings/Company_Settings';
+export { default as Company_Audit } from '../../Pages/Private/Companies/Company_Audit/Company_Audit';
 

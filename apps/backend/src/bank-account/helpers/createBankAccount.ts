@@ -64,7 +64,7 @@ export async function createBankAccount(
   }
 
   // 5. Criar
-  return bankAccountRepository.create({
+  const created = await bankAccountRepository.create({
     userId: ownerUserId,
     companyId: ownerCompanyId,
     name: dto.name,
@@ -73,4 +73,17 @@ export async function createBankAccount(
     platformId: dto.platformId,
     initialBalance: dto.initialBalance,
   });
+  // Numa empresa, o registo de alterações (o IBAN nunca entra)
+  if (ownerCompanyId) {
+    await companyRepository.recordAudit({
+      companyId: ownerCompanyId,
+      userId,
+      entity: 'bank_account',
+      entityId: created.id,
+      action: 'create',
+      label: created.name,
+      after: created,
+    });
+  }
+  return created;
 }

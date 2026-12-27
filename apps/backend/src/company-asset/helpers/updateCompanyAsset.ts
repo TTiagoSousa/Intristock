@@ -9,6 +9,7 @@ import {
   assertCompanyOwnership,
 } from './assertAssetInput';
 import { CompanyAssetData } from '../repositories/company-asset-repository';
+import { assetAuditFields, assetLockDates } from './assetAudit';
 
 export async function updateCompanyAsset(
   userId: string,
@@ -80,5 +81,19 @@ export async function updateCompanyAsset(
   if (dto.disposedAt !== undefined) data.disposedAt = new Date(dto.disposedAt);
   if (dto.disposalValue !== undefined) data.disposalValue = dto.disposalValue;
 
-  return assetRepository.update(assetId, data);
+  // O fecho de períodos: a aquisição e o abate ou venda que caem num período fechado não mudam
+  await companyRepository.assertPeriodOpen(companyId, assetLockDates(asset, data));
+
+  const updated = await assetRepository.update(assetId, data);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'asset',
+    entityId: assetId,
+    action: data.status !== undefined && data.status !== asset.status ? 'status' : 'update',
+    label: updated.name,
+    before: assetAuditFields(asset),
+    after: assetAuditFields(updated),
+  });
+  return updated;
 }

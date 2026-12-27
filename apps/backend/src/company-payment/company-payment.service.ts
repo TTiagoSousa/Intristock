@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaCompanyPaymentRepository } from './repositories/prisma/prisma-company-payment-repository';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanySupplierRepository } from 'src/company-supplier/repositories/prisma/prisma-company-supplier-repository';
@@ -23,6 +23,9 @@ import { CreateCompanyPaymentDto } from './dto/create-company-payment.dto';
 import { FindCompanyPaymentsQueryDto } from './dto/find-company-payments-query.dto';
 import { UpdateCompanyPaymentDto } from './dto/update-company-payment.dto';
 import { CompanyInvitationService } from 'src/company-invitation/company-invitation.service';
+import { CompanyInvoiceService } from 'src/company-invoice/company-invoice.service';
+import { CompanyRecurringPaymentService } from 'src/company-recurring-payment/company-recurring-payment.service';
+import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 
 @Injectable()
 export class CompanyPaymentService {
@@ -43,6 +46,8 @@ export class CompanyPaymentService {
     private readonly appSettingService: AppSettingService,
     private readonly memberRepository: PrismaCompanyMemberRepository,
     private readonly invitations: CompanyInvitationService,
+    private readonly invoices: CompanyInvoiceService,
+    private readonly recurring: CompanyRecurringPaymentService,
   ) {}
 
   // Para a taxa de um pagamento noutra moeda: a cotação guardada ou, sem ela,
@@ -62,6 +67,7 @@ export class CompanyPaymentService {
     dto: CreateCompanyPaymentDto,
     options: { skipMemberHook?: boolean } = {},
   ) {
+    if (dto.recurringId || dto.recurringPeriod) await this.assertRecurringPeriod(userId, companyId, dto);
     const payment = await createCompanyPayment(
       userId,
       companyId,
@@ -72,12 +78,41 @@ export class CompanyPaymentService {
       this.bankAccountRepository,
       this.taxRepository,
       this.companyItemRepository,
-      this.stockRepository,
       this.rateLookup,
     );
     // A um membro com conta: confirma que recebeu (ou, se pagou a si próprio, o ganho entra já)
+    // «Liquida faturas»: se não passa (outro fornecedor, outra moeda, mais do que falta), o
+    // pagamento acabado de criar sai e o erro volta como veio
+    if (dto.invoices?.length) {
+      try {
+        await this.invoices.allocate(userId, companyId, payment.id, dto.invoices);
+      } catch (error) {
+        await this.companyPaymentRepository.discard(companyId, payment.id);
+        throw error;
+      }
+    }
     if (dto.partyType === 'member' && !options.skipMemberHook) await this.notifyMemberPaid(payment.id, userId);
     return payment;
+  }
+
+  /**
+   * O «Registar» de um pagamento recorrente: o período (`YYYY-MM`) tem de ser um dos dele e o
+   * tipo o mesmo. Que não está já registado vê-o o repositório, com o trinco do período.
+   */
+  private async assertRecurringPeriod(userId: string, companyId: string, dto: CreateCompanyPaymentDto) {
+    await assertCompanyAccess(userId, companyId, this.companyRepository, {
+      notYours: 'Não podes registar pagamentos numa empresa que não é tua',
+      permission: 'payments.create',
+    });
+    if (!dto.recurringId || !dto.recurringPeriod) {
+      throw new BadRequestException('Um pagamento recorrente regista-se com o período');
+    }
+    const found = await this.recurring.findPeriod(companyId, dto.recurringId, dto.recurringPeriod);
+    if (!found) throw new NotFoundException('Pagamento recorrente não encontrado');
+    if (!found.date) throw new BadRequestException('Esse mês não é um dos deste pagamento recorrente');
+    if (found.recurring.paymentType !== dto.paymentType) {
+      throw new BadRequestException('O tipo do pagamento não é o do pagamento recorrente');
+    }
   }
 
   /**
@@ -125,6 +160,7 @@ export class CompanyPaymentService {
       this.companyPaymentRepository,
       this.companyRepository,
       this.memberRepository,
+      this.recurring,
     );
   }
 

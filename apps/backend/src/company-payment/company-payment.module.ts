@@ -14,6 +14,8 @@ import { CurrencyModule } from 'src/currency/currency.module';
 import { AppSettingModule } from 'src/app-setting/app-setting.module';
 import { CompanyMemberModule } from 'src/company-member/company-member.module';
 import { CompanyInvitationModule } from 'src/company-invitation/company-invitation.module';
+import { CompanyInvoiceModule } from 'src/company-invoice/company-invoice.module';
+import { CompanyRecurringPaymentModule } from 'src/company-recurring-payment/company-recurring-payment.module';
 
 @Module({
   imports: [
@@ -37,6 +39,10 @@ import { CompanyInvitationModule } from 'src/company-invitation/company-invitati
     CompanyMemberModule,
     // Um pagamento a um membro com conta pede-lhe que confirme que recebeu
     CompanyInvitationModule,
+    // Um pagamento liquida faturas ao gravar, e sair de concluído (ou apagar-se) solta-as
+    CompanyInvoiceModule,
+    // O «Registar» de um recorrente e a previsão do gráfico por mês
+    CompanyRecurringPaymentModule,
   ],
   controllers: [CompanyPaymentController],
   providers: [

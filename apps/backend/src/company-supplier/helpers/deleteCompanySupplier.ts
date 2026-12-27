@@ -33,4 +33,13 @@ export async function deleteCompanySupplier(
   }
 
   await companySupplierRepository.delete(supplierId);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'supplier',
+    entityId: supplierId,
+    action: 'delete',
+    label: supplier.name,
+    before: supplier,
+  });
 }

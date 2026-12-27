@@ -7,8 +7,13 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  ValidateIf,
 } from 'class-validator';
 import { PAYMENT_STATUSES, PaymentStatus } from './create-company-payment.dto';
+import {
+  SOFTWARE_PAYMENT_CATEGORIES,
+  SoftwarePaymentCategory,
+} from 'src/software/softwareOptions';
 
 /**
  * O que se corrige num pagamento já gravado.
@@ -43,6 +48,17 @@ export class UpdateCompanyPaymentDto {
   @IsOptional()
   @IsUUID()
   supplierId?: string;
+
+  // O software do pagamento (nulo = nenhum, e a categoria sai com ele)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  softwareId?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsIn(SOFTWARE_PAYMENT_CATEGORIES)
+  softwareCategory?: SoftwarePaymentCategory | null;
 
   @IsOptional()
   @IsUUID()

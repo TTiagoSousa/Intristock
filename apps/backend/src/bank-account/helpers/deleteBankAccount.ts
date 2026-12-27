@@ -43,4 +43,13 @@ export async function deleteBankAccount(
   }
 
   await bankAccountRepository.delete(bankAccountId);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'bank_account',
+    entityId: bankAccountId,
+    action: 'delete',
+    label: account.name,
+    before: account,
+  });
 }

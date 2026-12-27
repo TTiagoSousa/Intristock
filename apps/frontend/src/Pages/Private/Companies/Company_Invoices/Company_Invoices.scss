@@ -1,0 +1,106 @@
+// As faturas da empresa: a lista, a antiguidade e a página de uma fatura. A casca dos cartões, as
+// tabelas, os filtros e as pastilhas vêm do Styles/.
+.Company_Invoices,
+.Company_Invoice{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.Invoice_Pills{
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.Invoice_Row{ cursor: pointer; }
+
+.Invoice_Sub{
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+// A antiguidade: as duas linhas (a pagar, a receber) por dias de atraso
+.Invoice_Ageing_Table{
+  td.Late{ color: var(--loss); }
+}
+
+// A página de uma fatura: as linhas editáveis numa tabela com campos
+.Invoice_Lines{
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .Page_Table td{ vertical-align: middle; }
+
+  .Invoice_Line_Qty{ width: 96px; }
+  .Invoice_Line_Price{ width: 130px; }
+  .Invoice_Line_Tax{ width: 190px; }
+  .Invoice_Line_Total{ width: 120px; }
+  .Invoice_Line_Remove{ width: 40px; }
+}
+
+.Invoice_Lines_Add{ align-self: flex-start; }
+
+.Invoice_Totals{
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 260px;
+
+  .Invoice_Total_Row{
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 13px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+
+    &.Strong{
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      font-weight: 600;
+      color: var(--text);
+    }
+  }
+}
+
+.Invoice_Payments{
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Invoice_Locked_Hint{
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+// «Liquida faturas» no formulário de um pagamento
+.Payment_Invoices{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .Payment_Invoice_Row{
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 130px;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .Payment_Invoice_Meta{
+    font-size: 12px;
+    color: var(--text-3);
+  }
+}

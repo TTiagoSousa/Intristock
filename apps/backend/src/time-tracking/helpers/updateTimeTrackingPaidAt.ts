@@ -28,6 +28,8 @@ export async function updateTimeTrackingPaidAt(
   if (kind === 'settlement') {
     const settlement = await repository.findSettlement(companyId, id);
     if (!settlement) throw new NotFoundException('Pagamento não encontrado');
+    // O fecho de períodos: nem sai de um período fechado nem entra num
+    await companyRepository.assertPeriodOpen(companyId, [settlement.paidAt, date]);
     if (settlement.companyPaymentId) await setPaymentDate(userId, companyId, settlement.companyPaymentId, paidAt);
     await repository.setSettlementPaidAt(settlement.id, date);
     return { id: settlement.id, paidAt };
@@ -35,6 +37,7 @@ export async function updateTimeTrackingPaidAt(
 
   const payout = await repository.findPayout(companyId, id);
   if (!payout) throw new NotFoundException('Pagamento não encontrado');
+  await companyRepository.assertPeriodOpen(companyId, [payout.paidAt, date]);
   if (payout.companyPaymentId) await setPaymentDate(userId, companyId, payout.companyPaymentId, paidAt);
   await repository.setPayoutPaidAt(payout.id, date);
   if (payout.personalIncome && payout.personalIncome.userId === userId)

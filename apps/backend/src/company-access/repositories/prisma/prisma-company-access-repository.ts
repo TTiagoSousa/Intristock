@@ -9,6 +9,7 @@ import {
   CompanyMemberUpdate,
   CompanyRoleData,
   CompanyRoleWithCount,
+  CompanyWorkAccessRemoved,
 } from '../company-access-repository';
 
 @Injectable()
@@ -107,5 +108,55 @@ export class PrismaCompanyAccessRepository implements CompanyAccessRepository {
 
   async deleteMember(memberId: string): Promise<void> {
     await this.prisma.companyMember.delete({ where: { id: memberId } });
+  }
+
+  // Numa transação: sai das listas dos projetos (sem olhar para o último admin — o dono ou
+  // quem tem `projects.manage` recupera o projeto), das tarefas de que era responsável (com
+  // o histórico), dos projetos fixados e das listas dos workflows desta empresa
+  async removeWorkAccess(
+    companyId: string,
+    userId: string,
+    byUserId: string,
+  ): Promise<CompanyWorkAccessRemoved> {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { fullName: true },
+      });
+      const tasks = await tx.projectTask.findMany({
+        where: { assigneeId: userId, project: { companyId } },
+        select: { id: true },
+      });
+      if (tasks.length) {
+        await tx.projectTask.updateMany({
+          where: { id: { in: tasks.map((task) => task.id) } },
+          data: { assigneeId: null },
+        });
+        await tx.projectTaskActivity.createMany({
+          data: tasks.map((task) => ({
+            taskId: task.id,
+            userId: byUserId,
+            actor: 'user',
+            kind: 'assignee',
+            data: { from: user?.fullName ?? null, to: null },
+          })),
+        });
+      }
+      const projects = await tx.companyProjectMember.deleteMany({
+        where: { userId, project: { companyId } },
+      });
+      const pins = await tx.companyProjectPin.deleteMany({
+        where: { userId, project: { companyId } },
+      });
+      const workflows = await tx.companyWorkflowMember.deleteMany({
+        where: { userId, workflow: { companyId } },
+      });
+      return {
+        projects: projects.count,
+        pins: pins.count,
+        workflows: workflows.count,
+        unassigned: tasks.length,
+      };
+    });
   }
 }

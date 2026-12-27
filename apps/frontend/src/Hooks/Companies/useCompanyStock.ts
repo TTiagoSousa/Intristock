@@ -26,7 +26,8 @@ export interface StockMovement {
   item: { id: string; name: string; stockUnit: string | null };
 }
 
-// O saldo não existe em tabela nenhuma: vem calculado da soma dos movimentos
+// O saldo não existe em tabela nenhuma: vem calculado da soma dos movimentos,
+// com o custo médio ponderado móvel (por ordem de data)
 export interface StockBalance {
   itemId: string;
   itemName: string;
@@ -48,11 +49,13 @@ export interface StockMovementPayload {
 }
 
 // companyId é o uuid da empresa — o slug do URL não serve para a API
-export const useCompanyStock = (companyId: string | undefined, itemId?: string) => {
+// `asOf` (YYYY-MM-DD): o saldo a esse dia, inclusive; vazio = hoje, com tudo
+export const useCompanyStock = (companyId: string | undefined, itemId?: string, asOf?: string) => {
   // Duas listas com paginações independentes: quem está na página 3 dos
   // movimentos não quer que olhar para o saldo o mande ao princípio
   const balanceList = usePaginatedResource<StockBalance>(
     companyId ? End_Points.Company_Stock_Balance_Endpoint(companyId) : undefined,
+    { asOf: asOf || undefined },
   );
 
   const movementsList = usePaginatedResource<StockMovement>(

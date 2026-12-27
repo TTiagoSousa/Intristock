@@ -6,6 +6,8 @@ import { useCompanySuppliers } from '../../../../Hooks/Companies/useCompanySuppl
 import { useCreateCompanySupplier } from '../../../../Hooks/Companies/useCreateCompanySupplier';
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Supplier_Form_Popover from './Supplier_Form_Popover';
 import Delete_Supplier_Popover from './Delete_Supplier_Popover';
@@ -65,6 +67,13 @@ const Company_Suppliers = () => {
             <span className="Card_Subtitle">{company.name}</span>
           </div>
 
+          <div className="Card_Header_Export">
+            <Export_Csv_Button
+              url={`${End_Points.Company_Suppliers_Endpoint(company.id)}/export.csv`}
+              fileName="fornecedores"
+              disabled={total === 0}
+            />
+          </div>
           <div className="Card_Header_Action">
             {can('suppliers.create') && (
               <Simple_Button

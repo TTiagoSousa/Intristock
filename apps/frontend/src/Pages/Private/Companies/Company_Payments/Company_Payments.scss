@@ -120,3 +120,47 @@
 
   &:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 }
+
+// Os filtros por cima da lista, como os do Resumo (Monthly_Filters)
+.Payments_Filters{
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-2);
+}
+
+.Payments_Filter{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+
+  &.Wide{ width: 200px; }
+  &.Payments_Range{ width: auto; }
+}
+
+.Payments_Range_Fields{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input{ width: 150px; }
+}
+
+.Payments_Range_Sep{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Payments_Clear{
+  margin-left: auto;
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+
+  &:hover{ color: var(--accent-hover); }
+}

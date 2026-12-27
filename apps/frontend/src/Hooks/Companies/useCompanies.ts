@@ -13,6 +13,8 @@ export interface Company {
   currencyId: string;
   // active | inactive — apagadas nunca chegam ao frontend
   status: string;
+  // O fecho de períodos: até este dia (inclusive, `YYYY-MM-DD…`) nada se cria, muda ou apaga
+  lockedUntil?: string | null;
   createdAt: string;
   updatedAt: string;
   role: 'owner' | 'member';
@@ -35,6 +37,8 @@ export interface Company {
     thousandsSeparator: string;
   };
   parent: { id: string; name: string } | null;
+  // Quantas filiais tem (a página Grupo só aparece numa empresa-mãe)
+  _count?: { children: number };
 }
 
 export const useCompanies = () => {

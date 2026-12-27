@@ -1,0 +1,32 @@
+// Os orçamentos: a barra do gasto (normal, a partir de 80%, passou dos 100%)
+.Budget_Progress{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.Budget_Bar{
+  height: 6px;
+  border-radius: 999px;
+  background: var(--budget-progress-track);
+  overflow: hidden;
+}
+
+.Budget_Bar_Fill{
+  height: 100%;
+  border-radius: 999px;
+  background: var(--budget-progress-fill);
+
+  &.warning{ background: var(--budget-progress-warning); }
+  &.over{ background: var(--budget-progress-over); }
+}
+
+.Budget_Pct{
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+
+  &.warning{ color: var(--budget-progress-warning); }
+  &.over{ color: var(--budget-progress-over); }
+}

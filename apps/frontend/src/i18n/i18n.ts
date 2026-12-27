@@ -27,6 +27,27 @@ const BUNDLES = {
     pt: () => import('../Locales/pt/timeTracking.json'),
     en: () => import('../Locales/en/timeTracking.json'),
   },
+  software: {
+    pt: () => import('../Locales/pt/software.json'),
+    en: () => import('../Locales/en/software.json'),
+  },
+  invoices: {
+    pt: () => import('../Locales/pt/invoices.json'),
+    en: () => import('../Locales/en/invoices.json'),
+  },
+  projects: {
+    pt: () => import('../Locales/pt/projects.json'),
+    en: () => import('../Locales/en/projects.json'),
+  },
+  workflows: {
+    pt: () => import('../Locales/pt/workflows.json'),
+    en: () => import('../Locales/en/workflows.json'),
+  },
+  // A produção, e a página de um ativo e a configuração do stock (na área dos ativos e do stock)
+  production: {
+    pt: () => import('../Locales/pt/production.json'),
+    en: () => import('../Locales/en/production.json'),
+  },
 } satisfies Record<string, Record<string, Loader>>;
 
 export type Translation_Bundle = keyof typeof BUNDLES;

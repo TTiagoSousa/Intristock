@@ -44,6 +44,14 @@ export class StorageService {
     return `companies/${companyId}/members/${memberId}/${randomUUID()}${extension}`;
   }
 
+  /** O mesmo, para os documentos soltos da empresa (de um fornecedor, um ativo, um item, uma fatura…). */
+  buildDocumentKey(companyId: string, entityType: string, entityId: string, fileName: string) {
+    const rawExtension = extname(fileName).replace('.', '').toLowerCase();
+    const extension = /^[a-z0-9]{1,10}$/.test(rawExtension) ? `.${rawExtension}` : '';
+
+    return `companies/${companyId}/documents/${entityType}/${entityId}/${randomUUID()}${extension}`;
+  }
+
   buildKey(companyId: string, paymentId: string, fileName: string) {
     const rawExtension = extname(fileName).replace('.', '').toLowerCase();
     const extension = /^[a-z0-9]{1,10}$/.test(rawExtension) ? `.${rawExtension}` : '';

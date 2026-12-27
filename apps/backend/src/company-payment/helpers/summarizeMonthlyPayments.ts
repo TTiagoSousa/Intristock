@@ -4,6 +4,7 @@ import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyMemberRepository } from 'src/company-member/repositories/prisma/prisma-company-member-repository';
 import { listMemberPaymentsDue } from 'src/company-member/helpers/listMemberPaymentsDue';
+import { CompanyRecurringPaymentService } from 'src/company-recurring-payment/company-recurring-payment.service';
 import {
   DEFAULT_PAYMENT_MONTHS,
   MAX_RANGE_MONTHS,
@@ -23,7 +24,10 @@ const monthStart = (month: string) => new Date(`${month}-01T00:00:00Z`);
  * `plannedPay` é o que já se sabe que vem e ainda não está registado: os salários
  * e recibos verdes por pagar (`listMemberPaymentsDue`), no mês em que vencem — só
  * a quem pode ver os salários e sem filtro de fornecedor ou grupo. Noutra moeda
- * passam à da empresa pelas cotações da tabela de moedas.
+ * passam à da empresa pelas cotações da tabela de moedas. Mais os pagamentos
+ * recorrentes por registar (`plannedByMonth`), a quem vê os pagamentos, com os
+ * filtros de fornecedor e grupo; um período já pago (ou, com `includeDrafts`, em
+ * rascunho) está nos pagos e não conta duas vezes.
  */
 export async function summarizeMonthlyPayments(
   userId: string,
@@ -32,6 +36,8 @@ export async function summarizeMonthlyPayments(
   companyPaymentRepository: PrismaCompanyPaymentRepository,
   companyRepository: PrismaCompanyRepository,
   memberRepository: PrismaCompanyMemberRepository,
+  // Os pagamentos recorrentes por registar também entram na previsão (`plannedByMonth`)
+  recurringPlanner?: Pick<CompanyRecurringPaymentService, 'plannedByMonth'>,
 ) {
   const company = await assertCompanyAccess(
     userId,
@@ -182,6 +188,20 @@ export async function summarizeMonthlyPayments(
           : 1;
       entry.plannedPay += value * rate;
       entry.plannedCount++;
+    }
+  }
+
+  if (recurringPlanner) {
+    const planned = await recurringPlanner.plannedByMonth(companyId, company.currencyId, from, until, {
+      includeDrafts: query.includeDrafts,
+      supplierId: query.supplierId,
+      supplierGroupId: query.supplierGroupId,
+    });
+    for (const [month, value] of planned) {
+      const entry = totals.get(month);
+      if (!entry) continue;
+      entry.plannedPay += value.amount;
+      entry.plannedCount += value.count;
     }
   }
 

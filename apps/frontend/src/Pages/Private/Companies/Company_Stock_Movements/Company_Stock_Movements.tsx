@@ -7,6 +7,8 @@ import { useCompanyItemOptions } from '../../../../Hooks/Companies/useCompanyOpt
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
+import Export_Csv_Button from '../../../../Components/Buttons/Export_Csv_Button/Export_Csv_Button';
+import { End_Points } from '../../../../Service/endPoints';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
 import Stock_Movement_Popover from './Stock_Movement_Popover';
 import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
@@ -15,11 +17,12 @@ import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Stock_Movements.scss';
 import { localeOf } from '../../../../utils/locale';
 import { formatDateOnly } from '../../../../utils/dates';
+import Period_Lock_Badge from '../../../../Components/Period_Lock_Badge/Period_Lock_Badge';
 
 const Company_Stock_Movements = () => {
   const { slug } = useParams();
   const { companies } = useCompanies();
-  const { can } = useCompany();
+  const { can, company: currentCompany } = useCompany();
   const { t, i18n } = useTranslation();
   const { formatIn } = useCurrencyFormat();
 
@@ -82,6 +85,17 @@ const Company_Stock_Movements = () => {
             </button>
           )}
 
+          {company && (
+            <div className="Card_Header_Export">
+              <Export_Csv_Button
+                url={`${End_Points.Company_Stock_Movements_Endpoint(company.id)}/export.csv`}
+                params={{ itemId: selectedItemId }}
+                fileName="movimentos-stock"
+                disabled={movementsTotal === 0}
+              />
+            </div>
+          )}
+
           {can('stock.create') && (
             <div className="Card_Header_Action">
               <Simple_Button
@@ -121,6 +135,7 @@ const Company_Stock_Movements = () => {
                   <tr key={movement.id}>
                     <td className="Numeric Left">
                       {formatDateOnly(movement.occurredAt, localeOf(i18n.language))}
+                      <Period_Lock_Badge date={movement.occurredAt} lockedUntil={currentCompany?.lockedUntil} />
                     </td>
                     <td className="Movement_Item_Name">{movement.item.name}</td>
                     <td>

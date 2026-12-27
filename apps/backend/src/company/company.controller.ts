@@ -15,6 +15,7 @@ import { CompanyService } from './company.service';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 import { UpdateCompanyStatusDto } from './dto/update-company-status.dto';
+import { UpdateCompanyLockDto } from './dto/update-company-lock.dto';
 import { JwtUserAuthGuard } from 'src/auth-user/guards/jwt-user-auth.guard';
 import { JwtUserPayload } from 'src/auth-user/jwt-payload.interface';
 
@@ -56,6 +57,16 @@ export class CompanyController {
     @Body() dto: UpdateCompanyStatusDto,
   ) {
     return this.companyService.updateStatus(req.user.id, companyId, dto);
+  }
+
+  // O fecho de períodos: até `lockedUntil` (inclusive) nada se cria, muda ou apaga. `null` reabre.
+  @Patch(':id/lock')
+  updateLock(
+    @Req() req: Request & { user: JwtUserPayload },
+    @Param('id', ParseUUIDPipe) companyId: string,
+    @Body() dto: UpdateCompanyLockDto,
+  ) {
+    return this.companyService.updateLock(req.user.id, companyId, dto);
   }
 
   // Não apaga nada: a empresa sai da vista e fica na base de dados. Volta só

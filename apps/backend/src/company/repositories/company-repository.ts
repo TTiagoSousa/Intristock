@@ -21,6 +21,7 @@ export type CompanyWithAccessRole = Company & {
   // separadores para formatar sem ter de cruzar com a lista de moedas
   currency: Currency;
   parent: { id: string; name: string } | null;
+  _count: { children: number };
 };
 
 export type CompanyMemberWithRole = CompanyMember & {

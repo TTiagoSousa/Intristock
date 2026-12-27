@@ -1,4 +1,35 @@
 {
+  "companyGroup": {
+    "title": "Group",
+    "subtitle": "{{name}} and its subsidiaries, in {{currency}}",
+    "period": "Period",
+    "chartTitle": "Group income vs expenses",
+    "companiesTitle": "By company",
+    "monthsTitle": "Net by month",
+    "company": "Company",
+    "currency": "Currency",
+    "receive": "Income",
+    "pay": "Expenses",
+    "net": "Net",
+    "excluded": "Intra-group",
+    "excludedTitle": "Left out: {{receive}} received and {{pay}} paid to other group companies",
+    "excludedHint_one": "{{count}} payment between group companies is left out (matched by the supplier name)",
+    "excludedHint_other": "{{count}} payments between group companies are left out (matched by the supplier name)",
+    "hidden_one": "{{count}} subsidiary you cannot see",
+    "hidden_other": "{{count}} subsidiaries you cannot see",
+    "estimated_one": "{{count}} day at the reference rate",
+    "estimated_other": "{{count}} days at the reference rate",
+    "month": "Month",
+    "total": "Group total",
+    "parent": "Parent",
+    "parentLabel": "Parent company",
+    "parentHint": "This company becomes a subsidiary: its figures go into the parent's Group page. Only among your own companies.",
+    "noParent": "None",
+    "parentSaved": "Parent company saved"
+  },
+  "exportCsv": {
+    "button": "Export CSV"
+  },
   "common": {
     "loading": "Loading…",
     "save": "Save",
@@ -67,6 +98,10 @@
     "genericError": "Couldn't sign in. Try again."
   },
   "menu": {
+    "projects": "Projects",
+    "workflows": "Workflows",
+    "workflowsList": "Workflows",
+    "workflowsRuns": "Runs",
     "dashboard": "Home",
     "calculators": "Calculators",
     "calculatorsDashboard": "Dashboard",
@@ -96,8 +131,10 @@
     "stockDashboard": "Dashboard",
     "stockBalance": "On hand",
     "stockMovements": "Movements",
+    "stockSetup": "Setup",
     "assetsDashboard": "Dashboard",
     "assetsRegister": "Register",
+    "production": "Production",
     "companySettings": "Settings",
     "administration": "Administration",
     "users": "Users",
@@ -129,6 +166,7 @@
     "portfolioTransactions": "Transactions",
     "portfolioConnections": "Brokers",
     "companySettingsGeneral": "General",
+    "companyAudit": "Change log",
     "connectedApps": "Connected apps",
     "invitations": "Invitations and offers",
     "manageModules": "Manage modules",
@@ -138,7 +176,11 @@
     "worldMap": "World map",
     "portfolioPositions": "Positions",
     "portfolioIncome": "Income",
-    "portfolioAnalysis": "Analysis"
+    "portfolioAnalysis": "Analysis",
+    "invoices": "Invoices",
+    "invoiceNew": "New invoice",
+    "recurringPayments": "Recurring",
+    "budgets": "Budgets"
   },
   "purchasesSetup": {
     "title": "Purchases setup",
@@ -156,7 +198,10 @@
     "empty": "No invoices or receipts",
     "emptyForm": "Attach the invoice now or later, in the payment",
     "uploadFailed": "The payment was created, but these files weren't attached: {{names}}. Attach them in the payment.",
-    "deleteConfirm": "Delete \"{{name}}\"? It can't be recovered."
+    "deleteConfirm": "Delete \"{{name}}\"? It can't be recovered.",
+    "deleteTitle": "Delete document",
+    "emptyGeneric": "No documents",
+    "subtitle": "Contracts, certificates and other files (PDF, PNG, JPG or WEBP, up to 15 MB)"
   },
   "payments": {
     "title": "Payments",
@@ -168,6 +213,23 @@
     "deleteTitle": "Delete payment",
     "deleteConfirm": "Delete this payment? Its items, taxes and stock movements go with it. This can't be undone.",
     "empty": "No payments yet",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Reference, supplier or member",
+      "dates": "Dates",
+      "dateEnd": "End date",
+      "type": "Type",
+      "status": "Status",
+      "bankAccount": "Bank account",
+      "currency": "Currency",
+      "software": "Software",
+      "sort": "Sort by",
+      "sort_date_desc": "Date, newest",
+      "sort_date_asc": "Date, oldest",
+      "sort_amount_desc": "Amount, largest",
+      "sort_amount_asc": "Amount, smallest",
+      "empty": "No payments match these filters"
+    },
     "columnDate": "Date",
     "columnType": "Type",
     "columnSupplier": "Counterparty",
@@ -337,7 +399,8 @@
     "catalogEmpty": "This firm has no plans",
     "catalogAdded": "Already added",
     "catalogAddCount_one": "Add {{count}} item",
-    "catalogAddCount_other": "Add {{count}} items"
+    "catalogAddCount_other": "Add {{count}} items",
+    "isRecurringHint": "The amount and period here are only a reference; to have the payment show up in upcoming payments, create it in Payments → Recurring."
   },
   "suppliers": {
     "addSupplier": "+ Add supplier",
@@ -507,6 +570,18 @@
       "trading": {
         "label": "Trading",
         "description": "Broker and prop firm accounts, with rules, results and stats"
+      },
+      "software": {
+        "label": "Software",
+        "description": "The apps and sites the company builds, with their costs, income and GitHub repositories"
+      },
+      "projects": {
+        "label": "Projects",
+        "description": "Project boards with columns, tasks, cycles and modules, each with its own admins and members"
+      },
+      "workflows": {
+        "label": "Workflows",
+        "description": "Automations with a trigger and steps, such as a new GitHub issue creating a task in a project"
       }
     },
     "search": "Search modules",
@@ -603,14 +678,22 @@
       "assets": "Assets",
       "trading": "Trading",
       "salaries": "Salaries and contracts",
-      "timesheet": "Time bank"
+      "timesheet": "Time bank",
+      "software": "Software",
+      "projects": "Projects",
+      "workflows": "Workflows",
+      "invoices": "Invoices",
+      "budgets": "Budgets and recurring",
+      "production": "Production",
+      "audit": "Change log"
     },
     "actions": {
       "view": "View",
       "create": "Create",
       "edit": "Edit",
       "delete": "Delete",
-      "manage": "Manage"
+      "manage": "Manage",
+      "run": "Run"
     }
   },
   "supplierGroups": {
@@ -777,7 +860,20 @@
     "mismatch": "The new passwords don't match",
     "changeTitle": "Change password"
   },
-  "dashboard": {},
+  "dashboard": {
+    "title": "Overview",
+    "subtitle": "What you pinned to keep at hand, from every company",
+    "pinnedProjects": {
+      "count_one": "{{count}} project",
+      "count_other": "{{count}} projects",
+      "emptyTitle": "You haven't pinned a project yet",
+      "open": "open",
+      "title": "Pinned projects",
+      "empty": "Pin a project with the star on its page to see it here.",
+      "openTasks_one": "{{count}} open task",
+      "openTasks_other": "{{count}} open tasks"
+    }
+  },
   "finances": {
     "ratesEstimated_one": " · {{count}} day without a rate (reference rate used)",
     "ratesEstimated_other": " · {{count}} days without a rate (reference rate used)",
@@ -883,6 +979,9 @@
   },
   "stock": {
     "balanceTitle": "Stock on hand",
+    "asOf": "Balance on",
+    "asOfToday": "Today",
+    "balanceAsOf": "on {{date}}",
     "movementsTitle": "Movements",
     "createMovement": "+ New movement",
     "showItem": "see movements",
@@ -2716,6 +2815,11 @@
     "menuHours": "Hours",
     "menuClients": "Clients and people"
   },
+  "software": {
+    "title": "Software",
+    "menuOverview": "Overview",
+    "menuAll": "All"
+  },
   "invitations": {
     "title": "Invitations and offers",
     "pending_one": "{{count}} waiting for an answer",
@@ -2773,7 +2877,22 @@
   },
   "errors": {
     "generic": "Something went wrong. Try again.",
-    "tooManyRequests": "Too many requests. Wait a moment and try again."
+    "tooManyRequests": "Too many requests. Wait a moment and try again.",
+    "periodLocked": "The period up to {{date}} is closed: nothing can be created, changed or deleted up to that day. Someone with permission can reopen it in Company → Settings."
+  },
+  "periodLock": {
+    "title": "Period lock",
+    "description": "Up to the chosen day (inclusive) nothing can be created, changed or deleted in payments, stock, assets and the timesheet.",
+    "label": "Close period up to",
+    "save": "Close",
+    "reopen": "Reopen all",
+    "closedUntil": "Closed up to {{date}}",
+    "open": "No period closed",
+    "saved": "Period closed up to {{date}}",
+    "reopened": "Periods reopened",
+    "badge": "Closed",
+    "badgeTitle": "In a closed period (up to {{date}})",
+    "readOnly": "Only those who can edit the settings close or reopen periods"
   },
   "pendingPayments": {
     "received": "Received",
@@ -2793,7 +2912,10 @@
     "toReceiveFoot_one": "{{count}} time tracking item pending",
     "toReceiveFoot_other": "{{count}} time tracking items pending",
     "toPay": "To pay",
-    "toPayFoot": "This month's salaries and people's hours"
+    "toPayFoot": "This month's salaries and people's hours",
+    "overdueInvoices": "Overdue invoices",
+    "overdueInvoicesFoot_one": "{{count}} payable overdue · {{receivable}} receivable overdue",
+    "overdueInvoicesFoot_other": "{{count}} payable overdue · {{receivable}} receivable overdue"
   },
   "backups": {
     "title": "Backups",
@@ -3110,5 +3232,170 @@
     "cyberIncoming": "DDoS attacks arriving here",
     "cyberVictims": "Ransomware victims",
     "cyberHosts": "Servers and IPs"
+  },
+  "audit": {
+    "title": "Change log",
+    "count_one": "{{count}} change",
+    "count_other": "{{count}} changes",
+    "filterEntity": "Record",
+    "filterUser": "Changed by",
+    "filterDates": "Dates",
+    "filterDateEnd": "To",
+    "rangeTo": "to",
+    "all": "All",
+    "clearFilters": "Clear filters",
+    "empty": "No changes recorded yet.",
+    "emptyFiltered": "No changes match these filters.",
+    "history": "History",
+    "historyEmpty": "No changes recorded.",
+    "someone": "Someone",
+    "yes": "yes",
+    "no": "no",
+    "sentence": {
+      "create": "{{user}} created {{target}}",
+      "delete": "{{user}} deleted {{target}}",
+      "changed": "{{user}} changed {{target}}",
+      "changedValue": "{{user}} changed {{field}} from {{from}} to {{to}} {{where}}",
+      "changedField": "{{user}} changed {{field}} {{where}}",
+      "changedMany": "{{user}} changed {{count}} fields {{where}}"
+    },
+    "entities": {
+      "payment": "Payments",
+      "supplier": "Suppliers",
+      "item": "Items",
+      "stock_movement": "Stock movements",
+      "asset": "Assets",
+      "bank_account": "Bank accounts",
+      "member": "Members",
+      "role": "Roles",
+      "member_pay": "Salaries",
+      "company": "Company",
+      "module": "Modules",
+      "document": "Documents"
+    },
+    "entityThe": {
+      "payment": "the payment",
+      "supplier": "the supplier",
+      "item": "the item",
+      "stock_movement": "the stock movement",
+      "asset": "the asset",
+      "bank_account": "the bank account",
+      "member": "the member",
+      "role": "the role",
+      "member_pay": "the salary",
+      "company": "the company",
+      "module": "the module",
+      "document": "the document",
+      "other": "the record"
+    },
+    "entityIn": {
+      "payment": "on the payment",
+      "supplier": "on the supplier",
+      "item": "on the item",
+      "stock_movement": "on the stock movement",
+      "asset": "on the asset",
+      "bank_account": "on the bank account",
+      "member": "on the member",
+      "role": "on the role",
+      "member_pay": "on the salary",
+      "company": "on the company",
+      "module": "on the module",
+      "document": "on the document",
+      "other": "on the record"
+    },
+    "fields": {
+      "document": "the document",
+      "jobTitle": "the job title",
+      "disposedAt": "the disposal date",
+      "notes": "the notes",
+      "initialBalance": "the opening balance",
+      "platformId": "the bank",
+      "userId": "the account",
+      "paymentMethod": "the payment method",
+      "defaultPrice": "the default price",
+      "stockUnit": "the stock unit",
+      "usefulLifeHours": "the useful life in hours",
+      "amount": "the amount",
+      "companyAmount": "the amount in the company currency",
+      "exchangeRate": "the exchange rate",
+      "rateSource": "the rate source",
+      "status": "the status",
+      "paymentDate": "the date",
+      "paymentType": "the type",
+      "partyType": "the counterparty",
+      "reference": "the reference",
+      "description": "the description",
+      "supplierId": "the supplier",
+      "memberId": "the member",
+      "currencyId": "the currency",
+      "fromBankAccountId": "the source account",
+      "toBankAccountId": "the destination account",
+      "name": "the name",
+      "alias": "the alias",
+      "isActive": "the active flag",
+      "active": "the active flag",
+      "email": "the email",
+      "website": "the website",
+      "city": "the city",
+      "countryId": "the country",
+      "groupId": "the group",
+      "type": "the type",
+      "kind": "the type",
+      "quantity": "the quantity",
+      "unitCost": "the unit cost",
+      "occurredAt": "the date",
+      "note": "the note",
+      "itemId": "the item",
+      "category": "the category",
+      "acquisitionDate": "the acquisition date",
+      "acquisitionValue": "the acquisition value",
+      "depreciationRate": "the depreciation rate",
+      "disposalDate": "the disposal date",
+      "disposalValue": "the disposal value",
+      "residualValue": "the residual value",
+      "roleId": "the role",
+      "permissions": "the permissions",
+      "extraPermissions": "the extra permissions",
+      "deniedPermissions": "the removed permissions",
+      "salary": "the salary",
+      "grossAmount": "the gross amount",
+      "payDay": "the pay day",
+      "timesPerYear": "the times per year",
+      "startDate": "the start",
+      "endDate": "the end",
+      "withholdingPct": "the withholding",
+      "lockedUntil": "the period lock",
+      "parentId": "the parent company",
+      "slug": "the address",
+      "fileName": "the file",
+      "bankName": "the bank",
+      "balance": "the balance"
+    },
+    "values": {
+      "status": {
+        "draft": "Draft",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "pending": "Pending",
+        "active": "Active",
+        "inactive": "Inactive",
+        "invited": "Invited",
+        "declined": "Declined",
+        "proposed": "Proposed",
+        "accepted": "Accepted",
+        "disposed": "Disposed"
+      },
+      "paymentType": {
+        "pay": "Payment",
+        "receive": "Receipt",
+        "internal_transfer": "Internal transfer"
+      },
+      "type": {
+        "in": "In",
+        "out": "Out",
+        "adjustment": "Adjustment"
+      }
+    },
+    "emptyValue": "empty"
   }
 }

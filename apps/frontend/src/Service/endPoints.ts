@@ -48,6 +48,10 @@ export const End_Points = {
     Companies_Endpoint:           () => '/company',
     Company_Endpoint:             (companyId: string) => `/company/${companyId}`,
     Company_Status_Endpoint:      (companyId: string) => `/company/${companyId}/status`,
+    // O fecho de períodos (PATCH { lockedUntil: 'YYYY-MM-DD' | null })
+    Company_Lock_Endpoint:        (companyId: string) => `/company/${companyId}/lock`,
+    Company_Parent_Endpoint:      (companyId: string) => `/company/${companyId}/parent`,
+    Company_Group_Endpoint:       (companyId: string) => `/company/${companyId}/group`,
     Company_Suppliers_Endpoint:   (companyId: string) => `/company/${companyId}/suppliers`,
     Company_Supplier_Catalog_Endpoint: (companyId: string) => `/company/${companyId}/suppliers/catalog`,
     Company_Supplier_From_Platform_Endpoint: (companyId: string) => `/company/${companyId}/suppliers/from-platform`,
@@ -62,11 +66,25 @@ export const End_Points = {
     Company_Payment_Documents_Endpoint: (companyId: string, paymentId: string) => `/company/${companyId}/payments/${paymentId}/documents`,
     Company_Payment_Document_Endpoint:  (companyId: string, paymentId: string, documentId: string) => `/company/${companyId}/payments/${paymentId}/documents/${documentId}`,
     Company_Payment_Document_Download_Endpoint: (companyId: string, paymentId: string, documentId: string) => `/company/${companyId}/payments/${paymentId}/documents/${documentId}/download`,
+    // Os documentos soltos da empresa (`?entityType&entityId`: company, supplier, asset, item, invoice)
+    Company_Documents_Endpoint:         (companyId: string) => `/company/${companyId}/documents`,
+    Company_Document_Endpoint:          (companyId: string, documentId: string) => `/company/${companyId}/documents/${documentId}`,
+    Company_Document_Download_Endpoint: (companyId: string, documentId: string) => `/company/${companyId}/documents/${documentId}/download`,
+    // O registo de alterações da empresa
+    Company_Audit_Endpoint:        (companyId: string) => `/company/${companyId}/audit`,
+    Company_Audit_Export_Endpoint: (companyId: string) => `/company/${companyId}/audit/export.csv`,
     Company_Assets_Endpoint:      (companyId: string) => `/company/${companyId}/assets`,
     Company_Asset_Endpoint:       (companyId: string, assetId: string) => `/company/${companyId}/assets/${assetId}`,
     Company_Stock_Balance_Endpoint:   (companyId: string) => `/company/${companyId}/stock/balance`,
     Company_Stock_Movements_Endpoint: (companyId: string) => `/company/${companyId}/stock/movements`,
     Company_Stock_Movement_Endpoint:  (companyId: string, movementId: string) => `/company/${companyId}/stock/movements/${movementId}`,
+    Company_Stock_Cost_Method_Endpoint: (companyId: string) => `/company/${companyId}/stock/cost-method`,
+    Company_Asset_Schedule_Endpoint:  (companyId: string, assetId: string) => `/company/${companyId}/assets/${assetId}/schedule`,
+    Company_Asset_Usage_Endpoint:     (companyId: string, assetId: string) => `/company/${companyId}/assets/${assetId}/usage`,
+    Company_Asset_Usage_Item_Endpoint: (companyId: string, assetId: string, usageId: string) => `/company/${companyId}/assets/${assetId}/usage/${usageId}`,
+    Company_Productions_Endpoint:     (companyId: string) => `/company/${companyId}/productions`,
+    Company_Production_Options_Endpoint: (companyId: string) => `/company/${companyId}/productions/options`,
+    Company_Production_Endpoint:      (companyId: string, productionId: string) => `/company/${companyId}/productions/${productionId}`,
     Company_Bank_Accounts_Endpoint: (companyId: string) => `/company/${companyId}/bank-accounts`,
     Company_Bank_Account_Endpoint:  (companyId: string, accountId: string) => `/company/${companyId}/bank-accounts/${accountId}`,
     Company_Supplier_Groups_Endpoint: (companyId: string) => `/company/${companyId}/supplier-groups`,
@@ -88,6 +106,11 @@ export const End_Points = {
     Company_Member_Document_Endpoint:  (companyId: string, memberId: string, documentId: string) => `/company/${companyId}/members/${memberId}/documents/${documentId}`,
     Company_Member_Document_Download_Endpoint: (companyId: string, memberId: string, documentId: string) => `/company/${companyId}/members/${memberId}/documents/${documentId}/download`,
     Company_Upcoming_Payments_Endpoint: (companyId: string) => `/company/${companyId}/upcoming-payments`,
+    // As faturas (`path`: '', 'summary', '<id>', '<id>/cancel', '<id>/allocations', 'by-payment/<id>')
+    Company_Invoices_Endpoint:    (companyId: string, path = '') => `/company/${companyId}/invoices${path ? `/${path}` : ''}`,
+    // Os pagamentos recorrentes (`path`: '', 'upcoming', '<id>') e os orçamentos (`path`: '', '<id>')
+    Company_Recurring_Payments_Endpoint: (companyId: string, path = '') => `/company/${companyId}/recurring-payments${path ? `/${path}` : ''}`,
+    Company_Budgets_Endpoint:     (companyId: string, path = '') => `/company/${companyId}/budgets${path ? `/${path}` : ''}`,
     Company_Permissions_Endpoint: () => '/company-permissions',
     Company_Modules_Endpoint:     (companyId: string) => `/company/${companyId}/modules`,
     Company_Module_Endpoint:      (companyId: string, moduleId: string) => `/company/${companyId}/modules/${moduleId}`,
@@ -184,4 +207,15 @@ export const End_Points = {
     Live_Test_Stream_Endpoint:    (id: string) => `/live-tests/${id}/stream`,
     // O banco de horas de uma empresa
     Time_Tracking_Endpoint:       (companyId: string, path: string) => `/company/${companyId}/time-tracking/${path}`,
+    // Os projetos de uma empresa (módulo `projects`): `path` vazio é a lista
+    Company_Projects_Endpoint:    (companyId: string, path = '') => `/company/${companyId}/projects${path ? `/${path}` : ''}`,
+    Pinned_Projects_Endpoint:     () => '/projects/pinned',
+    // Os workflows de uma empresa (módulo `workflows`): `path` vazio é a lista
+    Company_Workflows_Endpoint:   (companyId: string, path = '') => `/company/${companyId}/workflows${path ? `/${path}` : ''}`,
+    // O software de uma empresa (módulo `software`) e as ligações ao GitHub
+    Company_Software_Endpoint:    (companyId: string) => `/company/${companyId}/software`,
+    Company_Software_Item_Endpoint: (companyId: string, software: string) => `/company/${companyId}/software/${encodeURIComponent(software)}`,
+    Github_Endpoint:              (companyId: string, path: string) => `/company/${companyId}/github/${path}`,
+    // O painel, as etiquetas e quem pode ser responsável (`software-overview`, `software-labels`, `software-people`)
+    Company_Software_Meta_Endpoint: (companyId: string, path: string) => `/company/${companyId}/software-${path}`,
 };

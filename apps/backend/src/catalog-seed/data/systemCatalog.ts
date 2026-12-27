@@ -102,4 +102,22 @@ export const SYSTEM_MODULES = [
     description: 'Trading accounts at brokers and prop firms, with their rules, results and statistics.',
     icon: 'Candles',
   },
+  {
+    name: 'software',
+    label: 'Software',
+    description: 'The apps and sites the company builds, with their costs, income and GitHub repositories.',
+    icon: 'Code',
+  },
+  {
+    name: 'projects',
+    label: 'Projects',
+    description: 'Project boards with columns, tasks, cycles and modules, each with its own admins and members.',
+    icon: 'Board',
+  },
+  {
+    name: 'workflows',
+    label: 'Workflows',
+    description: 'Automations with a trigger and steps, such as a new GitHub issue creating a task in a project.',
+    icon: 'Workflow',
+  },
 ];

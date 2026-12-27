@@ -45,6 +45,9 @@ model Currency {
   timeTrackingPayouts     TimeTrackingPayout[]
   savingsPlans            PersonalSavingsPlan[]
 
+  companyInvoices          CompanyInvoice[]
+  companyRecurringPayments CompanyRecurringPayment[]
+
   @@index([shortCode])
 }
 
@@ -182,6 +185,27 @@ model User {
   memberPaysProposed    CompanyMemberPay[]        @relation("CompanyMemberPayProposedBy")
   timeTrackingPayouts   TimeTrackingPayout[]      @relation("TimeTrackingPayoutUser")
 
+  softwareCreated        CompanySoftware[]        @relation("SoftwareCreatedBy")
+  softwareOwned          CompanySoftware[]        @relation("SoftwareOwner")
+  projectsCreated        CompanyProject[]         @relation("ProjectCreatedBy")
+  projectMemberships     CompanyProjectMember[]   @relation("ProjectMembership")
+  projectPins            CompanyProjectPin[]      @relation("ProjectPins")
+  projectTasksAssigned   ProjectTask[]            @relation("ProjectTaskAssignee")
+  projectTasksCreated    ProjectTask[]            @relation("ProjectTaskCreatedBy")
+  projectTaskComments    ProjectTaskComment[]     @relation("ProjectTaskComments")
+  githubConnections      GithubConnection[]       @relation("GithubConnectionCreatedBy")
+  workflowsCreated       CompanyWorkflow[]        @relation("WorkflowCreatedBy")
+  workflowMemberships    CompanyWorkflowMember[]  @relation("WorkflowMembership")
+  workflowRunsTriggered  CompanyWorkflowRun[]     @relation("WorkflowRunTriggeredBy")
+  githubIssueStatuses    GithubIssue[]            @relation("GithubIssueStatusBy")
+
+  invoicesCreated          CompanyInvoice[]          @relation("InvoiceCreatedBy")
+  companyAuditEvents       CompanyAuditEvent[]       @relation("CompanyAuditActor")
+  recurringPaymentsCreated CompanyRecurringPayment[] @relation("RecurringPaymentCreatedBy")
+  budgetsCreated           CompanyBudget[]           @relation("BudgetCreatedBy")
+  companyDocumentsUploaded CompanyDocument[]         @relation("CompanyDocumentUploadedBy")
+  productionsCreated       CompanyProduction[]       @relation("ProductionCreatedBy")
+
   @@index([email])
   @@index([countryId])
 }
@@ -298,6 +322,12 @@ model Company {
   /// Quando foi apagada. Serve ao suporte para saber o que está a repor.
   deletedAt DateTime?
 
+  /// O fecho de períodos: até este dia (inclusive) nada se cria, muda ou apaga nos pagamentos,
+  /// nas faturas, no stock, na produção e nos ativos. Nulo = nada fechado.
+  lockedUntil     DateTime? @db.Date
+  /// Como se custeia o stock: average (média ponderada móvel) ou fifo. Mudar revaloriza o stock.
+  stockCostMethod String    @default("average")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -320,6 +350,17 @@ model Company {
   dataViews               CompanyDataView[]
   leadBoards              CompanyLeadBoard[]
   dataConnections         CompanyDataConnection[]
+  software                CompanySoftware[]
+  softwareLabels          CompanySoftwareLabel[]
+  invoices                CompanyInvoice[]
+  auditEvents             CompanyAuditEvent[]
+  recurringPayments       CompanyRecurringPayment[]
+  budgets                 CompanyBudget[]
+  documents               CompanyDocument[]
+  productions             CompanyProduction[]
+  projects                CompanyProject[]
+  githubConnections       GithubConnection[]
+  workflows               CompanyWorkflow[]
 
   @@index([createdById])
   @@index([parentId])
@@ -720,6 +761,9 @@ model CompanySupplier {
   phones              CompanySupplierPhone[]
   timeTrackingClients TimeTrackingClient[]
 
+  invoices          CompanyInvoice[]
+  recurringPayments CompanyRecurringPayment[]
+
   @@unique([companyId, slug])
   @@unique([companyId, platformId])
   @@index([companyId])
@@ -773,6 +817,8 @@ model Tax {
   updatedAt   DateTime @updatedAt
 
   paymentTaxes CompanyPaymentTax[]
+
+  companyInvoiceLines CompanyInvoiceLine[]
 
   @@index([countryId])
   @@index([category])
@@ -832,10 +878,26 @@ model CompanyPayment {
   confirmedIncome        PersonalIncome?          @relation("PersonalIncomeCompanyPayment")
   timeTrackingPayout     TimeTrackingPayout?
 
+  /// O software a que o pagamento pertence (módulo `software`): um custo (o registo na loja,
+  /// o domínio, o servidor) ou uma receita dele. `softwareCategory`: store_registration, domain,
+  /// hosting, services, license, marketing, sale, subscription, other.
+  softwareId       String?
+  software         CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  softwareCategory String?
+
+  /// Gerado por um pagamento recorrente, para o período `recurringPeriod` (YYYY-MM): uma vez só
+  recurringId      String?
+  recurring        CompanyRecurringPayment? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+  recurringPeriod  String?
+  invoiceAllocations CompanyInvoicePayment[]
+
   @@index([companyId, paymentDate])
+  @@index([companyId, status, paymentDate])
   @@index([supplierId])
   @@index([memberId])
   @@index([memberPayId, memberPayPeriod])
+  @@index([softwareId])
+  @@unique([recurringId, recurringPeriod])
   @@index([fromBankAccountId])
   @@index([toBankAccountId])
   @@index([currencyId])
@@ -940,6 +1002,10 @@ model CompanyItem {
   assets         CompanyAsset[]
   suppliers      CompanyItemSupplier[]
 
+  invoiceLines      CompanyInvoiceLine[]
+  productionsMade   CompanyProduction[]      @relation("ProductionOutput")
+  productionInputs  CompanyProductionInput[] @relation("ProductionInput")
+
   @@unique([companyId, name])
   @@unique([companyId, slug])
   @@unique([companyId, platformPlanId])
@@ -999,6 +1065,8 @@ model CompanyAsset {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  usage CompanyAssetUsage[]
+
   @@index([companyId])
   @@index([paymentId])
   @@index([itemId])
@@ -1030,6 +1098,9 @@ model CompanyStockMovement {
   paymentId  String?
   payment    CompanyPayment? @relation(fields: [paymentId], references: [id])
 
+  /// Preenchido quando `sourceType` é "production" (o consumo e a peça feita)
+  productionId String?
+  production   CompanyProduction? @relation(fields: [productionId], references: [id], onDelete: Cascade)
   occurredAt DateTime @db.Date
   note       String?
   createdAt  DateTime @default(now())
@@ -1037,6 +1108,8 @@ model CompanyStockMovement {
   @@index([companyId])
   @@index([itemId])
   @@index([paymentId])
+  @@index([productionId])
+  @@index([companyId, itemId, occurredAt])
 }
 
 model CompanyPaymentDocument {
@@ -2752,4 +2825,799 @@ model CompanyDataConnection {
 
   @@index([companyId])
   @@index([tableId])
+}
+
+// ---------------------------------------------------------------------------
+// Software (módulo `software`): as apps e os sites que a empresa cria
+// ---------------------------------------------------------------------------
+
+/// Um software da empresa (uma app, um site, uma API, uma instalação selfhost…).
+/// Os pagamentos ligam-se a ele (`CompanyPayment.softwareId`); as métricas vêm depois.
+model CompanySoftware {
+  id           String    @id @default(uuid())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id])
+  name         String
+  slug         String
+  /// web, mobile, desktop, api, selfhost, automation, other
+  kind         String
+  /// idea, development, beta, live, discontinued
+  status       String    @default("idea")
+  /// free, subscription, one_time, freemium, selfhost_license, internal (nulo = por decidir)
+  pricingModel String?
+  description  String    @default("") @db.Text
+  website      String?
+  /// Uma frase sobre o que é (aparece por baixo do nome)
+  tagline      String?
+  /// O índice de um token `software-color-N`
+  color        Int       @default(0)
+  /// O responsável (um membro com conta, ou o dono)
+  ownerId      String?
+  owner        User?     @relation("SoftwareOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  /// As tecnologias (React, NestJS, Flutter…)
+  techStack    String[]  @default([])
+  /// A licença do código (MIT, AGPL-3.0, proprietária…)
+  license      String?
+  /// Para quem é (o público)
+  audience     String?
+  docsUrl      String?
+  supportEmail String?
+  /// A versão atual (à mão; com o GitHub, a última release)
+  currentVersion String?
+  startedAt    DateTime? @db.Date
+  launchedAt   DateTime? @db.Date
+  createdById  String
+  createdBy    User      @relation("SoftwareCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  payments     CompanyPayment[]
+  components   CompanySoftwareComponent[]
+  labels       CompanySoftwareLabelLink[]
+  projects     CompanyProject[]
+  repositories GithubRepository[]
+  workflows    CompanyWorkflow[]
+
+  invoices          CompanyInvoice[]
+  recurringPayments CompanyRecurringPayment[]
+
+  @@unique([companyId, slug])
+  @@index([companyId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Projetos (módulo `projects`): o quadro à MyHomeLab
+// ---------------------------------------------------------------------------
+
+/// Um projeto da empresa: as colunas (estados), as tarefas, os ciclos e os módulos.
+/// Quem o cria fica admin; os membros entram com um papel (`CompanyProjectMember`).
+model CompanyProject {
+  id          String    @id @default(uuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id])
+  /// O software a que o projeto pertence (opcional).
+  softwareId  String?
+  software    CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  name        String
+  /// O prefixo das tarefas ("APP" → APP-12).
+  identifier  String
+  description String    @default("") @db.Text
+  /// A cor do projeto: o índice de um token `project-color-N`.
+  color       Int       @default(0)
+  nextNumber  Int       @default(1)
+  /// As definições do projeto (o que o admin escolhe): { defaultStateId, labels: [...] }
+  settings    Json      @default("{}")
+  archivedAt  DateTime?
+  createdById String
+  createdBy   User      @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  members   CompanyProjectMember[]
+  pins      CompanyProjectPin[]
+  states    ProjectState[]
+  modules   ProjectModule[]
+  cycles    ProjectCycle[]
+  tasks     ProjectTask[]
+  workflows CompanyWorkflow[]
+
+  @@unique([companyId, identifier])
+  @@index([companyId])
+  @@index([softwareId])
+}
+
+/// Quem está num projeto e com que papel: `admin` (as definições, as colunas e os membros),
+/// `member` (cria e mexe nas tarefas) ou `viewer` (só vê). Só contas que são membros ativos
+/// da empresa (ou o dono).
+model CompanyProjectMember {
+  id        String         @id @default(uuid())
+  projectId String
+  project   CompanyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation("ProjectMembership", fields: [userId], references: [id], onDelete: Cascade)
+  role      String         @default("member")
+  createdAt DateTime       @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+/// Um projeto fixado por uma pessoa no `/Dashboard` (acesso rápido).
+model CompanyProjectPin {
+  id        String         @id @default(uuid())
+  projectId String
+  project   CompanyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation("ProjectPins", fields: [userId], references: [id], onDelete: Cascade)
+  position  Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId, position])
+}
+
+/// As colunas de um projeto. `group`: backlog, unstarted, started, waiting, completed, cancelled.
+model ProjectState {
+  id        String         @id @default(uuid())
+  projectId String
+  project   CompanyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  group     String         @default("unstarted")
+  /// O índice de um token `project-state-N`.
+  color     Int            @default(0)
+  position  Int            @default(0)
+  /// A divisão (fase) da coluna: as seguidas com a mesma ficam juntas no quadro (nulo = sem).
+  phase     String?
+  tasks     ProjectTask[]
+
+  @@index([projectId, position])
+}
+
+/// Os módulos (componentes) de um projeto, como "Backend" ou "App Android".
+model ProjectModule {
+  id          String              @id @default(uuid())
+  projectId   String
+  project     CompanyProject      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String              @default("") @db.Text
+  position    Int                 @default(0)
+  tasks       ProjectTaskModule[]
+  createdAt   DateTime            @default(now())
+
+  @@unique([projectId, name])
+}
+
+/// Um ciclo (sprint) de um projeto.
+model ProjectCycle {
+  id        String         @id @default(uuid())
+  projectId String
+  project   CompanyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  startDate DateTime       @db.Date
+  endDate   DateTime       @db.Date
+  tasks     ProjectTask[]
+  createdAt DateTime       @default(now())
+
+  @@index([projectId, startDate])
+}
+
+/// Uma tarefa do quadro. `priority`: none, low, medium, high, urgent. `source` diz quem a
+/// criou: `user`, `workflow` ou `github`; com o GitHub, `externalId` é o id da issue ou do PR
+/// (`issue:<repo>:<número>`), para um workflow a encontrar outra vez e não a criar duas vezes.
+model ProjectTask {
+  id          String         @id @default(uuid())
+  projectId   String
+  project     CompanyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  number      Int
+  title       String
+  description String         @default("") @db.Text
+  stateId     String
+  /// NoAction: apagar o projeto leva as colunas e as tarefas no mesmo comando.
+  state       ProjectState   @relation(fields: [stateId], references: [id], onDelete: NoAction)
+  priority    String         @default("none")
+  assigneeId  String?
+  assignee    User?          @relation("ProjectTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  labels      String[]       @default([])
+  startDate   DateTime?      @db.Date
+  dueDate     DateTime?      @db.Date
+  parentId    String?
+  parent      ProjectTask?   @relation("ProjectTaskChildren", fields: [parentId], references: [id], onDelete: SetNull)
+  children    ProjectTask[]  @relation("ProjectTaskChildren")
+  position    Float          @default(0)
+  cycleId     String?
+  cycle       ProjectCycle?  @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  source      String         @default("user")
+  externalId  String?
+  externalUrl String?
+  completedAt DateTime?
+  createdById String?
+  createdBy   User?          @relation("ProjectTaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  modules   ProjectTaskModule[]
+  comments  ProjectTaskComment[]
+  links     ProjectTaskLink[]
+  activity  ProjectTaskActivity[]
+  relations ProjectTaskRelation[] @relation("ProjectRelationFrom")
+  relatedTo ProjectTaskRelation[] @relation("ProjectRelationTo")
+
+  @@unique([projectId, number])
+  @@unique([projectId, externalId])
+  @@index([stateId])
+  @@index([assigneeId])
+  @@index([parentId])
+  @@index([cycleId])
+}
+
+model ProjectTaskModule {
+  taskId   String
+  task     ProjectTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  moduleId String
+  module   ProjectModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, moduleId])
+  @@index([moduleId])
+}
+
+/// `kind`: blocks (esta bloqueia a outra), relates, duplicates.
+model ProjectTaskRelation {
+  id        String      @id @default(uuid())
+  fromId    String
+  from      ProjectTask @relation("ProjectRelationFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        ProjectTask @relation("ProjectRelationTo", fields: [toId], references: [id], onDelete: Cascade)
+  kind      String
+  createdAt DateTime    @default(now())
+
+  @@unique([fromId, toId, kind])
+  @@index([toId])
+}
+
+model ProjectTaskComment {
+  id        String      @id @default(uuid())
+  taskId    String
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  /// Nulo num comentário de um workflow ou do GitHub (`author` diz qual).
+  userId    String?
+  user      User?       @relation("ProjectTaskComments", fields: [userId], references: [id], onDelete: SetNull)
+  author    String      @default("user")
+  body      String      @db.Text
+  /// Num comentário de uma automação, a chave que o torna único (`run:<execução>:<nó>`): repetir
+  /// o passo não o escreve duas vezes.
+  externalKey String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([taskId, externalKey])
+  @@index([taskId, createdAt])
+}
+
+model ProjectTaskLink {
+  id        String      @id @default(uuid())
+  taskId    String
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  title     String
+  url       String
+  createdAt DateTime    @default(now())
+
+  @@index([taskId])
+}
+
+/// O que foi acontecendo a uma tarefa: `kind` + `data` (o texto faz-se no ecrã).
+model ProjectTaskActivity {
+  id        String      @id @default(uuid())
+  taskId    String
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  /// Quem: a conta, ou nulo com `actor` workflow/github.
+  userId    String?
+  actor     String      @default("user")
+  kind      String
+  data      Json        @default("{}")
+  createdAt DateTime    @default(now())
+
+  @@index([taskId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// GitHub (ligação da empresa, Apps ligadas)
+// ---------------------------------------------------------------------------
+
+/// Uma ligação da empresa ao GitHub: um token só de leitura, cifrado (`secret-box`, nunca
+/// volta ao browser). Os repositórios a que ele chega ficam em `GithubRepository`.
+model GithubConnection {
+  id             String    @id @default(uuid())
+  companyId      String
+  company        Company   @relation(fields: [companyId], references: [id])
+  name           String
+  /// O login da conta do token (de `GET /user`).
+  accountLogin   String
+  token          String
+  /// De quantos em quantos minutos se veem as issues e os PRs novos (para os workflows).
+  pollMinutes    Int       @default(5)
+  /// O token pode escrever nas issues (`Issues: Read and write`): mudar o estado no IntriStock
+  /// fecha ou reabre a issue no GitHub. Sem isso, o estado fica só cá.
+  canWriteIssues Boolean   @default(false)
+  paused         Boolean   @default(false)
+  syncedAt       DateTime?
+  lastError      String?
+  createdById    String
+  createdBy      User      @relation("GithubConnectionCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  repositories GithubRepository[]
+
+  @@index([companyId])
+}
+
+/// Um repositório de uma ligação, ligado (opcional) a um software da empresa.
+/// `cursors` guarda até onde já se viu ({ issuesSince, pullsSince }).
+model GithubRepository {
+  id            String           @id @default(uuid())
+  connectionId  String
+  connection    GithubConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  companyId     String
+  softwareId    String?
+  software      CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  githubId      Int
+  fullName      String
+  htmlUrl       String
+  private       Boolean          @default(false)
+  defaultBranch String?
+  description   String?
+  /// Vê-se nas voltas (issues e PRs novos para os workflows).
+  watched       Boolean          @default(false)
+  cursors       Json             @default("{}")
+  /// Quando se leram as issues e os PRs pela última vez (`GithubIssue`)
+  issuesSyncedAt DateTime?
+  issues        GithubIssue[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([connectionId, githubId])
+  @@index([companyId])
+  @@index([softwareId])
+}
+
+// ---------------------------------------------------------------------------
+// Workflows (módulo `workflows`): à MyHomeLab, um gatilho e os passos
+// ---------------------------------------------------------------------------
+
+/// Um workflow da empresa. `nodes`: [{ id, type, name, config, x, y }] e `edges`:
+/// [{ id, from, port, to }] (port: out, yes, no, error). Os tipos de nó estão no código
+/// (`workflow/nodes`): por agora o gatilho do GitHub, as condições e as ações dos projetos.
+model CompanyWorkflow {
+  id             String           @id @default(uuid())
+  companyId      String
+  company        Company          @relation(fields: [companyId], references: [id])
+  softwareId     String?
+  software       CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  projectId      String?
+  project        CompanyProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  name           String
+  description    String           @default("") @db.Text
+  nodes          Json             @default("[]")
+  edges          Json             @default("[]")
+  enabled        Boolean          @default(false)
+  /// Quantas execuções deste workflow correm ao mesmo tempo; as outras ficam em fila
+  /// (vários workflows correm sempre em paralelo uns com os outros).
+  maxParallel    Int              @default(1)
+  /// { retentionDays, onError }
+  settings       Json             @default("{}")
+  /// O que o gatilho já viu, para não disparar duas vezes.
+  triggerState   Json?
+  /// Sobe quando o gatilho recomeça: uma volta antiga deixa de poder escrever o estado.
+  triggerVersion Int              @default(0)
+  createdById    String
+  createdBy      User             @relation("WorkflowCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  runs     CompanyWorkflowRun[]
+  versions CompanyWorkflowVersion[]
+  members  CompanyWorkflowMember[]
+
+  @@index([companyId])
+  @@index([enabled])
+  @@index([softwareId])
+  @@index([projectId])
+}
+
+/// Uma execução: leva a cópia do desenho do momento em que começou. `status`: queued,
+/// running, succeeded, failed, cancelled. `trigger`: manual, github, retry.
+model CompanyWorkflowRun {
+  id          String          @id @default(uuid())
+  workflowId  String
+  workflow    CompanyWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  companyId   String
+  status      String          @default("queued")
+  trigger     String
+  /// A execução que esta repete (uma só repetição por execução)
+  retryOfId     String?         @unique
+  /// Quem a correu à mão (nulo num gatilho)
+  triggeredById String?
+  triggeredBy   User?         @relation("WorkflowRunTriggeredBy", fields: [triggeredById], references: [id], onDelete: SetNull)
+  triggerData Json?
+  graph       Json
+  /// Os nós por correr (para continuar depois de um reinício).
+  pending     String[]        @default([])
+  error       String?         @db.Text
+  startedAt   DateTime        @default(now())
+  finishedAt  DateTime?
+
+  steps CompanyWorkflowRunStep[]
+
+  @@index([workflowId, startedAt])
+  @@index([companyId, startedAt])
+  @@index([workflowId, status])
+  @@index([status])
+}
+
+/// O que um nó fez numa execução. `status`: running, succeeded, failed, skipped.
+model CompanyWorkflowRunStep {
+  id         String             @id @default(uuid())
+  runId      String
+  run        CompanyWorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeId     String
+  nodeName   String
+  nodeType   String
+  status     String             @default("running")
+  port       String?
+  input      Json?
+  output     Json?
+  error      String?            @db.Text
+  startedAt  DateTime           @default(now())
+  finishedAt DateTime?
+
+  @@index([runId, startedAt])
+}
+
+/// Uma versão do desenho (cada vez que se guarda): ficam as 30 últimas.
+model CompanyWorkflowVersion {
+  id          String          @id @default(uuid())
+  workflowId  String
+  workflow    CompanyWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  nodes       Json
+  edges       Json
+  settings    Json            @default("{}")
+  createdById String?
+  createdAt   DateTime        @default(now())
+
+  @@index([workflowId, createdAt])
+}
+
+/// Quem está num workflow e com que papel: `owner` (quem o criou: tudo, também os membros e
+/// apagar), `editor` (muda o desenho, liga e desliga), `runner` (corre-o à mão e vê as execuções)
+/// ou `viewer` (só vê). Quem tem `workflows.manage` na empresa conta como owner em todos.
+model CompanyWorkflowMember {
+  id         String          @id @default(uuid())
+  workflowId String
+  workflow   CompanyWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User            @relation("WorkflowMembership", fields: [userId], references: [id], onDelete: Cascade)
+  role       String          @default("viewer")
+  createdAt  DateTime        @default(now())
+
+  @@unique([workflowId, userId])
+  @@index([userId])
+}
+
+/// As partes de um software (os sub-itens): a app Android, a iOS, o backend, o site, a extensão…
+/// Cada uma com o tipo, o estado e onde está (a loja, o endereço).
+model CompanySoftwareComponent {
+  id         String          @id @default(uuid())
+  softwareId String
+  software   CompanySoftware @relation(fields: [softwareId], references: [id], onDelete: Cascade)
+  name       String
+  /// web, android, ios, desktop, backend, api, extension, cli, selfhost, other
+  kind       String
+  /// O mesmo que o do software (idea, development, beta, live, discontinued)
+  status     String          @default("development")
+  url        String?
+  /// O endereço na loja (Google Play, App Store…)
+  storeUrl   String?
+  version    String?
+  notes      String          @default("") @db.Text
+  position   Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([softwareId, position])
+}
+
+/// As etiquetas do software de uma empresa (personalizadas: «SaaS», «Interno», «Cliente X»…).
+model CompanySoftwareLabel {
+  id        String                     @id @default(uuid())
+  companyId String
+  company   Company                    @relation(fields: [companyId], references: [id])
+  name      String
+  /// O índice de um token `software-label-N`
+  color     Int                        @default(0)
+  createdAt DateTime                   @default(now())
+  software  CompanySoftwareLabelLink[]
+
+  @@unique([companyId, name])
+}
+
+model CompanySoftwareLabelLink {
+  softwareId String
+  software   CompanySoftware      @relation(fields: [softwareId], references: [id], onDelete: Cascade)
+  labelId    String
+  label      CompanySoftwareLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([softwareId, labelId])
+  @@index([labelId])
+}
+
+/// As issues e os PRs de um repositório, lidos do GitHub. `state` é o do GitHub (open, closed);
+/// `status` é o do IntriStock (backlog, todo, in_progress, review, done, cancelled): mudá-lo para
+/// done/cancelled fecha a issue no GitHub e voltar atrás reabre-a, se o token puder escrever.
+model GithubIssue {
+  id              String           @id @default(uuid())
+  repositoryId    String
+  repository      GithubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  companyId       String
+  githubId        BigInt
+  number          Int
+  /// issue ou pull
+  kind            String           @default("issue")
+  title           String
+  body            String           @default("") @db.Text
+  state           String
+  /// Num PR: draft, merged
+  draft           Boolean          @default(false)
+  mergedAt        DateTime?
+  labels          String[]         @default([])
+  author          String?
+  assignees       String[]         @default([])
+  comments        Int              @default(0)
+  url             String
+  openedAt        DateTime
+  updatedAtGithub DateTime
+  closedAt        DateTime?
+  status          String           @default("todo")
+  statusChangedAt DateTime?
+  statusChangedById String?
+  statusChangedBy User?            @relation("GithubIssueStatusBy", fields: [statusChangedById], references: [id], onDelete: SetNull)
+  syncedAt        DateTime         @default(now())
+
+  @@unique([repositoryId, number])
+  @@index([companyId, status])
+  @@index([repositoryId, state])
+}
+
+// ---------------------------------------------------------------------------
+// Faturas, fecho, registo de alterações, recorrentes, orçamentos, documentos, produção
+// ---------------------------------------------------------------------------
+
+/// Uma fatura: `payable` (de um fornecedor, a pagar) ou `receivable` (a um cliente, a receber).
+/// Liquida-se com pagamentos (`CompanyInvoicePayment`), também em parte; `status` (draft, open,
+/// partial, paid, cancelled) segue as alocações, gravado para filtrar.
+model CompanyInvoice {
+  id          String    @id @default(uuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id])
+  direction   String
+  supplierId  String?
+  supplier    CompanySupplier? @relation(fields: [supplierId], references: [id])
+  number      String
+  issueDate   DateTime  @db.Date
+  dueDate     DateTime? @db.Date
+  currencyId  String
+  currency    Currency  @relation(fields: [currencyId], references: [id])
+  netAmount   Decimal   @default(0)
+  taxAmount   Decimal   @default(0)
+  totalAmount Decimal   @default(0)
+  /// O que já foi pago, na moeda da fatura (a soma das alocações)
+  paidAmount  Decimal   @default(0)
+  status      String    @default("open")
+  notes       String?
+  softwareId  String?
+  software    CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User      @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  lines    CompanyInvoiceLine[]
+  payments CompanyInvoicePayment[]
+
+  @@unique([companyId, direction, supplierId, number])
+  @@index([companyId, status, dueDate])
+  @@index([supplierId])
+}
+
+model CompanyInvoiceLine {
+  id          String         @id @default(uuid())
+  invoiceId   String
+  invoice     CompanyInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  itemId      String?
+  item        CompanyItem?   @relation(fields: [itemId], references: [id])
+  description String
+  quantity    Decimal        @default(1)
+  unitPrice   Decimal
+  netAmount   Decimal
+  taxId       String?
+  tax         Tax?           @relation(fields: [taxId], references: [id])
+  taxRate     Float          @default(0)
+  taxAmount   Decimal        @default(0)
+  totalAmount Decimal
+  position    Int            @default(0)
+
+  @@index([invoiceId])
+}
+
+/// Que pagamento liquida que fatura e quanto (na moeda da fatura). Um pagamento pode liquidar
+/// várias faturas e uma fatura pode ser paga em vários pagamentos.
+model CompanyInvoicePayment {
+  id        String         @id @default(uuid())
+  invoiceId String
+  invoice   CompanyInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  paymentId String
+  payment   CompanyPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount    Decimal
+  createdAt DateTime       @default(now())
+
+  @@unique([invoiceId, paymentId])
+  @@index([paymentId])
+}
+
+/// O registo de alterações da empresa: quem fez o quê a que registo. `action`: create, update,
+/// delete, status; `changes`: { campo: [antes, depois] } (sem segredos).
+model CompanyAuditEvent {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  userId    String?
+  user      User?    @relation("CompanyAuditActor", fields: [userId], references: [id], onDelete: SetNull)
+  entity    String
+  entityId  String
+  action    String
+  label     String?
+  changes   Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([companyId, entity, entityId])
+}
+
+/// Um pagamento que se repete: paga ou recebe `amount` de `intervalMonths` em `intervalMonths`
+/// meses no `dayOfMonth` (o último nos meses curtos). Os próximos calculam-se ao ler (entram nos
+/// por pagar); registar um cria o `CompanyPayment` com `recurringId` + `recurringPeriod`.
+model CompanyRecurringPayment {
+  id                String       @id @default(uuid())
+  companyId         String
+  company           Company      @relation(fields: [companyId], references: [id])
+  name              String
+  /// pay ou receive
+  paymentType       String
+  supplierId        String?
+  supplier          CompanySupplier? @relation(fields: [supplierId], references: [id])
+  amount            Decimal
+  currencyId        String
+  currency          Currency     @relation(fields: [currencyId], references: [id])
+  fromBankAccountId String?
+  toBankAccountId   String?
+  intervalMonths    Int          @default(1)
+  dayOfMonth        Int          @default(1)
+  startDate         DateTime     @db.Date
+  endDate           DateTime?    @db.Date
+  softwareId        String?
+  software          CompanySoftware? @relation(fields: [softwareId], references: [id], onDelete: SetNull)
+  softwareCategory  String?
+  /// active, paused, ended
+  status            String       @default("active")
+  notes             String?
+  createdById       String
+  createdBy         User         @relation("RecurringPaymentCreatedBy", fields: [createdById], references: [id])
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  payments CompanyPayment[]
+
+  @@index([companyId, status])
+}
+
+/// Um orçamento: quanto se pode gastar (ou se espera receber) num período, na moeda da empresa,
+/// para tudo ou para um fornecedor, um grupo ou um software. O gasto real conta-se ao ler.
+model CompanyBudget {
+  id              String    @id @default(uuid())
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id])
+  name            String
+  /// pay ou receive
+  paymentType     String    @default("pay")
+  periodStart     DateTime  @db.Date
+  periodEnd       DateTime  @db.Date
+  /// all, supplier, supplier_group, software
+  scope           String    @default("all")
+  supplierId      String?
+  supplierGroupId String?
+  softwareId      String?
+  amount          Decimal
+  createdById     String
+  createdBy       User      @relation("BudgetCreatedBy", fields: [createdById], references: [id])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([companyId, periodStart])
+}
+
+/// Um documento fora dos pagamentos: da empresa, de um fornecedor, de um ativo, de um item ou de
+/// uma fatura (`entityType` + `entityId`), no mesmo bucket dos pagamentos.
+model CompanyDocument {
+  id              String   @id @default(uuid())
+  companyId       String
+  company         Company  @relation(fields: [companyId], references: [id])
+  entityType      String
+  entityId        String
+  fileName        String
+  mimeType        String
+  size            Int
+  storageKey      String   @unique
+  storageProvider String
+  uploadedById    String?
+  uploadedBy      User?    @relation("CompanyDocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@index([companyId, entityType, entityId])
+}
+
+/// As horas de uso de um ativo (a máquina): à mão ou de uma produção. Dão o custo por hora a contar.
+model CompanyAssetUsage {
+  id           String             @id @default(uuid())
+  assetId      String
+  asset        CompanyAsset       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  date         DateTime           @db.Date
+  hours        Decimal
+  note         String?
+  productionId String?
+  production   CompanyProduction? @relation(fields: [productionId], references: [id], onDelete: Cascade)
+  createdById  String?
+  createdAt    DateTime           @default(now())
+
+  @@index([assetId, date])
+  @@index([productionId])
+}
+
+/// Uma produção: consome itens do stock (`inputs`) e horas de máquina (`CompanyAssetUsage`) e faz
+/// `outputQuantity` de `outputItemId`, que entra no stock ao custo do que gastou (+ `laborCost`).
+/// `status`: draft, completed (cria os movimentos), cancelled.
+model CompanyProduction {
+  id             String      @id @default(uuid())
+  companyId      String
+  company        Company     @relation(fields: [companyId], references: [id])
+  date           DateTime    @db.Date
+  outputItemId   String
+  outputItem     CompanyItem @relation("ProductionOutput", fields: [outputItemId], references: [id])
+  outputQuantity Decimal
+  laborCost      Decimal?
+  /// O custo total e o unitário com que a peça entrou no stock (congelados ao concluir)
+  totalCost      Decimal?
+  unitCost       Decimal?
+  status         String      @default("draft")
+  notes          String?
+  createdById    String
+  createdBy      User        @relation("ProductionCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  inputs    CompanyProductionInput[]
+  usage     CompanyAssetUsage[]
+  movements CompanyStockMovement[]
+
+  @@index([companyId, date])
+}
+
+model CompanyProductionInput {
+  id           String            @id @default(uuid())
+  productionId String
+  production   CompanyProduction @relation(fields: [productionId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         CompanyItem       @relation("ProductionInput", fields: [itemId], references: [id])
+  /// Na unidade de stock do item
+  quantity     Decimal
+
+  @@index([productionId])
 }

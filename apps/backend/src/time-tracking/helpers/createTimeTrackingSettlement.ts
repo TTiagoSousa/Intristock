@@ -39,6 +39,8 @@ export async function createTimeTrackingSettlement(
   payments: SettlementPayments,
 ) {
   await assertTimesheetAccess(userId, companyId, companyRepository, true);
+  // O fecho de períodos: pelo dia do recebimento que se cria nos Pagamentos
+  await companyRepository.assertPeriodOpen(companyId, [dto.paidAt]);
   const client = await repository.findClientForSettlement(companyId, dto.clientId);
   if (!client) throw new NotFoundException('Cliente não encontrado');
   if (client.billing === 'none') throw new BadRequestException('Este cliente está marcado como «não se cobra»');

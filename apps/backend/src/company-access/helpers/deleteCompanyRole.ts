@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyAccessRepository } from '../repositories/prisma/prisma-company-access-repository';
+import { roleAuditFields } from './accessAuditFields';
 
 /** Um cargo em uso não se apaga: os membros ficavam sem acesso sem ninguém dar por isso. */
 export async function deleteCompanyRole(
@@ -26,4 +27,13 @@ export async function deleteCompanyRole(
   }
 
   await accessRepository.deleteRole(roleId);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'role',
+    entityId: roleId,
+    action: 'delete',
+    label: role.name,
+    before: roleAuditFields(role),
+  });
 }

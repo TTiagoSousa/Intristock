@@ -8,7 +8,8 @@ import {
   assertEnoughStock,
   assertStockItem,
 } from './assertStockInput';
-import { calculateStockBalance } from './calculateStockBalance';
+import { findStockShortfall } from './findStockShortfall';
+import { stockMovementAuditFields } from './stockMovementAuditFields';
 
 export async function createStockMovement(
   userId: string,
@@ -36,24 +37,7 @@ export async function createStockMovement(
     throw new BadRequestException('O custo unitário só se indica nas entradas');
   }
 
-  // Uma saída não pode levar mais do que há em mão. O saldo não está guardado
-  // em lado nenhum, por isso é calculado aqui a partir dos movimentos do item.
-  // Um acerto para baixo tira do stock tal como uma saída, por isso passa pela
-  // mesma trava: não se acerta para menos do que há.
-  if (dto.type === 'out' || (dto.type === 'adjustment' && dto.quantity < 0)) {
-    const [balance] = calculateStockBalance(
-      await stockRepository.findAllByItemId(companyId, dto.itemId),
-    );
-
-    assertEnoughStock(
-      item.name,
-      item.stockUnit,
-      balance?.quantity ?? 0,
-      Math.abs(dto.quantity),
-    );
-  }
-
-  return stockRepository.create({
+  const data = {
     companyId,
     itemId: dto.itemId,
     type: dto.type,
@@ -63,5 +47,68 @@ export async function createStockMovement(
     paymentId: null,
     occurredAt: new Date(dto.occurredAt),
     note: dto.note ?? null,
-  });
+  };
+
+  // Uma saída não pode levar mais do que há em mão. O saldo não está guardado
+  // em lado nenhum, por isso é calculado a partir dos movimentos do item — com o
+  // stock dele trancado, na mesma transação da escrita, para duas saídas ao
+  // mesmo tempo não verem as duas o mesmo saldo. E vê-se na data da saída e em
+  // cada ponto depois dela: uma saída com data para trás não pode deixar a
+  // descoberto as que já estavam registadas a seguir. Um acerto para baixo tira
+  // do stock tal como uma saída, por isso passa pela mesma trava.
+  // O fecho de períodos: um movimento não entra num período fechado
+  await companyRepository.assertPeriodOpen(companyId, [data.occurredAt]);
+
+  const takesOut =
+    dto.type === 'out' || (dto.type === 'adjustment' && dto.quantity < 0);
+  const requested = Math.abs(dto.quantity);
+
+  return stockRepository.create(
+    data,
+    takesOut
+      ? {
+          itemIds: [dto.itemId],
+          check: (movements) => {
+            const point = {
+              occurredAt: data.occurredAt,
+              createdAt: new Date(),
+            };
+            const shortfall = findStockShortfall(
+              [
+                ...movements,
+                {
+                  id: '',
+                  type: 'out',
+                  quantity: requested,
+                  unitCost: null,
+                  ...point,
+                },
+              ],
+              point,
+            );
+            if (shortfall) {
+              assertEnoughStock(
+                item.name,
+                item.stockUnit,
+                Number((shortfall.quantity + requested).toFixed(3)),
+                requested,
+              );
+            }
+          },
+        }
+      : undefined,
+    (tx, movement) =>
+      companyRepository.recordAudit(
+        {
+          companyId,
+          userId,
+          entity: 'stock_movement',
+          entityId: movement.id,
+          action: 'create',
+          label: item.name,
+          after: stockMovementAuditFields(movement),
+        },
+        tx,
+      ),
+  );
 }

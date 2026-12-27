@@ -1,0 +1,30 @@
+.Company_Group{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  .Page_Head{
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.Company_Group_Message{
+  color: var(--text-3);
+  padding: 16px;
+}
+
+.Company_Group_Chart{
+  padding: 12px 16px 16px;
+}
+
+// O líquido: a ganhar ou a perder
+.Group_Net{
+  &.Positive{ color: var(--company-group-net-positive); }
+  &.Negative{ color: var(--company-group-net-negative); }
+}
+
+.Group_Parent_Pill{
+  margin-left: 8px;
+}

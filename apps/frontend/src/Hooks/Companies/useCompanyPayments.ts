@@ -66,6 +66,10 @@ export interface CompanyPayment {
   currency: { id: string; shortCode: string; symbol: string } | null;
   fromBankAccount: { id: string; name: string } | null;
   toBankAccount: { id: string; name: string } | null;
+  // O software a que pertence (módulo `software`) e a categoria
+  softwareId?: string | null;
+  softwareCategory?: string | null;
+  software?: { id: string; name: string; slug: string } | null;
   items: CompanyPaymentItemLine[];
   taxes: CompanyPaymentTaxLine[];
 }
@@ -83,12 +87,19 @@ export interface CompanyPaymentTaxPayload {
 
 export interface CompanyPaymentPayload {
   paymentType: PaymentType;
+  // As faturas que liquida (o valor na moeda de cada uma) e o período de um recorrente
+  invoices?: { invoiceId: string; amount: number }[];
+  recurringId?: string;
+  recurringPeriod?: string;
   partyType: PartyType;
   supplierId?: string;
   // Com `partyType` member; o salário e o período só se vier de um deles
   memberId?: string;
   memberPayId?: string;
   memberPayPeriod?: string;
+  // O software (módulo `software`) e o que é dele (`SOFTWARE_PAYMENT_CATEGORIES`)
+  softwareId?: string;
+  softwareCategory?: string;
   fromBankAccountId?: string;
   toBankAccountId?: string;
   // O que sai do banco, já com impostos
@@ -115,6 +126,9 @@ export interface CompanyPaymentPayload {
 export interface CompanyPaymentUpdatePayload {
   companyAmount?: number;
   useMarketRate?: boolean;
+  // O software (módulo `software`) e a categoria; null tira-os
+  softwareId?: string | null;
+  softwareCategory?: string | null;
 }
 
 // A resposta do GET é paginada: a página pedida mais o total da empresa toda
@@ -131,8 +145,29 @@ export const PAYMENTS_PAGE_SIZE = 10;
 // tabela da app com regra própria — e o ganho era um pedido a menos de dois.
 export const PAYMENTS_BLOCK_SIZE = PAYMENTS_PAGE_SIZE;
 
+// Os filtros da lista (`GET /company/:id/payments`); vazios não seguem
+export interface CompanyPaymentsFilters {
+  q?: string;
+  paymentType?: string;
+  status?: string;
+  // YYYY-MM-DD, inclusive
+  from?: string;
+  to?: string;
+  supplierId?: string;
+  supplierGroupId?: string;
+  bankAccountId?: string;
+  currencyId?: string;
+  softwareId?: string;
+  // date_desc (por omissão) | date_asc | amount_desc | amount_asc
+  sort?: string;
+}
+
 // companyId é o uuid da empresa — o slug do URL não serve para a API
-export const useCompanyPayments = (companyId: string | undefined) => {
+export const useCompanyPayments = (companyId: string | undefined, filters: CompanyPaymentsFilters = {}) => {
+  // Só os filtros com valor, numa chave estável: mudar um volta à página 1 e deita a cache fora
+  const filtersKey = JSON.stringify(
+    Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value !== undefined).sort()),
+  );
   // Blocos já descarregados, indexados pela sua posição (0 = 1º, 1 = 2º, ...)
   const [blocks, setBlocks] = useState<Record<number, CompanyPayment[]>>({});
   const [total, setTotal] = useState(0);
@@ -184,7 +219,7 @@ export const useCompanyPayments = (companyId: string | undefined) => {
     try {
       const { data } = await http.get<CompanyPaymentsPage>(
         End_Points.Company_Payments_Endpoint(companyId),
-        { params: { skip: index * PAYMENTS_BLOCK_SIZE, take: PAYMENTS_BLOCK_SIZE } },
+        { params: { ...JSON.parse(filtersKey), skip: index * PAYMENTS_BLOCK_SIZE, take: PAYMENTS_BLOCK_SIZE } },
       );
 
       if (token !== requestToken.current) return;
@@ -206,8 +241,8 @@ export const useCompanyPayments = (companyId: string | undefined) => {
     }
   };
 
-  // Trocar de empresa deita fora tudo o que estava em cache, e invalida o que
-  // estiver a caminho
+  // Trocar de empresa (ou de filtros) deita fora tudo o que estava em cache, e
+  // invalida o que estiver a caminho
   useEffect(() => {
     requestToken.current += 1;
     inFlightBlock.current = null;
@@ -219,7 +254,7 @@ export const useCompanyPayments = (companyId: string | undefined) => {
     setPage(1);
     setLoading(true);
     setLoadingPage(false);
-  }, [companyId]);
+  }, [companyId, filtersKey]);
 
   // Pede o bloco da página atual, se ainda não o tiver
   useEffect(() => {
@@ -227,7 +262,7 @@ export const useCompanyPayments = (companyId: string | undefined) => {
 
     loadBlock(blockIndex);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, blockIndex, blocks]);
+  }, [companyId, blockIndex, blocks, filtersKey]);
 
   // Alinha o estado com a página que está mesmo a ser mostrada
   useEffect(() => {
@@ -276,7 +311,11 @@ export const useCompanyPayments = (companyId: string | undefined) => {
 
     if (!response) return undefined;
 
-    setAlert({ open: true, message: t('payments.companyAmountUpdated'), type: 'success' });
+    setAlert({
+      open: true,
+      message: 'softwareId' in payload ? t('software.paymentSoftwareUpdated') : t('payments.companyAmountUpdated'),
+      type: 'success',
+    });
     await refresh();
 
     return response.data;

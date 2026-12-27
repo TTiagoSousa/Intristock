@@ -23,6 +23,9 @@ export interface Payment_Draft {
   lines: Draft_Line[];
   selectedTaxIds: string[];
   pricesIncludeTax: boolean;
+  // O software e a categoria (módulo `software`); os rascunhos de antes não os têm
+  softwareId?: string;
+  softwareCategory?: string;
 }
 
 // Um rascunho mais velho do que isto já não se repõe

@@ -1,0 +1,46 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+// A casca dos cartões, as tabelas e os números (.Tile) vêm do Styles/Cards.scss e do
+// Primitives.scss; a pastilha do estado do Company_Assets_Register.scss.
+.Company_Asset{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+// A parte da vida útil já gasta
+.Asset_Usage_Meter{
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--asset-usage-meter-track);
+
+  span{
+    display: block;
+    height: 100%;
+    background-color: var(--asset-usage-meter-fill);
+
+    &.Over{ background-color: var(--asset-usage-meter-over); }
+  }
+}
+
+.Asset_Usage_Link{
+  padding: 0;
+  font-family: Font.$font_family_sans;
+  font-size: 13px;
+  color: var(--accent);
+
+  &:hover{ color: var(--accent-hover); }
+}
+
+// Os anos que ainda não acabaram são a previsão
+.Asset_Schedule_Projected td{ color: var(--asset-schedule-projected-color); }
+
+.Asset_Schedule_Tag{
+  margin-left: 8px;
+  font-family: Font.$font_family_sans;
+  font-size: 11px;
+  color: var(--asset-schedule-projected-color);
+}

@@ -1,4 +1,5 @@
 import { isPublicHost } from './isPublicHost';
+import { safeGet, SafeResponse } from './safeGet';
 
 // A API do solidtime (v1), só pedidos de leitura: o endereço da instalação + `/api/v1` e
 // a chave como Bearer. Limite por omissão de 200 pedidos por minuto por utilizador.
@@ -81,27 +82,38 @@ async function request<T>(credentials: SolidtimeCredentials, path: string): Prom
   }
   if (!(await isPublicHost(url.hostname))) throw new SolidtimeError(SOLIDTIME_UNREACHABLE, null);
   for (let attempt = 0; ; attempt++) {
-    let response: Response;
+    let response: SafeResponse;
     try {
-      response = await fetch(url, {
-        headers: { Authorization: `Bearer ${credentials.token}`, Accept: 'application/json' },
-        // Um redirecionamento podia levar a chave (e o pedido) para outro sítio: é um erro
-        redirect: 'manual',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
+      // Liga-se só aos endereços que o `safeLookup` deixa, na mesma resolução (contra o DNS
+      // rebinding); um redirecionamento podia levar a chave (e o pedido) para outro sítio: não se
+      // segue e é um erro
+      response = await safeGet(
+        url,
+        {
+          Authorization: `Bearer ${credentials.token}`,
+          Accept: 'application/json',
+        },
+        TIMEOUT_MS,
+      );
     } catch {
       throw new SolidtimeError(SOLIDTIME_UNREACHABLE, null);
     }
     if (response.status === 429 && attempt < MAX_RATE_LIMIT_WAITS) {
-      const retry = Number(response.headers.get('retry-after'));
+      const retry = Number(response.header('retry-after'));
       await wait((Number.isFinite(retry) && retry > 0 ? Math.min(retry, 120) : 15) * 1000);
       continue;
     }
-    if (response.status === 401) throw new SolidtimeError('O solidtime recusou a chave', 401);
-    if (response.status === 403) throw new SolidtimeError('A chave não tem acesso a isto no solidtime', 403);
-    if (!response.ok) throw new SolidtimeError(SOLIDTIME_UNREACHABLE, response.status);
+    if (response.status === 401)
+      throw new SolidtimeError('O solidtime recusou a chave', 401);
+    if (response.status === 403)
+      throw new SolidtimeError(
+        'A chave não tem acesso a isto no solidtime',
+        403,
+      );
+    if (response.status < 200 || response.status >= 300)
+      throw new SolidtimeError(SOLIDTIME_UNREACHABLE, response.status);
     try {
-      return (await response.json()) as T;
+      return JSON.parse(response.body) as T;
     } catch {
       throw new SolidtimeError(SOLIDTIME_UNREACHABLE, response.status);
     }

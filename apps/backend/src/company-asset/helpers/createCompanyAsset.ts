@@ -8,6 +8,7 @@ import {
   assertAssetRelations,
   assertCompanyOwnership,
 } from './assertAssetInput';
+import { assetAuditFields } from './assetAudit';
 
 export async function createCompanyAsset(
   userId: string,
@@ -39,7 +40,10 @@ export async function createCompanyAsset(
     throw new BadRequestException('Um ativo só pode ser na moeda da empresa');
   }
 
-  return assetRepository.create({
+  // O fecho de períodos: um ativo não entra com a aquisição num período fechado
+  await companyRepository.assertPeriodOpen(companyId, [dto.acquisitionDate]);
+
+  const created = await assetRepository.create({
     companyId,
     name: dto.name,
     category: dto.category,
@@ -53,4 +57,14 @@ export async function createCompanyAsset(
     itemId: dto.itemId ?? null,
     notes: dto.notes ?? null,
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'asset',
+    entityId: created.id,
+    action: 'create',
+    label: created.name,
+    after: assetAuditFields(created),
+  });
+  return created;
 }

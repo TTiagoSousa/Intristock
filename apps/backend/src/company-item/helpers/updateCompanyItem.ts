@@ -76,10 +76,21 @@ export async function updateCompanyItem(
       ? await generateItemSlug(companyId, dto.name, itemRepository, itemId)
       : undefined;
 
-  return itemRepository.update(itemId, {
+  const updated = await itemRepository.update(itemId, {
     ...dto,
     slug,
     ...clearedRecurrence,
     ...clearedStock,
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'item',
+    entityId: itemId,
+    action: 'update',
+    label: updated.name,
+    before: item,
+    after: updated,
+  });
+  return updated;
 }

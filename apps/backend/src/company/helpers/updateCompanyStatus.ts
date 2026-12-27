@@ -15,10 +15,23 @@ export async function updateCompanyStatus(
   dto: UpdateCompanyStatusDto,
   companyRepository: PrismaCompanyRepository,
 ) {
-  await assertCompanyAccess(userId, companyId, companyRepository, {
+  const company = await assertCompanyAccess(userId, companyId, companyRepository, {
     notYours: 'Não podes mudar o estado de uma empresa que não é tua',
     permission: 'owner',
   });
 
-  return companyRepository.update(companyId, { status: dto.status });
+  const updated = await companyRepository.update(companyId, { status: dto.status });
+  if (company.status !== updated.status) {
+    await companyRepository.recordAudit({
+      companyId,
+      userId,
+      entity: 'company',
+      entityId: companyId,
+      action: 'status',
+      label: company.name,
+      before: { status: company.status },
+      after: { status: updated.status },
+    });
+  }
+  return updated;
 }

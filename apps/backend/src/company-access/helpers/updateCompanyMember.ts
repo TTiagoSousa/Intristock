@@ -7,6 +7,7 @@ import { assertCanGrant } from './assertCanGrant';
 import { buildMemberProfile } from './buildMemberProfile';
 import { getMyCompanyAccess } from './getMyCompanyAccess';
 import { resolveMemberPermissions } from 'src/company/permissions/companyPermissions';
+import { memberAuditFields, memberAuditLabel } from './accessAuditFields';
 
 /**
  * Os dados de um membro e, se tem conta, o cargo e os ajustes dele (o que tem a
@@ -35,7 +36,21 @@ export async function updateCompanyMember(
 
   const touchesAccess =
     dto.roleId !== undefined || dto.extraPermissions !== undefined || dto.deniedPermissions !== undefined;
-  if (!touchesAccess) return accessRepository.updateMember(memberId, profile);
+  const audited = async (updated: Awaited<ReturnType<typeof accessRepository.updateMember>>) => {
+    await companyRepository.recordAudit({
+      companyId,
+      userId,
+      entity: 'member',
+      entityId: memberId,
+      action: 'update',
+      label: memberAuditLabel(updated),
+      before: memberAuditFields(member),
+      after: memberAuditFields(updated),
+    });
+    return updated;
+  };
+
+  if (!touchesAccess) return audited(await accessRepository.updateMember(memberId, profile));
 
   if (!member.userId) {
     throw new BadRequestException('Um membro sem conta não entra na app, por isso não tem cargo nem permissões');
@@ -82,10 +97,10 @@ export async function updateCompanyMember(
     assertCanGrant(access, member.deniedPermissions.filter((p) => !dto.deniedPermissions!.includes(p)));
   }
 
-  return accessRepository.updateMember(memberId, {
+  return audited(await accessRepository.updateMember(memberId, {
     ...profile,
     ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
     ...(dto.extraPermissions ? { extraPermissions: dto.extraPermissions } : {}),
     ...(dto.deniedPermissions ? { deniedPermissions: dto.deniedPermissions } : {}),
-  });
+  }));
 }

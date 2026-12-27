@@ -1,7 +1,7 @@
 import { PrismaCompanyStockRepository } from '../repositories/prisma/prisma-company-stock-repository';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { assertCompanyOwnership } from './assertStockInput';
-import { calculateStockBalance } from './calculateStockBalance';
+import { toStockCostMethod } from './stockOutflowUnitCost';
 
 export async function findStockMovements(
   userId: string,
@@ -22,20 +22,38 @@ export async function findStockBalance(
   stockRepository: PrismaCompanyStockRepository,
   companyRepository: PrismaCompanyRepository,
   pagination: { skip: number; take: number },
+  // O saldo a um dia (YYYY-MM-DD, inclusive); sem ele, o de hoje com tudo
+  asOf?: string,
 ) {
-  await assertCompanyOwnership(userId, companyId, companyRepository, 'stock.view');
+  const company = await assertCompanyOwnership(userId, companyId, companyRepository, 'stock.view');
+  const costMethod = toStockCostMethod(company.stockCostMethod);
 
-  // Aqui a página só se corta **depois** de somar: o saldo de um item é a série
-  // toda dos movimentos dele, por isso não dá para paginar a leitura. Paginam-se
-  // as linhas de saldo que saem da soma, que são uma por item.
-  const movements = await stockRepository.findAllByCompanyId(companyId);
-  const balances = calculateStockBalance(movements);
+  // O saldo de um item é a série toda dos movimentos dele, mas soma-se na base:
+  // uma linha por item, já paginada, e o valor de tudo o que está em mão (não o
+  // das dez linhas à vista), sem trazer os movimentos para aqui.
+  const page = await stockRepository.findBalancePage(
+    companyId,
+    pagination,
+    asOf,
+    costMethod,
+  );
 
+  // O custo por unidade e o valor vêm pelo método da empresa (o médio ponderado
+  // móvel ou o FIFO); os dos dois métodos ficam de fora da resposta
   return {
-    items: balances.slice(pagination.skip, pagination.skip + pagination.take),
-    total: balances.length,
-    // O valor de tudo o que está em mão, não o das dez linhas à vista. Somado
-    // aqui porque a página sozinha não sabe o que ficou de fora.
-    totalValue: Number(balances.reduce((sum, row) => sum + row.totalValue, 0).toFixed(2)),
+    items: page.items.map((row) => ({
+      itemId: row.itemId,
+      itemName: row.itemName,
+      stockUnit: row.stockUnit,
+      quantity: Number(row.quantity.toFixed(3)),
+      averageUnitCost: Number(row.averageUnitCost.toFixed(4)),
+      totalValue: Number(row.value.toFixed(2)),
+      movements: row.movements,
+      lastMovementAt: row.lastMovementAt,
+    })),
+    total: page.total,
+    totalValue: page.totalValue,
+    costMethod,
+    asOf: asOf ?? null,
   };
 }

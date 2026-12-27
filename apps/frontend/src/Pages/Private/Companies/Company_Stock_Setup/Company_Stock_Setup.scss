@@ -1,0 +1,77 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+// A casca dos cartões e das tabelas vem do Styles/Cards.scss
+.Company_Stock_Setup{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.Stock_Setup_Body{
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.Stock_Method_Options{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.Stock_Method_Option{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--cards-background);
+  cursor: pointer;
+
+  &:hover:not(:disabled){ border-color: var(--line-strong); }
+  &:disabled{ cursor: default; }
+
+  &.Current{ border-color: var(--line-strong); }
+
+  &.Chosen{
+    border-color: var(--accent-line);
+    background-color: var(--accent-soft);
+  }
+}
+
+.Stock_Method_Title{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Font.$font_family_sans;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.Stock_Method_Value{
+  font-size: 18px;
+  color: var(--text);
+}
+
+.Stock_Method_Preview{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.Stock_Method_Totals{
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 4px 24px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.Stock_Method_Up{ color: var(--gain); }
+.Stock_Method_Down{ color: var(--loss); }

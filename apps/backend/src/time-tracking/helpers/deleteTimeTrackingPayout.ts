@@ -20,6 +20,7 @@ export async function deleteTimeTrackingPayout(
   await assertTimesheetAccess(userId, companyId, companyRepository, true);
   const payout = await repository.findPayout(companyId, payoutId);
   if (!payout) throw new NotFoundException('Pagamento não encontrado');
+  await companyRepository.assertPeriodOpen(companyId, [payout.paidAt]);
   if (payout.companyPaymentId) await payments.remove(userId, companyId, payout.companyPaymentId);
   await repository.deletePayout(payout.id);
   if (payout.personalIncome && payout.personalIncome.userId === userId)

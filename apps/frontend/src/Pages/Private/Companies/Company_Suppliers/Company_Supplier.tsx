@@ -15,6 +15,8 @@ import Record_Page from '../../../../Components/Record_Page/Record_Page';
 import Supplier_Form_Fields, { Supplier_Form_Popovers, type Field_Name } from './Supplier_Form_Fields';
 import Delete_Supplier_Popover from './Delete_Supplier_Popover';
 import Supplier_Catalog from './Supplier_Catalog';
+import Audit_History from '../Company_Audit/Audit_History';
+import Documents_Card from '../../../../Components/Documents_Card/Documents_Card';
 import { useCompany } from '../../../../Contexts/Company_Context';
 import './Company_Suppliers.scss';
 
@@ -199,10 +201,16 @@ const Supplier_Page_Form = ({
         tabs={TABS.map((item) => ({ key: item.key, label: t(`suppliers.tab_${item.key}`) }))}
         activeTab={tab}
         onTabChange={setTab}
-        sections={activeTab.sections.map((section) => ({
-          title: section.title,
-          content: <Supplier_Form_Fields form={form} fields={section.fields} />,
-        }))}
+        sections={[
+          ...activeTab.sections.map((section) => ({
+            title: section.title,
+            content: <Supplier_Form_Fields form={form} fields={section.fields} />,
+          })),
+          // O «Histórico» do fornecedor, no separador das definições
+          ...(tab === 'settings' && supplier
+            ? [{ title: 'audit.history', content: <Audit_History companyId={companyId} entityType="supplier" entityId={supplier.id} bare /> }]
+            : []),
+        ]}
         // Apagar só existe para quem já existe. O backend recusa quando há
         // pagamentos ou itens, e o alerta diz para desativar.
         danger={
@@ -219,6 +227,17 @@ const Supplier_Page_Form = ({
         onCancel={() => navigate(returnTo)}
         readOnly={supplier ? !can('suppliers.edit') : !can('suppliers.create')}
       />
+      )}
+
+      {/* Os contratos e outros ficheiros do fornecedor, só depois de ele existir */}
+      {supplier && mode === 'new' && (
+        <Documents_Card
+          companyId={companyId}
+          entityType="supplier"
+          entityId={supplier.id}
+          canEdit={can('suppliers.create') || can('suppliers.edit')}
+          canDelete={can('suppliers.delete')}
+        />
       )}
 
       <Supplier_Form_Popovers form={form} companyId={companyId} companyName={companyName} />

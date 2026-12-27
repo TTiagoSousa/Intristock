@@ -36,6 +36,8 @@ export async function createTimeTrackingPayout(
   notify: PayoutNotifier,
 ) {
   await assertTimesheetAccess(userId, companyId, companyRepository, true);
+  // O fecho de períodos: pelo dia do pagamento que se cria nos Pagamentos
+  await companyRepository.assertPeriodOpen(companyId, [dto.paidAt]);
   const timeZone = resolveTimezone(dto.tz);
 
   // Os registos escolhidos dizem de quem são; o resto lê-se outra vez dentro do cadeado

@@ -87,5 +87,16 @@ export async function updateBankAccount(
     data.currencyId = dto.currencyId;
   }
 
-  return bankAccountRepository.update(bankAccountId, data);
+  const updated = await bankAccountRepository.update(bankAccountId, data);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'bank_account',
+    entityId: bankAccountId,
+    action: data.status !== undefined && data.status !== account.status ? 'status' : 'update',
+    label: updated.name,
+    before: account,
+    after: updated,
+  });
+  return updated;
 }

@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { assertCompanyAccess } from 'src/company/helpers/assertCompanyAccess';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyAccessRepository } from '../repositories/prisma/prisma-company-access-repository';
+import { roleAuditFields } from './accessAuditFields';
 import { CreateCompanyRoleDto } from '../dto/company-role.dto';
 import { assertCanGrant } from './assertCanGrant';
 import { getMyCompanyAccess } from './getMyCompanyAccess';
@@ -24,9 +25,19 @@ export async function createCompanyRole(
     throw new ConflictException(`Já há um cargo "${name}" nesta empresa`);
   }
 
-  return accessRepository.createRole(companyId, {
+  const role = await accessRepository.createRole(companyId, {
     name,
     description: dto.description?.trim() || null,
     permissions: dto.permissions,
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'role',
+    entityId: role.id,
+    action: 'create',
+    label: role.name,
+    after: roleAuditFields(role),
+  });
+  return role;
 }

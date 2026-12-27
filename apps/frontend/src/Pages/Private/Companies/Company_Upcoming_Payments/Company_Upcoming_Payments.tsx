@@ -11,6 +11,7 @@ import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import { useCompanyBankAccounts } from '../../../../Hooks/Companies/useCompanyBankAccounts';
 import { useUpcomingPayments, type Upcoming_Payment } from '../../../../Hooks/Companies/useUpcomingPayments';
 import Record_Member_Payment_Popover, { type Member_Payment_Input } from './Record_Member_Payment_Popover';
+import Upcoming_Recurring_Card from './Upcoming_Recurring_Card';
 import './Company_Upcoming_Payments.scss';
 import { localeOf } from '../../../../utils/locale';
 
@@ -31,7 +32,10 @@ const Company_Upcoming_Payments = () => {
   const { setAlert } = useAlert();
   const { formatIn } = useCurrencyFormat();
   const [months, setMonths] = useState(3);
-  const { data, error, reload } = useUpcomingPayments(company?.id, months);
+  // Os salários só a quem os vê; os recorrentes a quem vê os pagamentos ou os orçamentos
+  const canSalaries = can('salaries.view');
+  const canRecurring = can('payments.view') || can('budgets.view');
+  const { data, error, reload } = useUpcomingPayments(canSalaries ? company?.id : undefined, months);
   const { bankAccounts } = useCompanyBankAccounts(company?.id);
   const [recording, setRecording] = useState<Upcoming_Payment | null>(null);
   const [saving, setSaving] = useState(false);
@@ -92,6 +96,7 @@ const Company_Upcoming_Payments = () => {
 
   return (
     <div className="Company_Upcoming">
+      {canSalaries && (
       <div className="Card Upcoming_Card">
         <div className="Card_Header">
           <div className="Card_Header_Text">
@@ -196,6 +201,28 @@ const Company_Upcoming_Payments = () => {
           )}
         </div>
       </div>
+      )}
+
+      {canRecurring && (
+        <>
+          {!canSalaries && (
+            <div className="Tabs">
+              {PERIODS.map((period) => (
+                <button
+                  key={period}
+                  type="button"
+                  className={months === period ? 'Active' : ''}
+                  aria-pressed={months === period}
+                  onClick={() => setMonths(period)}
+                >
+                  {t('purchasesDashboard.months', { count: period })}
+                </button>
+              ))}
+            </div>
+          )}
+          <Upcoming_Recurring_Card company={company} months={months} bankAccounts={bankAccounts} />
+        </>
+      )}
 
       {recording && (
         <Record_Member_Payment_Popover

@@ -29,4 +29,13 @@ export async function deleteCompanyItem(
   }
 
   await itemRepository.delete(itemId);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'item',
+    entityId: itemId,
+    action: 'delete',
+    label: item.name,
+    before: item,
+  });
 }

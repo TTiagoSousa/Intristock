@@ -30,5 +30,16 @@ export async function toggleCompanyModule(
     throw new BadRequestException('Este módulo já não está disponível');
   }
 
-  return companyModuleRepository.setActive(companyModule.id, dto.isActive);
+  const updated = await companyModuleRepository.setActive(companyModule.id, dto.isActive);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'module',
+    entityId: companyModule.moduleId,
+    action: 'update',
+    label: companyModule.module.name,
+    before: { isActive: companyModule.isActive },
+    after: { isActive: updated.isActive },
+  });
+  return updated;
 }

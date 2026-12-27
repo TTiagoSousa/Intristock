@@ -73,5 +73,16 @@ export async function updateCompany(
     data.currencyId = dto.currencyId;
   }
 
-  return companyRepository.update(companyId, data);
+  const updated = await companyRepository.update(companyId, data);
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'company',
+    entityId: companyId,
+    action: 'update',
+    label: updated.name,
+    before: { name: company.name, countryId: company.countryId, currencyId: company.currencyId },
+    after: { name: updated.name, countryId: updated.countryId, currencyId: updated.currencyId },
+  });
+  return updated;
 }

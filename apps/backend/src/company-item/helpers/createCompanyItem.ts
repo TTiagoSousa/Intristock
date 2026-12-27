@@ -34,5 +34,15 @@ export async function createCompanyItem(
   // O slug do URL, feito a partir do nome
   const slug = await generateItemSlug(companyId, dto.name, itemRepository);
 
-  return itemRepository.create({ ...dto, companyId, slug });
+  const created = await itemRepository.create({ ...dto, companyId, slug });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'item',
+    entityId: created.id,
+    action: 'create',
+    label: created.name,
+    after: created,
+  });
+  return created;
 }

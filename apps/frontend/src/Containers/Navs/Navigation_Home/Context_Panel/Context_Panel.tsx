@@ -16,6 +16,7 @@ import { useCompany } from '../../../../Contexts/Company_Context';
 import { useAuth } from '../../../../Contexts/Auth_Context';
 import { useActiveRun, useDoneRun } from '../../../../Contexts/Active_Run_Context';
 import { useCompanies } from '../../../../Hooks/Companies/useCompanies';
+import { useSoftwareMenu } from '../../../../Hooks/Companies/useSoftwareMenu';
 import * as Icon from '../../../../Imports/icons';
 import { RUN_VIEW_PARAM, runViewOf } from '../../../../Pages/Private/Trading/Trading_Simulator/runTabs';
 import type { Run_Tab } from '../../../../Pages/Private/Trading/Trading_Simulator/runTabs';
@@ -23,25 +24,6 @@ import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_B
 import Delete_Simulations_Popover from '../../../../Pages/Private/Trading/Trading_Simulations/Delete_Simulations_Popover';
 import Portfolio_Transaction_Popover from '../../../../Pages/Private/Finances/Portfolio/Portfolio_Transaction_Popover';
 import './Context_Panel.scss';
-
-// O grupo «Módulos» aberto ou fechado fica no browser (aberto por omissão)
-const MODULES_OPEN_KEY = 'intristock-company-modules-open';
-
-const readModulesOpen = () => {
-  try {
-    return localStorage.getItem(MODULES_OPEN_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-};
-
-const saveModulesOpen = (open: boolean) => {
-  try {
-    localStorage.setItem(MODULES_OPEN_KEY, String(open));
-  } catch {
-    // sem armazenamento, fica só nesta visita
-  }
-};
 
 interface Context_Panel_Props {
   // No telemóvel o painel abre por cima do conteúdo e fecha ao navegar
@@ -57,22 +39,10 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
   // a quem o cargo deixa ver (o backend recusa na mesma)
   const canSee = (item: Company_Area) =>
     (!item.moduleName || activeModules.some((m) => m.module.name === item.moduleName)) &&
-    (!item.permissions || can(...item.permissions));
-  // Os módulos não ficam soltos: vão dentro do grupo «Módulos»
-  const moduleAreas = companyAreas.filter((item) => item.inModules && canSee(item));
-  const canManageModules = can('modules.view');
-  const visibleAreas = companyAreas.filter(
-    (item) =>
-      !item.inModules &&
-      (item.id === 'modules' ? moduleAreas.length > 0 || canManageModules : canSee(item)),
-  );
-  const [modulesOpen, setModulesOpen] = useState(readModulesOpen);
-  const toggleModules = () => {
-    setModulesOpen((open) => {
-      saveModulesOpen(!open);
-      return !open;
-    });
-  };
+    (!item.permissions || can(...item.permissions)) &&
+    (!item.requiresChildren || (company?._count?.children ?? 0) > 0);
+  // Cada módulo ligado é uma área da barra, como as outras; «Módulos» é só a página de os ligar
+  const visibleAreas = companyAreas.filter(canSee);
   const { companies } = useCompanies();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -83,6 +53,20 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
 
   const slug = companySlugFromPath(location.pathname);
   const inCompany = Boolean(slug && company);
+
+  // Na área Software, uma secção por software da empresa (em cache; só se pede com ela aberta)
+  const softwareArea = companyAreas.find((entry) => entry.id === 'software');
+  const inSoftware = Boolean(
+    inCompany && slug && softwareArea && activeCompanyArea(location.pathname, slug).id === 'software' && canSee(softwareArea),
+  );
+  const softwareItems = useSoftwareMenu(company?.id, inSoftware);
+  const softwareSections = (companySlug: string): Menu_Section[] =>
+    softwareItems.map((entry) => ({
+      id: `software-${entry.id}`,
+      labelKey: '',
+      label: entry.name,
+      path: `/Companies/${companySlug}/software/${entry.slug}`,
+    }));
 
   const goTo = (path: string) => {
     navigate(path);
@@ -114,7 +98,7 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
       ].filter(Boolean).join(' ')}
       onClick={() => (section.action ? setOpenAction(section.action) : goTo(section.path))}
     >
-      <span className="Panel_Item_Label">{t(section.labelKey)}</span>
+      <span className="Panel_Item_Label">{section.label ?? t(section.labelKey)}</span>
     </button>
   );
 
@@ -151,52 +135,10 @@ export const Context_Panel = ({ onNavigate }: Context_Panel_Props) => {
         {visibleAreas.map((item) => {
           const isActive = area.id === item.id;
 
-          // «Módulos» abre e fecha a lista ali mesmo; cada módulo abre o dele (o que tem
-          // espaço próprio, noutro separador) e «Gerir módulos» leva à página de os ligar
-          if (item.id === 'modules') {
-            const managing = isActive;
-            const open = modulesOpen;
-
-            return (
-              <div key={item.id} className="Panel_Group">
-                <button
-                  type="button"
-                  className="Panel_Item Has_Icon"
-                  aria-expanded={open}
-                  onClick={toggleModules}
-                >
-                  <span className="Panel_Item_Icon"><item.icon /></span>
-                  <span className="Panel_Item_Label">{t(item.labelKey)}</span>
-                  <span className={`Panel_Item_Chevron ${open ? 'Open' : ''}`}><Icon.Chevron_Down /></span>
-                </button>
-
-                {open && moduleAreas.map((module) => (
-                  <button
-                    key={module.id}
-                    type="button"
-                    className={`Panel_Item Sub ${area.id === module.id ? 'Active' : ''}`}
-                    onClick={() => goTo(companyAreaEntry(module, slug, can))}
-                  >
-                    <span className="Panel_Item_Label">{t(module.labelKey)}</span>
-                  </button>
-                ))}
-
-                {open && canManageModules && (
-                  <button
-                    type="button"
-                    className={`Panel_Item Sub Panel_Module_Manage ${managing ? 'Active' : ''}`}
-                    onClick={() => goTo(item.path(slug))}
-                  >
-                    <span className="Panel_Item_Label">{t('menu.manageModules')}</span>
-                  </button>
-                )}
-
-              </div>
-            );
-          }
-          const sections = (item.sections?.(slug) ?? []).filter(
-            (section) => !section.permissions || can(...section.permissions),
-          );
+          const sections = [
+            ...(item.sections?.(slug) ?? []),
+            ...(item.id === 'software' ? softwareSections(slug) : []),
+          ].filter((section) => !section.permissions || can(...section.permissions));
 
           return (
             <div key={item.id} className="Panel_Group">

@@ -6,6 +6,9 @@ import { createStockMovement } from './helpers/createStockMovement';
 import { findStockBalance, findStockMovements } from './helpers/findStockMovements';
 import { deleteStockMovement } from './helpers/deleteStockMovement';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
+import { findStockCostMethod } from './helpers/findStockCostMethod';
+import { setStockCostMethod } from './helpers/setStockCostMethod';
+import { StockCostMethod } from './helpers/stockOutflowUnitCost';
 
 @Injectable()
 export class CompanyStockService {
@@ -46,6 +49,7 @@ export class CompanyStockService {
     userId: string,
     companyId: string,
     pagination: { skip: number; take: number },
+    asOf?: string,
   ) {
     return findStockBalance(
       userId,
@@ -53,6 +57,7 @@ export class CompanyStockService {
       this.stockRepository,
       this.companyRepository,
       pagination,
+      asOf,
     );
   }
 
@@ -64,5 +69,13 @@ export class CompanyStockService {
       this.stockRepository,
       this.companyRepository,
     );
+  }
+
+  async findCostMethod(userId: string, companyId: string) {
+    return findStockCostMethod(userId, companyId, this.stockRepository, this.companyRepository);
+  }
+
+  async setCostMethod(userId: string, companyId: string, method: StockCostMethod) {
+    return setStockCostMethod(userId, companyId, method, this.stockRepository, this.companyRepository);
   }
 }

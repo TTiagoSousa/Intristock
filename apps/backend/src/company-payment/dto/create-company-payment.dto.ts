@@ -9,12 +9,18 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CreateCompanyPaymentTaxDto } from './create-company-payment-tax.dto';
 import { CreateCompanyPaymentItemDto } from './create-company-payment-item.dto';
+import {
+  SOFTWARE_PAYMENT_CATEGORIES,
+  SoftwarePaymentCategory,
+} from 'src/software/softwareOptions';
+import { PaymentInvoiceAllocationDto } from 'src/company-invoice/dto/allocate-invoice.dto';
 
 export const PAYMENT_TYPES = ['pay', 'receive', 'internal_transfer'] as const;
 export type PaymentType = (typeof PAYMENT_TYPES)[number];
@@ -51,6 +57,33 @@ export class CreateCompanyPaymentDto {
   @IsOptional()
   @IsString()
   memberPayPeriod?: string;
+
+  // O software a que o pagamento pertence (módulo `software`) e o que é dele: o
+  // registo na loja, o domínio, uma venda… A categoria só vai com o software.
+  @IsOptional()
+  @IsUUID()
+  softwareId?: string;
+
+  @IsOptional()
+  @IsIn(SOFTWARE_PAYMENT_CATEGORIES)
+  softwareCategory?: SoftwarePaymentCategory;
+
+  // Vindo dos próximos pagamentos: o pagamento recorrente e o mês (`YYYY-MM`) que se regista
+  @IsOptional()
+  @IsUUID()
+  recurringId?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  recurringPeriod?: string;
+
+  // «Liquida faturas»: as faturas que este pagamento paga e quanto de cada (na moeda dela)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => PaymentInvoiceAllocationDto)
+  invoices?: PaymentInvoiceAllocationDto[];
 
   @IsOptional()
   @IsUUID()

@@ -2,11 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import i18n from '../i18n/i18n';
 import { useAlert } from '../Contexts/Alert_Context';
+import { formatDateOnly } from '../utils/dates';
+import { localeOf } from '../utils/locale';
 
 // A mensagem do backend (também a do limite de pedidos, 429, e a do CSRF, 403/415);
 // a validação dá uma lista, que se junta. Sem nenhuma, um texto na língua da app.
 export const getErrorMessage = (error: any): string => {
-  const message = error?.response?.data?.message;
+  const data = error?.response?.data;
+  // O fecho de períodos: uma frase clara, com o dia na língua da app
+  if (data?.code === 'PERIOD_LOCKED' && typeof data.lockedUntil === 'string') {
+    return i18n.t('errors.periodLocked', { date: formatDateOnly(data.lockedUntil, localeOf(i18n.language)) });
+  }
+  const message = data?.message;
   if (Array.isArray(message) && message.length) return message.join('; ');
   if (typeof message === 'string' && message) return message;
   if (error?.response?.status === 429) return i18n.t('errors.tooManyRequests');

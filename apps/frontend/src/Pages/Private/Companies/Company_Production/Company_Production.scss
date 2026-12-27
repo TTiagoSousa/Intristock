@@ -1,0 +1,109 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+// A casca dos cartões, as tabelas e os campos vêm do Styles/Cards.scss, do
+// Popover.scss (.Form_Page) e do Record_Page.scss. Aqui fica só o que é da produção.
+.Company_Production{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.Production_Name{
+  font-weight: 500;
+  color: var(--text);
+}
+
+// O estado: pastilha, como a de um ativo
+.Production_Status{
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-family: Font.$font_family_sans;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background-color: var(--production-status-draft-background);
+  color: var(--production-status-draft-color);
+
+  &::before{
+    content: '';
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  &.completed{
+    background-color: var(--production-status-completed-background);
+    color: var(--production-status-completed-color);
+  }
+
+  &.cancelled{
+    background-color: var(--production-status-cancelled-background);
+    color: var(--production-status-cancelled-color);
+  }
+}
+
+.Production_Readonly{
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+// As linhas das matérias-primas e das máquinas: o que se escolhe, quanto e o tirar
+.Production_Lines{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Production_Lines_Rows{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Production_Line{
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+
+  @media (max-width: 640px){
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > .Form_Field:first-child{ grid-column: 1 / -1; }
+  }
+}
+
+.Production_Line_Remove{ margin-bottom: 6px; }
+
+.Production_Line_Hint{
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Production_Cost{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Production_Cost_Total td{
+  font-weight: 600;
+  color: var(--text);
+}
+
+.Production_Cost_Totals{
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 4px 24px;
+  font-size: 13px;
+  color: var(--text-2);
+}

@@ -23,6 +23,13 @@ export const FIRES_LIMIT = { limit: 30, ttl: 60_000 };
 // As ameaças informáticas (o mapa volta a pedir de 10 em 10 s enquanto localiza os IPs)
 export const CYBER_THREATS_LIMIT = { limit: 30, ttl: 60_000 };
 
+// O GitHub (o token de cada ligação): validar uma chave e o «Atualizar» das issues
+export const GITHUB_CHECK_LIMIT = { limit: 10, ttl: 60_000 };
+export const GITHUB_SYNC_LIMIT = { limit: 6, ttl: 60_000 };
+
+// Correr um workflow à mão e repetir uma execução
+export const WORKFLOW_RUN_LIMIT = { limit: 20, ttl: 60_000 };
+
 // Por omissão, para as rotas que usem um destes guards sem dizer o limite
 export const DEFAULT_THROTTLE = { name: 'default', limit: 60, ttl: 60_000 };
 

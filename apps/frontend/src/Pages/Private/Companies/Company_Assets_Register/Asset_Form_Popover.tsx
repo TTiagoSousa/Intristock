@@ -18,6 +18,8 @@ import { localToday } from '../../../../utils/dates';
 import { localeOf } from '../../../../utils/locale';
 import { formatDateOnly } from '../../../../utils/dates';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
+import Documents_Card from '../../../../Components/Documents_Card/Documents_Card';
+import { useCompany } from '../../../../Contexts/Company_Context';
 
 // Opção que deixa o ativo sem compra de origem — o valor vazio é filtrado
 // antes de ir para a API
@@ -49,6 +51,7 @@ const Asset_Form_Popover = ({
 }: Asset_Form_Popover_Props) => {
   const { t, i18n } = useTranslation();
   const { setAlert } = useAlert();
+  const { can } = useCompany();
   const { currencies, loading: loadingCurrencies } = useCurrency();
   // A compra de origem pesquisa-se no servidor (só os pagamentos, não os recebimentos)
   const [paymentSearch, setPaymentSearch] = useState('');
@@ -327,6 +330,18 @@ const Asset_Form_Popover = ({
           />
         </div>
       </div>
+
+      {/* Os documentos do ativo (a garantia, o manual, os certificados), só depois de ele existir */}
+      {asset && (
+        <Documents_Card
+          bare
+          companyId={companyId}
+          entityType="asset"
+          entityId={asset.id}
+          canEdit={can('assets.create') || can('assets.edit')}
+          canDelete={can('assets.delete')}
+        />
+      )}
 
       <div className="Popover_Footer">
         <div className="Form_Action">

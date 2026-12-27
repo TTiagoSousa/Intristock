@@ -4,6 +4,7 @@ import { useCompany } from '../../../../Contexts/Company_Context';
 import { useCurrencyFormat } from '../../../../Hooks/useCurrencyFormat';
 import { useMonthlyPayments } from '../../../../Hooks/Companies/useMonthlyPayments';
 import { useTimePending } from '../../../../Hooks/Companies/useTimeTracking';
+import { useInvoiceSummary } from '../../../../Hooks/Companies/useCompanyInvoices';
 import { localMonth } from '../../../../utils/dates';
 
 // Os meses que se pedem: os 12 últimos chegam para o ano em curso e o mês anterior
@@ -37,7 +38,8 @@ const Company_Finance_Cards = ({ company }: Company_Finance_Cards_Props) => {
   const canPayments = can('payments.view');
   const { data: months } = useMonthlyPayments(canPayments ? company.id : undefined, FILTERS);
   const { data: pending } = useTimePending(can('timesheet.view') ? company.id : undefined);
-  if (!canPayments && !pending) return null;
+  const { data: invoices } = useInvoiceSummary(can('invoices.view') ? company.id : undefined);
+  if (!canPayments && !pending && !invoices) return null;
 
   const code = company.currency.shortCode;
   const money = (value: number) => formatIn(value, code);
@@ -100,6 +102,24 @@ const Company_Finance_Cards = ({ company }: Company_Finance_Cards_Props) => {
           <span className="Tile_Value">{joined(payable)}</span>
           <span className="Tile_Foot">{t('companyFinance.toPayFoot')}</span>
         </div>
+      )}
+      {invoices && (
+        <button
+          type="button"
+          className="Card Tile Company_Finance_Tile"
+          onClick={() => navigate(`/Companies/${company.slug}/compras/faturas`)}
+        >
+          <span className="Eyebrow">{t('companyFinance.overdueInvoices')}</span>
+          <span className={`Tile_Value ${invoices.payable.overdue > 0 ? 'Company_Finance_Loss' : ''}`}>
+            {formatIn(invoices.payable.overdue, invoices.currency)}
+          </span>
+          <span className="Tile_Foot">
+            {t('companyFinance.overdueInvoicesFoot', {
+              count: invoices.payable.overdueCount,
+              receivable: formatIn(invoices.receivable.overdue, invoices.currency),
+            })}
+          </span>
+        </button>
       )}
     </div>
   );

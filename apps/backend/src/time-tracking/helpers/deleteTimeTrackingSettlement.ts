@@ -19,6 +19,7 @@ export async function deleteTimeTrackingSettlement(
   await assertTimesheetAccess(userId, companyId, companyRepository, true);
   const settlement = await repository.findSettlement(companyId, settlementId);
   if (!settlement) throw new NotFoundException('Pagamento não encontrado');
+  await companyRepository.assertPeriodOpen(companyId, [settlement.paidAt]);
   if (settlement.companyPaymentId) await payments.remove(userId, companyId, settlement.companyPaymentId);
   await repository.deleteSettlement(settlement.id);
   return { id: settlement.id };

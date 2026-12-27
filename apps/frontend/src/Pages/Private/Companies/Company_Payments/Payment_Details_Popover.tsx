@@ -8,6 +8,9 @@ import { useCompany } from '../../../../Contexts/Company_Context';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import Global_Input from '../../../../Components/Inputs/Global_Input/Global_Input';
 import Payment_Documents from './Payment_Documents';
+import Audit_History from '../Company_Audit/Audit_History';
+import Payment_Software_Section from './Payment_Software_Section';
+import Payment_Invoices_Section from './Payment_Invoices_Section';
 import { localeOf } from '../../../../utils/locale';
 import { formatDateOnly } from '../../../../utils/dates';
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
@@ -329,7 +332,13 @@ const Payment_Details_Popover = ({
           </div>
         )}
 
+        <Payment_Software_Section companyId={companyId} payment={payment} onUpdate={onUpdate} />
+
+        <Payment_Invoices_Section companyId={companyId} paymentId={payment.id} />
+
         <Payment_Documents companyId={companyId} paymentId={payment.id} />
+
+        <Audit_History companyId={companyId} entityType="payment" entityId={payment.id} />
       </div>
 
       <div className="Popover_Footer">

@@ -39,7 +39,7 @@ export async function createSupplierFromPlatform(
     companySupplierRepository,
   );
 
-  return companySupplierRepository.create({
+  const created = await companySupplierRepository.create({
     companyId,
     slug,
     name: platform.name,
@@ -49,4 +49,14 @@ export async function createSupplierFromPlatform(
     countryId: platform.countryId ?? undefined,
     platformId: platform.id,
   });
+  await companyRepository.recordAudit({
+    companyId,
+    userId,
+    entity: 'supplier',
+    entityId: created.id,
+    action: 'create',
+    label: created.name,
+    after: created,
+  });
+  return created;
 }
