@@ -1,0 +1,281 @@
+{
+  "title": "Workflows",
+  "subtitle": "Company automations: a trigger and the steps that follow",
+  "moduleOff": "The Workflows module is off in this company.",
+  "moduleOffLink": "Manage modules",
+  "notFound": "Workflow not found",
+  "backToList": "Back to workflows",
+  "categories": {
+    "trigger": "Triggers",
+    "logic": "Logic",
+    "project": "Projects"
+  },
+  "nodes": {
+    "trigger_manual": {
+      "label": "Manual",
+      "hint": "Runs when someone clicks «Run now»."
+    },
+    "trigger_github_issue_opened": {
+      "label": "GitHub issue opened",
+      "hint": "A new issue in a watched repository (with labels, if you pick them)."
+    },
+    "trigger_github_pr_opened": {
+      "label": "GitHub pull request opened",
+      "hint": "A new pull request in a watched repository."
+    },
+    "condition": {
+      "label": "Condition",
+      "hint": "Goes through «Yes» or «No» depending on the check."
+    },
+    "project_create_task": {
+      "label": "Create task",
+      "hint": "Creates a task in a project (only once per issue or PR)."
+    },
+    "project_move_task": {
+      "label": "Move task",
+      "hint": "Moves the linked task to another column."
+    },
+    "project_comment": {
+      "label": "Comment on task",
+      "hint": "Writes a comment on the linked task."
+    }
+  },
+  "ports": {
+    "out": "Next",
+    "yes": "Yes",
+    "no": "No",
+    "error": "Error"
+  },
+  "stepStatus": {
+    "running": "Running",
+    "succeeded": "Done",
+    "failed": "Failed",
+    "skipped": "Skipped",
+    "interrupted": "Interrupted",
+    "pending": "Waiting"
+  },
+  "runStatus": {
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "runTrigger": {
+    "manual": "Manual",
+    "manualBy": "Manual · {{name}}",
+    "github": "GitHub",
+    "githubBy": "GitHub · {{name}}",
+    "retry": "Retried",
+    "retryBy": "Retried · {{name}}"
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "runner": "Runner",
+    "viewer": "Viewer"
+  },
+  "roleHints": {
+    "owner": "Everything, members and delete included",
+    "editor": "Designs, enables and disables, settings",
+    "runner": "Runs by hand, sees and retries runs",
+    "viewer": "Only sees the design"
+  },
+  "priority": {
+    "none": "No priority",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "urgent": "Urgent"
+  },
+  "options": {
+    "check": {
+      "label_contains": "Has the label",
+      "title_contains": "Title contains",
+      "title_matches": "Title matches (regex)",
+      "author_is": "Author is",
+      "body_contains": "Body contains",
+      "is_draft": "Is a draft"
+    }
+  },
+  "tabs": {
+    "editor": "Editor",
+    "runs": "Runs",
+    "versions": "Versions",
+    "members": "Members",
+    "settings": "Settings"
+  },
+  "filters": {
+    "allSoftware": "All software",
+    "allProjects": "All projects",
+    "anyState": "Enabled and disabled",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "anyLastRun": "Any last run",
+    "neverRan": "Never ran",
+    "allStatuses": "All statuses",
+    "allWorkflows": "All workflows",
+    "software": "Software",
+    "project": "Project",
+    "state": "State",
+    "lastRun": "Last run",
+    "status": "Status",
+    "workflow": "Workflow"
+  },
+  "list": {
+    "new": "New workflow",
+    "name": "Name",
+    "trigger": "Trigger",
+    "linkedTo": "Software / project",
+    "state": "State",
+    "lastRun": "Last run",
+    "role": "Your role",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "neverRan": "Never ran",
+    "emptyTitle": "No workflows yet",
+    "emptyText": "Create one to automate what happens when there is a new issue or pull request.",
+    "cardTitle": "All workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows"
+  },
+  "form": {
+    "title": "New workflow",
+    "subtitle": "It starts with the trigger; steps are added in the editor",
+    "name": "Name",
+    "description": "Description",
+    "trigger": "Trigger",
+    "software": "Software",
+    "project": "Project",
+    "create": "Create"
+  },
+  "page": {
+    "noDescription": "No description",
+    "enabled": "Enabled",
+    "runNow": "Run now",
+    "runQueued": "The run was queued",
+    "delete": "Delete",
+    "deleteTitle": "Delete the workflow",
+    "deleteConfirm": "Delete «{{name}}», with its runs and versions? This can't be undone.",
+    "companyInactive": "The company is disabled: the workflow is read-only and triggers don't fire.",
+    "problems_one": "{{count}} field in the design is missing or invalid.",
+    "queueFull": "This workflow reached {{limit}} queued runs: the GitHub trigger waits for them to move on (nothing is lost).",
+    "problems_other": "{{count}} fields in the design are missing or invalid."
+  },
+  "editor": {
+    "palette": "Steps",
+    "config": "Step settings",
+    "canvas": "Workflow board",
+    "help": "Drag from a port to another step to connect them; pick a connection and press Delete to remove it.",
+    "readOnly": "Read-only: you need the editor role to change the design.",
+    "unsaved": "Unsaved",
+    "discard": "Discard",
+    "save": "Save",
+    "saved": "Saved (new version)",
+    "removeEdge": "Remove the connection",
+    "removeNode": "Remove the step",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "problem": "Needs setup",
+    "fieldProblem": "Fill in this field (or pick a valid one).",
+    "paletteHint": "Click one to add it to the canvas"
+  },
+  "fields": {
+    "name": "Name",
+    "trigger": "Trigger type",
+    "repositoryId": "Repository",
+    "labels": "Labels",
+    "check": "Check",
+    "value": "Value",
+    "projectId": "Project",
+    "stateId": "Column",
+    "priority": "Priority",
+    "title": "Title",
+    "description": "Description",
+    "externalId": "Linked task (external id)",
+    "body": "Comment",
+    "tokens": "Insert:",
+    "pickRepository": "Pick a repository",
+    "noRepositories": "No watched repositories (Software → GitHub)",
+    "notWatched": "not watched",
+    "pickProject": "Pick a project",
+    "noProjects": "No projects you can access",
+    "defaultState": "The first column",
+    "labelsPlaceholder": "bug, urgent"
+  },
+  "runs": {
+    "title": "Runs",
+    "subtitle": "The runs of the workflows where you can see them",
+    "status": "Status",
+    "workflow": "Workflow",
+    "trigger": "Source",
+    "started": "Started",
+    "duration": "Duration",
+    "steps": "Steps",
+    "emptyTitle": "No runs yet",
+    "emptyText": "They show up here when a trigger fires or someone runs the workflow.",
+    "retry": "Run again",
+    "cancel": "Cancel",
+    "allSteps": "Steps",
+    "stepsOf": "Steps of «{{name}}»",
+    "noSteps": "No step has run yet.",
+    "input": "Input",
+    "output": "Output",
+    "triggerData": "Trigger data",
+    "count_one": "{{count}} run",
+    "count_other": "{{count}} runs",
+    "runTitle": "Run"
+  },
+  "versions": {
+    "current": "current",
+    "unknown": "Someone",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "restore": "Restore this version",
+    "restoreTitle": "Restore a version",
+    "restoreConfirm": "Go back to the design and settings from {{date}}? It is saved as a new version.",
+    "title": "Versions",
+    "subtitle": "The last 30, newest first",
+    "currentTitle": "Current version",
+    "pastTitle": "Saved version"
+  },
+  "members": {
+    "intro": "Whoever manages the company's workflows (and the owner) counts as owner without being listed. Running by hand also needs the role's «Run» permission.",
+    "person": "Person",
+    "role": "Role",
+    "add": "Add",
+    "remove": "Remove",
+    "pickPerson": "Pick a person",
+    "nobodyLeft": "Everyone is already in",
+    "removeTitle": "Remove from workflow",
+    "removeConfirm": "Remove {{name}} from this workflow?",
+    "title": "Members",
+    "access": "What they can do"
+  },
+  "settings": {
+    "name": "Name",
+    "nameHint": "How it shows in the list",
+    "description": "Description",
+    "descriptionHint": "So whoever opens it knows what it does",
+    "software": "Software",
+    "softwareHint": "Only to filter the list",
+    "project": "Project",
+    "projectHint": "Only to filter the list",
+    "none": "None",
+    "maxParallel": "Runs at the same time",
+    "maxParallelHint": "From 1 to 10; the rest wait in the queue",
+    "retentionDays": "Days kept",
+    "retentionDaysHint": "Runs finished longer ago are deleted (1 to 365)",
+    "onError": "On an error without the error port connected",
+    "onErrorHint": "Stop the run or go on through the other branches",
+    "onError_stop": "Stop (fail)",
+    "onError_continue": "Go on in the other branches",
+    "save": "Save",
+    "saved": "Settings saved",
+    "title": "Settings",
+    "subtitle": "The name, what it belongs to and how it runs"
+  },
+  "moduleOffText": "Turn on the Workflows module in the company modules to automate what happens in the software and the projects.",
+  "notFoundText": "The workflow doesn't exist or you can no longer see it."
+}

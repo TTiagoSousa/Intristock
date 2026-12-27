@@ -1,0 +1,307 @@
+@use './Software_Common.scss';
+
+// O software de uma empresa: a lista e a página de cada um. A casca dos cartões, as tabelas, os
+// separadores e os cartões de números vêm do Styles/.
+.Company_Software {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+
+  .Page_Head {
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .Page_Head_Actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  > .Software_Message {
+    padding: 8px 0;
+  }
+}
+
+.Software_Head_Sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.Software_Description {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+
+.Software_Name_Cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.Software_Positive {
+  color: var(--software-net-positive);
+}
+.Software_Negative {
+  color: var(--software-net-negative);
+}
+
+.Software_Muted_Row td {
+  color: var(--software-muted-row);
+}
+
+.Software_Pill {
+  margin-left: 8px;
+}
+
+.Software_Header_Link {
+  margin-left: auto;
+}
+
+.Software_Panels {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.Software_Chart_Controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.Software_Chart_Body {
+  padding: 0 16px 16px;
+  min-height: 280px;
+}
+
+.Software_Empty_Line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 16px;
+
+  .Software_Message {
+    padding: 0;
+  }
+}
+
+.Software_Repos {
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+
+.Software_Repo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid var(--github-repo-border);
+  }
+}
+
+.Software_Name_Line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+a.Software_Name_Line:hover .Software_Strong {
+  text-decoration: underline;
+}
+
+.Software_Hero_Line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h1 {
+    margin: 0;
+  }
+
+  .Software_Dot {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.Software_Tagline {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.Software_Facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+  padding: 0 16px 16px;
+}
+
+.Software_Fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.Software_Fact_Label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.Software_Fact_Value {
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.Software_Part_Row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid var(--software-part-border);
+  }
+}
+
+.Software_Part_Line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.Software_Facts .Full_Width {
+  grid-column: 1 / -1;
+}
+
+.Software_Card_Tags {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// Por categoria: a barra das receitas por baixo da dos custos
+.Software_Share_Second {
+  margin-top: 3px;
+}
+
+.Earnings_Share_Fill.Software_Share_Muted {
+  background-color: var(--text-3);
+}
+
+// As issues: o aviso das chaves que não podem escrever
+.Software_Issues_Note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+}
+
+// O quadro das issues: uma coluna por estado, lado a lado (desliza na horizontal num ecrã estreito)
+.Software_Board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(230px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.Software_Board_Column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.Software_Board_Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.Software_Board_List {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.Software_Board_Empty {
+  padding: 8px 2px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Software_Issue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background-color: var(--surface-2);
+  font-size: 13px;
+}
+
+.Software_Issue_Top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.Software_Issue_Kind {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+
+  &.Closed {
+    color: var(--text-3);
+  }
+}
+
+.Software_Issue_Title {
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--accent-hover);
+  }
+}
+.Earnings_Body .Software_Empty_Line { padding: 0; }

@@ -1,0 +1,281 @@
+{
+  "title": "Workflows",
+  "subtitle": "Automatizações da empresa: um gatilho e os passos que se seguem",
+  "moduleOff": "O módulo Workflows está desligado nesta empresa.",
+  "moduleOffLink": "Gerir módulos",
+  "notFound": "Workflow não encontrado",
+  "backToList": "Voltar aos workflows",
+  "categories": {
+    "trigger": "Gatilhos",
+    "logic": "Lógica",
+    "project": "Projetos"
+  },
+  "nodes": {
+    "trigger_manual": {
+      "label": "Manual",
+      "hint": "Corre quando alguém carrega em «Correr agora»."
+    },
+    "trigger_github_issue_opened": {
+      "label": "Issue aberta no GitHub",
+      "hint": "Uma issue nova num repositório vigiado (com etiquetas, se as escolheres)."
+    },
+    "trigger_github_pr_opened": {
+      "label": "Pull request aberto no GitHub",
+      "hint": "Um pull request novo num repositório vigiado."
+    },
+    "condition": {
+      "label": "Condição",
+      "hint": "Segue pelo «Sim» ou pelo «Não» conforme a verificação."
+    },
+    "project_create_task": {
+      "label": "Criar tarefa",
+      "hint": "Cria uma tarefa num projeto (uma só vez por issue ou PR)."
+    },
+    "project_move_task": {
+      "label": "Mover tarefa",
+      "hint": "Passa a tarefa ligada para outra coluna."
+    },
+    "project_comment": {
+      "label": "Comentar tarefa",
+      "hint": "Escreve um comentário na tarefa ligada."
+    }
+  },
+  "ports": {
+    "out": "Seguinte",
+    "yes": "Sim",
+    "no": "Não",
+    "error": "Erro"
+  },
+  "stepStatus": {
+    "running": "A correr",
+    "succeeded": "Concluído",
+    "failed": "Falhou",
+    "skipped": "Saltado",
+    "interrupted": "Interrompido",
+    "pending": "À espera"
+  },
+  "runStatus": {
+    "queued": "Na fila",
+    "running": "A correr",
+    "succeeded": "Concluída",
+    "failed": "Falhou",
+    "cancelled": "Cancelada"
+  },
+  "runTrigger": {
+    "manual": "Manual",
+    "manualBy": "Manual · {{name}}",
+    "github": "GitHub",
+    "githubBy": "GitHub · {{name}}",
+    "retry": "Repetida",
+    "retryBy": "Repetida · {{name}}"
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "runner": "Runner",
+    "viewer": "Leitor"
+  },
+  "roleHints": {
+    "owner": "Tudo, também os membros e apagar",
+    "editor": "Desenha, liga e desliga, definições",
+    "runner": "Corre à mão, vê e repete as execuções",
+    "viewer": "Só vê o desenho"
+  },
+  "priority": {
+    "none": "Sem prioridade",
+    "low": "Baixa",
+    "medium": "Média",
+    "high": "Alta",
+    "urgent": "Urgente"
+  },
+  "options": {
+    "check": {
+      "label_contains": "Tem a etiqueta",
+      "title_contains": "O título contém",
+      "title_matches": "O título bate com (regex)",
+      "author_is": "O autor é",
+      "body_contains": "O texto contém",
+      "is_draft": "É um rascunho"
+    }
+  },
+  "tabs": {
+    "editor": "Editor",
+    "runs": "Execuções",
+    "versions": "Versões",
+    "members": "Membros",
+    "settings": "Definições"
+  },
+  "filters": {
+    "allSoftware": "Todo o software",
+    "allProjects": "Todos os projetos",
+    "anyState": "Ligados e desligados",
+    "enabled": "Ligados",
+    "disabled": "Desligados",
+    "anyLastRun": "Qualquer última execução",
+    "neverRan": "Nunca correu",
+    "allStatuses": "Todos os estados",
+    "allWorkflows": "Todos os workflows",
+    "software": "Software",
+    "project": "Projeto",
+    "state": "Estado",
+    "lastRun": "Última execução",
+    "status": "Estado",
+    "workflow": "Workflow"
+  },
+  "list": {
+    "new": "Novo workflow",
+    "name": "Nome",
+    "trigger": "Gatilho",
+    "linkedTo": "Software / projeto",
+    "state": "Estado",
+    "lastRun": "Última execução",
+    "role": "O teu papel",
+    "enabled": "Ligado",
+    "disabled": "Desligado",
+    "neverRan": "Nunca correu",
+    "emptyTitle": "Ainda não há workflows",
+    "emptyText": "Cria um para automatizar o que acontece quando há uma issue ou um pull request novo.",
+    "cardTitle": "Todos os workflows",
+    "count_one": "{{count}} workflow",
+    "count_other": "{{count}} workflows"
+  },
+  "form": {
+    "title": "Novo workflow",
+    "subtitle": "Começa com o gatilho; os passos juntam-se no editor",
+    "name": "Nome",
+    "description": "Descrição",
+    "trigger": "Gatilho",
+    "software": "Software",
+    "project": "Projeto",
+    "create": "Criar"
+  },
+  "page": {
+    "noDescription": "Sem descrição",
+    "enabled": "Ligado",
+    "runNow": "Correr agora",
+    "runQueued": "A execução entrou na fila",
+    "delete": "Apagar",
+    "deleteTitle": "Apagar o workflow",
+    "deleteConfirm": "Apagar «{{name}}», com as execuções e as versões? Não se desfaz.",
+    "companyInactive": "A empresa está desativada: o workflow só se vê e os gatilhos não disparam.",
+    "problems_one": "Há {{count}} campo por preencher ou inválido no desenho.",
+    "queueFull": "Este workflow chegou a {{limit}} execuções em fila: o gatilho do GitHub espera que avancem (nada se perde).",
+    "problems_other": "Há {{count}} campos por preencher ou inválidos no desenho."
+  },
+  "editor": {
+    "palette": "Passos",
+    "config": "Configuração do passo",
+    "canvas": "Quadro do workflow",
+    "help": "Arrasta de uma porta para outro passo para os ligar; escolhe uma ligação e carrega em Delete para a tirar.",
+    "readOnly": "Só de leitura: precisas do papel de editor para mudar o desenho.",
+    "unsaved": "Por guardar",
+    "discard": "Descartar",
+    "save": "Guardar",
+    "saved": "Guardado (nova versão)",
+    "removeEdge": "Tirar a ligação",
+    "removeNode": "Tirar o passo",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "fit": "Ver tudo",
+    "problem": "Falta configurar",
+    "fieldProblem": "Preenche este campo (ou escolhe um válido).",
+    "paletteHint": "Carrega num para o juntar ao quadro"
+  },
+  "fields": {
+    "name": "Nome",
+    "trigger": "Tipo de gatilho",
+    "repositoryId": "Repositório",
+    "labels": "Etiquetas",
+    "check": "Verificação",
+    "value": "Valor",
+    "projectId": "Projeto",
+    "stateId": "Coluna",
+    "priority": "Prioridade",
+    "title": "Título",
+    "description": "Descrição",
+    "externalId": "Tarefa ligada (id externo)",
+    "body": "Comentário",
+    "tokens": "Inserir:",
+    "pickRepository": "Escolhe um repositório",
+    "noRepositories": "Sem repositórios vigiados (Software → GitHub)",
+    "notWatched": "não vigiado",
+    "pickProject": "Escolhe um projeto",
+    "noProjects": "Sem projetos a que tenhas acesso",
+    "defaultState": "A primeira coluna",
+    "labelsPlaceholder": "bug, urgente"
+  },
+  "runs": {
+    "title": "Execuções",
+    "subtitle": "As execuções dos workflows em que as podes ver",
+    "status": "Estado",
+    "workflow": "Workflow",
+    "trigger": "Origem",
+    "started": "Início",
+    "duration": "Duração",
+    "steps": "Passos",
+    "emptyTitle": "Ainda não há execuções",
+    "emptyText": "Aparecem aqui quando um gatilho dispara ou alguém corre o workflow.",
+    "retry": "Correr outra vez",
+    "cancel": "Cancelar",
+    "allSteps": "Os passos",
+    "stepsOf": "Os passos de «{{name}}»",
+    "noSteps": "Nenhum passo correu ainda.",
+    "input": "Entrada",
+    "output": "Saída",
+    "triggerData": "Os dados do gatilho",
+    "count_one": "{{count}} execução",
+    "count_other": "{{count}} execuções",
+    "runTitle": "Execução"
+  },
+  "versions": {
+    "current": "atual",
+    "unknown": "Alguém",
+    "steps_one": "{{count}} passo",
+    "steps_other": "{{count}} passos",
+    "restore": "Voltar a esta versão",
+    "restoreTitle": "Voltar a uma versão",
+    "restoreConfirm": "Voltar ao desenho e às definições de {{date}}? Fica guardado como uma versão nova.",
+    "title": "Versões",
+    "subtitle": "As 30 últimas, da mais recente para trás",
+    "currentTitle": "Versão atual",
+    "pastTitle": "Versão guardada"
+  },
+  "members": {
+    "intro": "Quem gere os workflows da empresa (e o dono) conta como owner sem estar na lista. Correr à mão também pede a permissão «Correr» do cargo.",
+    "person": "Pessoa",
+    "role": "Papel",
+    "add": "Adicionar",
+    "remove": "Tirar",
+    "pickPerson": "Escolhe uma pessoa",
+    "nobodyLeft": "Já estão todos",
+    "removeTitle": "Tirar do workflow",
+    "removeConfirm": "Tirar {{name}} deste workflow?",
+    "title": "Membros",
+    "access": "O que pode fazer"
+  },
+  "settings": {
+    "name": "Nome",
+    "nameHint": "Como aparece na lista",
+    "description": "Descrição",
+    "descriptionHint": "Para quem o abre saber o que faz",
+    "software": "Software",
+    "softwareHint": "Só para filtrar a lista",
+    "project": "Projeto",
+    "projectHint": "Só para filtrar a lista",
+    "none": "Nenhum",
+    "maxParallel": "Execuções ao mesmo tempo",
+    "maxParallelHint": "De 1 a 10; as outras esperam na fila",
+    "retentionDays": "Dias que se guardam",
+    "retentionDaysHint": "As execuções acabadas há mais tempo apagam-se (1 a 365)",
+    "onError": "Num erro sem a porta de erro ligada",
+    "onErrorHint": "Parar a execução ou seguir pelos outros ramos",
+    "onError_stop": "Parar (falha)",
+    "onError_continue": "Continuar nos outros ramos",
+    "save": "Guardar",
+    "saved": "Definições guardadas",
+    "title": "Definições",
+    "subtitle": "O nome, a que pertence e como corre"
+  },
+  "moduleOffText": "Liga o módulo Workflows nos módulos da empresa para automatizar o que acontece no software e nos projetos.",
+  "notFoundText": "O workflow não existe ou já não o podes ver."
+}

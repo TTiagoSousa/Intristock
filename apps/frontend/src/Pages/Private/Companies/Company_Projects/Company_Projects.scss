@@ -1,0 +1,1144 @@
+@use '../../../../Styles/Fonts.scss' as Font;
+
+// Os projetos da empresa: a lista, o quadro, a lista por colunas, os ciclos e os módulos,
+// o painel da tarefa e as definições. Cores só pelos tokens `project-*`.
+
+@mixin project-colors {
+  @for $i from 0 through 7 {
+    &.Color_#{$i} {
+      --project-swatch: var(--project-color-#{$i});
+    }
+    &.State_#{$i} {
+      --project-swatch: var(--project-state-#{$i});
+    }
+  }
+}
+
+.Company_Projects {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.Projects_Link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.Company_Projects .Page_Head {
+  margin-bottom: 0;
+}
+
+// --- a lista dos projetos ---
+
+.Projects_Card {
+  tr.Archived td {
+    color: var(--text-3);
+  }
+
+  .Col_Pin {
+    width: 36px;
+  }
+}
+
+.Project_Name_Cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.Project_Name {
+  font-weight: 500;
+}
+
+.Project_Sub {
+  display: block;
+  margin-top: 2px;
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.Project_Swatch {
+  @include project-colors;
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--project-swatch, var(--project-color-0));
+}
+
+.Project_Key,
+.Task_Key {
+  font-family: Font.$font_family_mono;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.Project_Pin {
+  color: var(--text-3);
+
+  &.Pinned {
+    color: var(--project-pin-active);
+
+    svg {
+      fill: currentColor;
+    }
+  }
+}
+
+// --- a página de um projeto ---
+
+.Project_Title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+
+  .Project_Swatch {
+    width: 12px;
+    height: 12px;
+  }
+
+  .Project_Key {
+    font-size: 14px;
+  }
+}
+
+.Project_Notice {
+  padding: 10px 16px;
+  border: 1px solid var(--project-notice-border);
+  border-radius: var(--radius-sm);
+  background: var(--project-notice-background);
+  font-size: 13px;
+}
+
+.Project_Toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Os filtros do quadro e da lista num cartão esticado, como a barra dos Ganhos
+.Project_Filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 12px 16px;
+}
+
+.Project_Filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 170px;
+
+  &.Search {
+    width: 240px;
+  }
+}
+
+.Project_Filters_Clear {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.Project_Toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+// --- o quadro ---
+
+.Project_Board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.Project_Board_Tools {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.Board_Columns {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+
+  &.Phased {
+    gap: 18px;
+  }
+}
+
+.Board_Phase {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 6px;
+  border-top: 2px solid var(--project-board-phase-line);
+}
+
+.Board_Phase_Head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.Board_Phase_Number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--project-avatar-background);
+  color: var(--text-2);
+  font-family: Font.$font_family_mono;
+  font-size: 11px;
+}
+
+.Board_Phase_Columns {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.Board_Column {
+  display: flex;
+  flex-direction: column;
+  // As colunas repartem a largura; só passa a haver scroll quando já não cabem a 240 px
+  flex: 1 1 0;
+  min-width: 240px;
+  max-width: 360px;
+  min-height: 0;
+  border-radius: var(--border-radius);
+  background: var(--project-board-column);
+  transition: background-color 0.12s ease;
+
+  &.Over {
+    background: var(--project-board-column-over);
+  }
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 10px 6px 12px;
+  }
+
+  &.Collapsed {
+    width: 42px;
+  }
+}
+
+.Board_Column_Toggle,
+.Board_Column_Strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.Board_Column_Toggle {
+  flex: 1;
+}
+
+.Board_Column_Strip {
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 0;
+
+  .Board_Column_Name {
+    writing-mode: vertical-rl;
+  }
+}
+
+.Board_Column_Name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Board_Column_Count {
+  color: var(--text-3);
+  font-family: Font.$font_family_mono;
+  font-size: 12px;
+}
+
+.Board_Column_Body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 60px;
+  padding: 4px 8px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.Board_Column_Empty {
+  margin: 8px 4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.Board_Card_Slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Task_Drop_Line {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--project-drop-line);
+}
+
+.State_Dot {
+  @include project-colors;
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--project-swatch, var(--project-state-0));
+}
+
+.Task_Quick_Add,
+.Task_Label_Input,
+.Project_Text_Input,
+.Task_Title_Input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--project-card-background);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+
+  &:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+}
+
+// --- um cartão ---
+
+.Task_Card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--project-card-border);
+  border-radius: var(--radius-sm);
+  background: var(--project-card-background);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--project-card-border-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &.Dragging {
+    opacity: 0.45;
+  }
+}
+
+.Task_Card_Top,
+.Task_Card_Bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+}
+
+.Task_Card_Bottom .Task_Avatar {
+  margin-left: auto;
+}
+
+.Task_Card_Title {
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.Task_Source {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.Task_Priority {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+
+  &.urgent {
+    color: var(--project-priority-urgent);
+  }
+  &.high {
+    color: var(--project-priority-high);
+  }
+  &.medium {
+    color: var(--project-priority-medium);
+  }
+  &.low {
+    color: var(--project-priority-low);
+  }
+}
+
+.Task_Chips,
+.Task_Toggle_Chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.Task_Chip {
+  @include project-colors;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11px;
+
+  &.Label {
+    border-color: color-mix(in srgb, var(--project-swatch, var(--project-color-0)) 45%, transparent);
+    background: color-mix(in srgb, var(--project-swatch, var(--project-color-0)) 14%, transparent);
+    color: var(--text);
+  }
+
+  &.Toggle {
+    background: none;
+    cursor: pointer;
+
+    &.On {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.Task_Due {
+  color: var(--text-3);
+  font-size: 11px;
+
+  &.Late {
+    color: var(--project-overdue);
+    font-weight: 600;
+  }
+}
+
+.Task_Meta {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.Task_Avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--project-avatar-background);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 600;
+
+  &.Empty {
+    border: 1px dashed var(--line-strong);
+    background: none;
+  }
+}
+
+// --- a lista ---
+
+.Project_List {
+  padding: 0;
+  overflow: hidden;
+}
+
+.Project_List_Group {
+  border-bottom: 1px solid var(--line);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--project-board-column);
+  }
+}
+
+.Project_List_Toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.Project_List_Chevron {
+  display: inline-flex;
+  transition: transform 0.12s ease;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  &.Open {
+    transform: rotate(90deg);
+  }
+}
+
+.Project_List_Add {
+  padding: 8px 12px;
+}
+
+.Project_List_Row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 34px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .Task_Priority {
+    margin-left: 0;
+  }
+}
+
+.Project_List_Title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Project_List_Meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// --- ciclos e módulos ---
+
+.Project_Groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.Project_Group_Card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Project_Group_Head,
+.Project_Group_Foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.Project_Group_Name {
+  font-weight: 600;
+}
+
+.Project_Group_Sub {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.Project_Progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--project-progress-track);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--project-progress-fill);
+  }
+}
+
+// --- o Markdown ---
+
+.Project_Markdown {
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h3,
+  h4,
+  h5 {
+    margin: 12px 0 6px;
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote,
+  pre {
+    margin: 0 0 8px;
+  }
+
+  ul,
+  ol {
+    padding-left: 20px;
+  }
+
+  blockquote {
+    padding-left: 10px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--text-2);
+  }
+
+  code,
+  pre {
+    font-family: Font.$font_family_mono;
+    font-size: 12px;
+  }
+
+  code {
+    padding: 1px 4px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-3);
+  }
+
+  pre {
+    padding: 10px;
+    overflow-x: auto;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    white-space: pre;
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  a {
+    color: var(--accent);
+  }
+}
+
+// --- o painel da tarefa (um Popover_Shell à direita) ---
+
+.Popover_Backdrop.Task_Panel_Backdrop {
+  justify-content: flex-end;
+  padding: 0;
+
+  .Popover_Card.Task_Panel {
+    max-width: 980px;
+    height: 100svh;
+    max-height: 100svh;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    background: var(--project-drawer-background);
+    box-shadow: var(--project-drawer-shadow);
+  }
+}
+
+.Task_Panel_Header_Actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.Task_Parent_Link {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.Task_Panel_Body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  flex: 1;
+  min-height: 0;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.Task_Panel_Main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.Task_Panel_Side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+
+.Task_Title_Input {
+  padding: 6px 8px;
+  border-color: transparent;
+  background: none;
+  font-size: 18px;
+  font-weight: 600;
+
+  &:hover:not(:read-only) {
+    border-color: var(--line);
+  }
+}
+
+.Task_Section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Task_Section_Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.Task_Section_Title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.Task_Description_Input {
+  font-family: Font.$font_family_mono;
+  font-size: 12px;
+}
+
+.Task_Inline_Actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.Task_Subtask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+
+.Task_Subtask_Title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Task_Tabs {
+  margin-top: 4px;
+}
+
+.Task_Comments,
+.Task_Links,
+.Task_Relations {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.Task_Comment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.Task_Comment_Head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.Task_Comment_Actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.Task_Comment_Edit,
+.Task_Comment_New {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Task_Link_Row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+}
+
+.Task_Link_Url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Task_Link_New {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  > * {
+    flex: 1 1 160px;
+  }
+}
+
+.Task_Relation_Kind {
+  flex: none;
+  width: 120px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.Task_Related {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.Task_History {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .Muted {
+    flex: none;
+    font-size: 12px;
+  }
+}
+
+.Task_Properties {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Task_Property {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  > label,
+  .Task_Property_Label {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+}
+
+.Task_Panel_Meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+// --- os formulários e as definições ---
+
+.Project_Form_Row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 620px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.Project_Color_Picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.Project_Color_Swatch {
+  @include project-colors;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--project-swatch, var(--project-color-0));
+  background-clip: content-box;
+  cursor: pointer;
+
+  &.Selected {
+    border-color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.Project_Settings_Tabs {
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.Project_Settings_Body {
+  min-height: 320px;
+}
+
+.Project_Settings_Section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Project_Settings_Row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+
+  &.Column {
+    align-items: flex-start;
+  }
+
+  > .Project_Color_Picker {
+    max-width: 140px;
+  }
+}
+
+.Project_Settings_Row_Fields {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.Project_Settings_Row_Actions {
+  display: flex;
+  gap: 4px;
+  padding-top: 22px;
+}
+
+.Project_Settings_New {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  > * {
+    flex: 1 1 160px;
+  }
+
+  > button {
+    flex: none;
+  }
+}
+
+.Project_Settings_Danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.Project_Member_Name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  .Muted {
+    font-size: 12px;
+  }
+}

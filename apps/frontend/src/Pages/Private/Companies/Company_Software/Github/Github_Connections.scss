@@ -1,0 +1,170 @@
+@use '../Software_Common.scss';
+
+// O cartão do GitHub nas Apps ligadas: a casca é a dos cartões do solidtime (`Time_App`)
+.Github_Connections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+
+  > .Software_Message {
+    padding: 8px 0;
+  }
+}
+
+.Github_Head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+  }
+}
+
+.Github_Mark_Icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+}
+
+.Time_App_Facts.Github_Facts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.Github_Repos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--github-repo-border);
+}
+
+.Github_Repo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 10px 16px;
+
+  & + & {
+    border-top: 1px solid var(--github-repo-border);
+  }
+  &:hover {
+    background-color: var(--github-repo-hover);
+  }
+}
+
+.Github_Repo_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .Software_Link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.Github_Repo_Watch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.Github_Account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.Github_Avatar {
+  border-radius: 50%;
+}
+
+.Github_Account_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.Github_Visually_Hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .Time_App_Facts.Github_Facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .Github_Repo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Uma chave de antes com vários repositórios: escolher o dela
+.Github_Choose {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background-color: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+// Ligar: os repositórios que o token vê, escolhe-se um
+.Github_Repo_Choices {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--github-repo-border);
+  border-radius: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.Github_Repo_Choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+
+  & + & {
+    border-top: 1px solid var(--github-repo-border);
+  }
+  &:hover {
+    background-color: var(--github-repo-hover);
+  }
+  input {
+    accent-color: var(--accent);
+  }
+}
+
+.Github_Repo_Choice_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.Github_Write_Note {
+  font-size: 12px;
+  color: var(--text-2);
+
+  &.Ok {
+    color: var(--success);
+  }
+}
