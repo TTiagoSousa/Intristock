@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AppSettingService } from 'src/app-setting/app-setting.service';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyProjectRepository } from 'src/company-project/repositories/prisma/prisma-company-project-repository';
 import { PrismaWorkflowRepository } from './repositories/prisma/prisma-workflow-repository';
@@ -57,13 +58,19 @@ export class WorkflowService {
     workflowRepository: PrismaWorkflowRepository,
     projectRepository: PrismaCompanyProjectRepository,
     private readonly nodeDeps: WorkflowNodeDepsService,
+    private readonly appSettings: AppSettingService,
   ) {
     this.deps = { companyRepository, workflowRepository, projectRepository };
   }
 
   async nodes(userId: string, companyId: string) {
     await assertWorkflowsArea(userId, companyId, this.deps.companyRepository);
-    return registryView();
+    // Os passos de IA só aparecem com a chave da Anthropic em Definições → APIs
+    const aiAvailable = await this.appSettings
+      .apiConfig('anthropic')
+      .then(() => true)
+      .catch(() => false);
+    return registryView(aiAvailable);
   }
 
   options(userId: string, companyId: string) {

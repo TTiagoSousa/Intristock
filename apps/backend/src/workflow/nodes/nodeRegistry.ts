@@ -129,8 +129,8 @@ export function portsOf(
 
 /** O registo como vai para o ecrã (sem o `run`). */
 /**
- * Os tipos que o editor mostra. Os passos de IA ficam de fora enquanto a instalação não
- * tiver um cliente de IA (`deps.ai`): sem ele falhavam sempre.
+ * Os tipos que o editor mostra. Os passos de IA ficam de fora sem a chave da Anthropic
+ * (Definições → APIs): sem ela falhavam sempre.
  */
 export function registryView(aiAvailable = false) {
   return NODE_DEFINITIONS.filter((node) => aiAvailable || node.app !== 'ai').map((node) => ({
