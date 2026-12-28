@@ -7,44 +7,630 @@
   "backToList": "Voltar aos workflows",
   "categories": {
     "trigger": "Gatilhos",
-    "logic": "Lógica",
-    "project": "Projetos"
+    "flow": "Fluxo",
+    "company": "Empresa",
+    "projects": "Projetos",
+    "github": "GitHub",
+    "ai": "IA rápida"
   },
   "nodes": {
     "trigger_manual": {
-      "label": "Manual",
-      "hint": "Corre quando alguém carrega em «Correr agora»."
+      "title": "Manual",
+      "description": "Corre quando alguém carrega em «Correr agora» ou «Correr com dados»; os dados ficam nas fichas dos passos.",
+      "fields": {
+        "sample": {
+          "label": "Dados de exemplo",
+          "hint": "Um objeto JSON para as simulações e para as fichas dos passos seguintes."
+        }
+      }
+    },
+    "trigger_schedule": {
+      "title": "Horário",
+      "description": "Corre nos dias e às horas escolhidas (hora de Lisboa), ou por uma expressão cron.",
+      "fields": {
+        "mode": {
+          "label": "Repetir"
+        },
+        "days": {
+          "label": "Dias",
+          "hint": "Sem nenhum, todos os dias."
+        },
+        "times": {
+          "label": "Horas"
+        },
+        "cron": {
+          "label": "Expressão cron",
+          "hint": "Cinco campos: minuto, hora, dia, mês e dia da semana."
+        }
+      }
+    },
+    "trigger_interval": {
+      "title": "Intervalo",
+      "description": "Corre de tanto em tanto tempo, a contar da última vez.",
+      "fields": {
+        "amount": {
+          "label": "De quanto em quanto"
+        },
+        "unit": {
+          "label": "Unidade"
+        }
+      }
+    },
+    "trigger_column": {
+      "title": "Tarefa entra numa coluna",
+      "description": "Corre quando uma tarefa do projeto passa para a coluna escolhida.",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "stateId": {
+          "label": "Coluna"
+        }
+      }
+    },
+    "trigger_subworkflow": {
+      "title": "Chamado por outro workflow",
+      "description": "Corre quando o passo «Correr outro workflow» o chama, com os dados que ele manda.",
+      "fields": {
+        "sample": {
+          "label": "Dados de exemplo",
+          "hint": "O que o outro costuma mandar, para as simulações."
+        }
+      }
+    },
+    "trigger_error": {
+      "title": "Falha de um workflow",
+      "description": "Corre quando uma execução de outro workflow (ou de qualquer um) falha.",
+      "fields": {
+        "workflowId": {
+          "label": "Workflow",
+          "hint": "Vazio: a falha de qualquer workflow da empresa."
+        }
+      }
     },
     "trigger_github_issue_opened": {
-      "label": "Issue aberta no GitHub",
-      "hint": "Uma issue nova num repositório vigiado (com etiquetas, se as escolheres)."
+      "title": "Issue aberta no GitHub",
+      "description": "Uma issue nova num repositório vigiado (com etiquetas, se as escolheres).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "labels": {
+          "label": "Etiquetas",
+          "hint": "Só as issues com uma destas (vazio: todas)."
+        }
+      }
     },
     "trigger_github_pr_opened": {
-      "label": "Pull request aberto no GitHub",
-      "hint": "Um pull request novo num repositório vigiado."
+      "title": "Pull request aberto no GitHub",
+      "description": "Um pull request novo num repositório vigiado.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "labels": {
+          "label": "Etiquetas",
+          "hint": "Só os PRs com uma destas (vazio: todos)."
+        }
+      }
     },
     "condition": {
-      "label": "Condição",
-      "hint": "Segue pelo «Sim» ou pelo «Não» conforme a verificação."
+      "title": "Condição do GitHub",
+      "description": "Segue pelo «Sim» ou pelo «Não» conforme a issue ou o PR.",
+      "fields": {
+        "check": {
+          "label": "Verificação"
+        },
+        "value": {
+          "label": "Valor"
+        }
+      }
+    },
+    "flow_if": {
+      "title": "Se",
+      "description": "Segue pelo «Sim» quando as regras se cumprem, senão pelo «Não».",
+      "fields": {
+        "rules": {
+          "label": "Regras"
+        }
+      }
+    },
+    "flow_switch": {
+      "title": "Escolher caminho",
+      "description": "Cada caso é uma saída: segue pelo primeiro que se cumpre, senão pelo «Outro».",
+      "fields": {
+        "cases": {
+          "label": "Casos",
+          "hint": "O nome de cada caso é o da saída no quadro."
+        }
+      }
+    },
+    "flow_filter": {
+      "title": "Filtrar lista",
+      "description": "Fica só com os itens de uma lista que cumprem as regras (sem nenhum, sai pelo «Vazio»).",
+      "fields": {
+        "items": {
+          "label": "Lista",
+          "hint": "A ficha de uma lista, como n2.items."
+        },
+        "rules": {
+          "label": "Regras",
+          "hint": "Cada item lê-se como item.campo."
+        }
+      }
+    },
+    "flow_for_each": {
+      "title": "Para cada",
+      "description": "Corre a saída «Item» uma vez por item da lista e depois segue pelo «Seguinte».",
+      "fields": {
+        "items": {
+          "label": "Lista",
+          "hint": "A ficha de uma lista, como n2.items (no máximo 100)."
+        }
+      }
+    },
+    "flow_merge": {
+      "title": "Juntar",
+      "description": "Espera pelos ramos que chegam aqui e junta o que deram."
+    },
+    "flow_set": {
+      "title": "Definir campos",
+      "description": "Cria campos novos (texto, números ou fichas) para os passos seguintes.",
+      "fields": {
+        "fields": {
+          "label": "Campos"
+        }
+      }
+    },
+    "flow_wait": {
+      "title": "Esperar",
+      "description": "Para a execução durante um tempo ou até uma data e depois continua.",
+      "fields": {
+        "mode": {
+          "label": "Esperar"
+        },
+        "duration": {
+          "label": "Quanto tempo"
+        },
+        "until": {
+          "label": "Até",
+          "hint": "Uma data e hora (ISO) ou uma ficha."
+        }
+      }
+    },
+    "flow_stop": {
+      "title": "Finalizar",
+      "description": "Acaba a execução aqui: concluída, falhada ou a recomeçar.",
+      "fields": {
+        "status": {
+          "label": "Como acaba"
+        },
+        "message": {
+          "label": "Mensagem"
+        }
+      }
+    },
+    "flow_subworkflow": {
+      "title": "Correr outro workflow",
+      "description": "Chama outro workflow (com o gatilho «Chamado por outro workflow») com estes dados.",
+      "fields": {
+        "workflowId": {
+          "label": "Workflow"
+        },
+        "data": {
+          "label": "Dados que manda"
+        },
+        "wait": {
+          "label": "Esperar que acabe",
+          "hint": "Sim: a saída é o que ele deu."
+        }
+      }
     },
     "project_create_task": {
-      "label": "Criar tarefa",
-      "hint": "Cria uma tarefa num projeto (uma só vez por issue ou PR)."
+      "title": "Criar tarefa",
+      "description": "Cria uma tarefa num projeto (uma só vez por issue ou PR).",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "stateId": {
+          "label": "Coluna"
+        },
+        "priority": {
+          "label": "Prioridade"
+        },
+        "labels": {
+          "label": "Etiquetas"
+        },
+        "title": {
+          "label": "Título"
+        },
+        "description": {
+          "label": "Descrição"
+        }
+      }
     },
     "project_move_task": {
-      "label": "Mover tarefa",
-      "hint": "Passa a tarefa ligada para outra coluna."
+      "title": "Mover tarefa",
+      "description": "Passa a tarefa ligada para outra coluna.",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "stateId": {
+          "label": "Coluna"
+        },
+        "externalId": {
+          "label": "Tarefa ligada (id externo)"
+        }
+      }
     },
     "project_comment": {
-      "label": "Comentar tarefa",
-      "hint": "Escreve um comentário na tarefa ligada."
+      "title": "Comentar tarefa",
+      "description": "Escreve um comentário na tarefa ligada.",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "externalId": {
+          "label": "Tarefa ligada (id externo)"
+        },
+        "body": {
+          "label": "Comentário"
+        }
+      }
+    },
+    "company_notify": {
+      "title": "Avisar pessoas",
+      "description": "Manda um aviso (o sino) às pessoas escolhidas da empresa.",
+      "fields": {
+        "users": {
+          "label": "Pessoas"
+        },
+        "includeOwner": {
+          "label": "Avisar também o dono"
+        },
+        "title": {
+          "label": "Título"
+        },
+        "body": {
+          "label": "Texto"
+        }
+      }
+    },
+    "company_log": {
+      "title": "Registar",
+      "description": "Escreve uma linha no registo da execução (para seguir o que se passou).",
+      "fields": {
+        "level": {
+          "label": "Nível"
+        },
+        "message": {
+          "label": "Mensagem"
+        }
+      }
+    },
+    "company_list_payments": {
+      "title": "Ler pagamentos",
+      "description": "Os pagamentos da empresa com os filtros (no máximo 50).",
+      "fields": {
+        "paymentType": {
+          "label": "Tipo"
+        },
+        "status": {
+          "label": "Estado"
+        },
+        "from": {
+          "label": "Desde",
+          "hint": "Uma data AAAA-MM-DD ou uma ficha."
+        },
+        "to": {
+          "label": "Até",
+          "hint": "Uma data AAAA-MM-DD ou uma ficha."
+        },
+        "supplierId": {
+          "label": "Fornecedor (id)"
+        },
+        "q": {
+          "label": "Procurar"
+        },
+        "take": {
+          "label": "Quantos"
+        }
+      }
+    },
+    "company_list_invoices": {
+      "title": "Ler faturas",
+      "description": "As faturas da empresa, a pagar ou a receber (no máximo 50).",
+      "fields": {
+        "direction": {
+          "label": "Direção"
+        },
+        "openOnly": {
+          "label": "Só as por pagar"
+        },
+        "overdue": {
+          "label": "Só as em atraso"
+        },
+        "take": {
+          "label": "Quantas"
+        }
+      }
+    },
+    "company_upcoming_payments": {
+      "title": "Próximos pagamentos",
+      "description": "Os salários, recibos e recorrentes por pagar nos próximos meses.",
+      "fields": {
+        "months": {
+          "label": "Meses à frente"
+        }
+      }
+    },
+    "company_stock_balance": {
+      "title": "Ler saldo do stock",
+      "description": "O saldo do stock (de um item ou de todos) numa data.",
+      "fields": {
+        "itemId": {
+          "label": "Item (id)",
+          "hint": "Vazio: todos os itens."
+        },
+        "asOf": {
+          "label": "Data",
+          "hint": "AAAA-MM-DD; vazio: hoje."
+        }
+      }
+    },
+    "company_time_tracking_pending": {
+      "title": "Horas por receber e por pagar",
+      "description": "O que os clientes ainda não pagaram e o que falta pagar às pessoas, do banco de horas."
+    },
+    "company_create_draft_payment": {
+      "title": "Criar pagamento em rascunho",
+      "description": "Cria um pagamento em rascunho, para alguém rever e concluir.",
+      "fields": {
+        "paymentType": {
+          "label": "Tipo"
+        },
+        "partyType": {
+          "label": "Contraparte"
+        },
+        "supplierId": {
+          "label": "Fornecedor (id)"
+        },
+        "amount": {
+          "label": "Valor"
+        },
+        "paymentDate": {
+          "label": "Data",
+          "hint": "AAAA-MM-DD; vazio: hoje."
+        },
+        "currencyId": {
+          "label": "Moeda (id)",
+          "hint": "Vazio: a da empresa."
+        },
+        "description": {
+          "label": "Descrição"
+        }
+      }
+    },
+    "project_next_from_column": {
+      "title": "Próxima tarefa de uma coluna",
+      "description": "A primeira tarefa da coluna (sem nenhuma, sai pelo «Vazio»).",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "stateId": {
+          "label": "Coluna"
+        }
+      }
+    },
+    "project_has_more_in_column": {
+      "title": "Há mais tarefas na coluna?",
+      "description": "Segue pelo «Sim» se a coluna ainda tem tarefas.",
+      "fields": {
+        "projectId": {
+          "label": "Projeto"
+        },
+        "stateId": {
+          "label": "Coluna"
+        }
+      }
+    },
+    "github_issue_create": {
+      "title": "Criar issue",
+      "description": "Abre uma issue no repositório.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "title": {
+          "label": "Título"
+        },
+        "body": {
+          "label": "Texto"
+        },
+        "labels": {
+          "label": "Etiquetas"
+        }
+      }
+    },
+    "github_issue_comment": {
+      "title": "Comentar issue",
+      "description": "Escreve um comentário numa issue ou num pull request.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "number": {
+          "label": "Número da issue",
+          "hint": "Um número ou uma ficha, como issue.number."
+        },
+        "body": {
+          "label": "Comentário"
+        }
+      }
+    },
+    "github_issue_close": {
+      "title": "Fechar issue",
+      "description": "Fecha uma issue (feita ou que não se vai fazer).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "number": {
+          "label": "Número da issue",
+          "hint": "Um número ou uma ficha, como issue.number."
+        },
+        "reason": {
+          "label": "Motivo"
+        }
+      }
+    },
+    "github_issue_reopen": {
+      "title": "Reabrir issue",
+      "description": "Volta a abrir uma issue fechada.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "number": {
+          "label": "Número da issue",
+          "hint": "Um número ou uma ficha, como issue.number."
+        }
+      }
+    },
+    "github_issue_get": {
+      "title": "Ler issue",
+      "description": "Lê uma issue (título, texto, etiquetas, estado).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "number": {
+          "label": "Número da issue",
+          "hint": "Um número ou uma ficha, como issue.number."
+        }
+      }
+    },
+    "github_issues_list": {
+      "title": "Listar issues",
+      "description": "As issues do repositório com os filtros.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "state": {
+          "label": "Estado"
+        },
+        "labels": {
+          "label": "Etiquetas"
+        },
+        "take": {
+          "label": "Quantas"
+        }
+      }
+    },
+    "github_pulls_list": {
+      "title": "Listar pull requests",
+      "description": "Os pull requests do repositório.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "state": {
+          "label": "Estado"
+        },
+        "take": {
+          "label": "Quantos"
+        }
+      }
+    },
+    "github_runs_list": {
+      "title": "Listar execuções do Actions",
+      "description": "As execuções do GitHub Actions (os builds e os testes).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repositório"
+        },
+        "status": {
+          "label": "Estado"
+        },
+        "branch": {
+          "label": "Ramo"
+        },
+        "take": {
+          "label": "Quantas"
+        }
+      }
+    },
+    "ai_text": {
+      "title": "Escrever com IA",
+      "description": "Pede um texto à IA (um resumo, uma resposta, uma descrição).",
+      "fields": {
+        "model": {
+          "label": "Modelo"
+        },
+        "prompt": {
+          "label": "Pedido"
+        },
+        "system": {
+          "label": "Instruções",
+          "hint": "Como deve responder (o tom, o formato)."
+        },
+        "maxTokens": {
+          "label": "Tamanho máximo",
+          "hint": "Em tokens, de 64 a 8000."
+        }
+      }
+    },
+    "ai_classify": {
+      "title": "Classificar com IA",
+      "description": "A IA escolhe uma das categorias; cada categoria é uma saída (senão, «Outro»).",
+      "fields": {
+        "model": {
+          "label": "Modelo"
+        },
+        "text": {
+          "label": "Texto"
+        },
+        "categories": {
+          "label": "Categorias",
+          "hint": "Cada uma é uma saída no quadro."
+        },
+        "instructions": {
+          "label": "Instruções",
+          "hint": "O que conta para cada categoria."
+        }
+      }
+    },
+    "ai_extract": {
+      "title": "Extrair com IA",
+      "description": "A IA tira do texto os campos pedidos (cada valor diz o que procurar).",
+      "fields": {
+        "model": {
+          "label": "Modelo"
+        },
+        "text": {
+          "label": "Texto"
+        },
+        "fields": {
+          "label": "Campos",
+          "hint": "O nome do campo e o que é, como «total: o valor a pagar»."
+        }
+      }
     }
   },
   "ports": {
     "out": "Seguinte",
     "yes": "Sim",
     "no": "Não",
-    "error": "Erro"
+    "error": "Erro",
+    "empty": "Vazio",
+    "item": "Item",
+    "other": "Outro",
+    "true": "Verdadeiro",
+    "false": "Falso"
   },
   "stepStatus": {
     "running": "A correr",
@@ -52,14 +638,16 @@
     "failed": "Falhou",
     "skipped": "Saltado",
     "interrupted": "Interrompido",
-    "pending": "À espera"
+    "pending": "À espera",
+    "waiting": "À espera"
   },
   "runStatus": {
     "queued": "Na fila",
     "running": "A correr",
     "succeeded": "Concluída",
     "failed": "Falhou",
-    "cancelled": "Cancelada"
+    "cancelled": "Cancelada",
+    "waiting": "À espera"
   },
   "runTrigger": {
     "manual": "Manual",
@@ -67,7 +655,21 @@
     "github": "GitHub",
     "githubBy": "GitHub · {{name}}",
     "retry": "Repetida",
-    "retryBy": "Repetida · {{name}}"
+    "retryBy": "Repetida · {{name}}",
+    "schedule": "Horário",
+    "scheduleBy": "Horário · {{name}}",
+    "interval": "Intervalo",
+    "intervalBy": "Intervalo · {{name}}",
+    "column": "Coluna do projeto",
+    "columnBy": "Coluna do projeto · {{name}}",
+    "subworkflow": "Outro workflow",
+    "subworkflowBy": "Outro workflow · {{name}}",
+    "error": "Falha de outro workflow",
+    "errorBy": "Falha de outro workflow · {{name}}",
+    "restart": "Recomeço",
+    "restartBy": "Recomeço · {{name}}",
+    "for_each": "Para cada",
+    "for_eachBy": "Para cada · {{name}}"
   },
   "roles": {
     "owner": "Owner",
@@ -96,6 +698,61 @@
       "author_is": "O autor é",
       "body_contains": "O texto contém",
       "is_draft": "É um rascunho"
+    },
+    "mode": {
+      "weekly": "Dias e horas",
+      "cron": "Cron",
+      "duration": "Um tempo",
+      "until": "Até uma data"
+    },
+    "unit": {
+      "minutes": "Minutos",
+      "hours": "Horas",
+      "days": "Dias"
+    },
+    "status": {
+      "succeeded": "Concluída",
+      "failed": "Falhada",
+      "restart": "Recomeçar",
+      "draft": "Rascunho",
+      "completed": "Concluído",
+      "cancelled": "Cancelado",
+      "success": "Com sucesso",
+      "failure": "Falhou",
+      "in_progress": "A correr",
+      "queued": "Na fila"
+    },
+    "onFail": {
+      "default": "Como nas definições",
+      "continue": "Seguir com o erro na saída"
+    },
+    "paymentType": {
+      "pay": "A pagar",
+      "receive": "A receber",
+      "internal_transfer": "Transferência interna"
+    },
+    "partyType": {
+      "supplier": "Fornecedor",
+      "customer": "Cliente",
+      "shareholder": "Sócio"
+    },
+    "direction": {
+      "payable": "A pagar",
+      "receivable": "A receber"
+    },
+    "level": {
+      "info": "Informação",
+      "warning": "Aviso",
+      "error": "Erro"
+    },
+    "state": {
+      "open": "Abertas",
+      "closed": "Fechadas",
+      "all": "Todas"
+    },
+    "reason": {
+      "completed": "Feita",
+      "not_planned": "Não se vai fazer"
     }
   },
   "tabs": {
@@ -160,13 +817,19 @@
     "companyInactive": "A empresa está desativada: o workflow só se vê e os gatilhos não disparam.",
     "problems_one": "Há {{count}} campo por preencher ou inválido no desenho.",
     "queueFull": "Este workflow chegou a {{limit}} execuções em fila: o gatilho do GitHub espera que avancem (nada se perde).",
-    "problems_other": "Há {{count}} campos por preencher ou inválidos no desenho."
+    "problems_other": "Há {{count}} campos por preencher ou inválidos no desenho.",
+    "disable": "Desligar",
+    "enable": "Ligar",
+    "duplicate": "Duplicar",
+    "duplicated": "Workflow duplicado",
+    "edit": "Editar",
+    "modes": "Editar ou ver as execuções",
+    "nextRun": "Próxima: {{date}}",
+    "runWithData": "Correr com dados"
   },
   "editor": {
-    "palette": "Passos",
-    "config": "Configuração do passo",
     "canvas": "Quadro do workflow",
-    "help": "Arrasta de uma porta para outro passo para os ligar; escolhe uma ligação e carrega em Delete para a tirar.",
+    "help": "Arrasta das bolinhas da direita para ligar um passo ao seguinte. A bolinha de baixo é a saída de erro. Para apagar uma ligação, clica nela e carrega em Delete.",
     "readOnly": "Só de leitura: precisas do papel de editor para mudar o desenho.",
     "unsaved": "Por guardar",
     "discard": "Descartar",
@@ -177,9 +840,19 @@
     "zoomIn": "Aproximar",
     "zoomOut": "Afastar",
     "fit": "Ver tudo",
-    "problem": "Falta configurar",
     "fieldProblem": "Preenche este campo (ou escolhe um válido).",
-    "paletteHint": "Carrega num para o juntar ao quadro"
+    "copyName": "{{name}} (cópia)",
+    "discardTitle": "Descartar as mudanças",
+    "discardConfirm": "Voltar ao desenho guardado? As mudanças por guardar perdem-se.",
+    "duplicateNode": "Duplicar",
+    "fieldMissing": "Falta «{{field}}».",
+    "minimap": "Mapa do quadro",
+    "problemsTitle": "Por preencher",
+    "warning": "Aviso",
+    "warningsTitle": "Avisos",
+    "warningsCount_one": "{{count}} aviso",
+    "warningsCount_other": "{{count}} avisos",
+    "problem": "Falta configurar"
   },
   "fields": {
     "name": "Nome",
@@ -194,7 +867,7 @@
     "title": "Título",
     "description": "Descrição",
     "externalId": "Tarefa ligada (id externo)",
-    "body": "Comentário",
+    "body": "Texto",
     "tokens": "Inserir:",
     "pickRepository": "Escolhe um repositório",
     "noRepositories": "Sem repositórios vigiados (Software → GitHub)",
@@ -202,7 +875,58 @@
     "pickProject": "Escolhe um projeto",
     "noProjects": "Sem projetos a que tenhas acesso",
     "defaultState": "A primeira coluna",
-    "labelsPlaceholder": "bug, urgente"
+    "labelsPlaceholder": "bug, urgente",
+    "sample": "Dados de exemplo",
+    "mode": "Modo",
+    "days": "Dias",
+    "times": "Horas",
+    "cron": "Expressão cron",
+    "amount": "Quantidade",
+    "unit": "Unidade",
+    "workflowId": "Workflow",
+    "items": "Lista",
+    "rules": "Regras",
+    "cases": "Casos",
+    "status": "Estado",
+    "message": "Mensagem",
+    "data": "Dados",
+    "wait": "Esperar",
+    "duration": "Duração",
+    "until": "Até",
+    "retries": "Novas tentativas",
+    "retryMinutes": "Minutos entre tentativas",
+    "timeoutSeconds": "Limite (segundos)",
+    "onFail": "Numa falha",
+    "model": "Modelo",
+    "categories": "Categorias",
+    "users": "Pessoas",
+    "prompt": "Pedido",
+    "text": "Texto",
+    "fields": "Campos",
+    "includeOwner": "Avisar o dono",
+    "level": "Nível",
+    "paymentType": "Tipo",
+    "partyType": "Contraparte",
+    "supplierId": "Fornecedor (id)",
+    "from": "Desde",
+    "to": "Até",
+    "q": "Procurar",
+    "take": "Quantos",
+    "direction": "Direção",
+    "openOnly": "Só os abertos",
+    "overdue": "Só em atraso",
+    "months": "Meses",
+    "itemId": "Item (id)",
+    "asOf": "Data",
+    "paymentDate": "Data",
+    "currencyId": "Moeda (id)",
+    "number": "Número",
+    "reason": "Motivo",
+    "branch": "Ramo",
+    "system": "Instruções",
+    "instructions": "Instruções",
+    "maxTokens": "Tamanho máximo",
+    "state": "Estado"
   },
   "runs": {
     "title": "Execuções",
@@ -225,7 +949,12 @@
     "triggerData": "Os dados do gatilho",
     "count_one": "{{count}} execução",
     "count_other": "{{count}} execuções",
-    "runTitle": "Execução"
+    "runTitle": "Execução",
+    "pick": "Escolhe uma execução na lista.",
+    "pickStep": "Escolhe um passo.",
+    "useData": "Simular com estes dados",
+    "waiting": "«{{name}}» está à espera.",
+    "waitingUntil": "«{{name}}» está à espera até {{date}}."
   },
   "versions": {
     "current": "atual",
@@ -238,7 +967,11 @@
     "title": "Versões",
     "subtitle": "As 30 últimas, da mais recente para trás",
     "currentTitle": "Versão atual",
-    "pastTitle": "Versão guardada"
+    "pastTitle": "Versão guardada",
+    "dirty": "Tens mudanças por guardar: voltar a uma versão deita-as fora.",
+    "empty": "Ainda não há versões.",
+    "restored": "Voltou-se à versão (fica como uma nova)",
+    "view": "Ver"
   },
   "members": {
     "intro": "Quem gere os workflows da empresa (e o dono) conta como owner sem estar na lista. Correr à mão também pede a permissão «Correr» do cargo.",
@@ -277,5 +1010,172 @@
     "subtitle": "O nome, a que pertence e como corre"
   },
   "moduleOffText": "Liga o módulo Workflows nos módulos da empresa para automatizar o que acontece no software e nos projetos.",
-  "notFoundText": "O workflow não existe ou já não o podes ver."
+  "notFoundText": "O workflow não existe ou já não o podes ver.",
+  "operators": {
+    "equals": "é igual a",
+    "not_equals": "é diferente de",
+    "contains": "contém",
+    "not_contains": "não contém",
+    "gt": "maior que",
+    "gte": "maior ou igual a",
+    "lt": "menor que",
+    "lte": "menor ou igual a",
+    "empty": "está vazio",
+    "not_empty": "não está vazio"
+  },
+  "toolbar": {
+    "add": "Acrescentar passo",
+    "edit": "Editar o desenho",
+    "more": "Simular e partilhar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "layout": "Arrumar",
+    "undoHint": "Desfazer (Ctrl+Z)",
+    "redoHint": "Refazer (Ctrl+Shift+Z ou Ctrl+Y)",
+    "layoutHint": "Arrumar os passos da esquerda para a direita"
+  },
+  "picker": {
+    "title": "Acrescentar passo",
+    "search": "Procurar um passo ou uma ação…",
+    "empty": "Nenhum passo com esse nome."
+  },
+  "simulate": {
+    "all": "Simular tudo",
+    "withData": "Simular com dados",
+    "hint": "Corre o desenho do editor sem escrever nada (as escritas fingem-se)",
+    "withDataHint": "Simular com os dados que escreveres",
+    "run": "Simular",
+    "running": "A simular…",
+    "done_one": "Simulação acabada: {{count}} passo.",
+    "done_other": "Simulação acabada: {{count}} passos.",
+    "failed_one": "Simulação com uma falha ({{count}} passo).",
+    "failed_other": "Simulação com uma falha ({{count}} passos).",
+    "clear": "Limpar",
+    "simulated": "Simulado (sem escrever)"
+  },
+  "runData": {
+    "title": "Correr com dados",
+    "simulateTitle": "Simular com dados",
+    "subtitle": "O gatilho manual entrega estes dados aos passos",
+    "json": "JSON",
+    "pairs": "Campo a campo",
+    "hint": "Os passos leem cada campo numa ficha, como {{example}}.",
+    "invalid": "Escreve um objeto JSON válido (e sem campos repetidos)."
+  },
+  "transfer": {
+    "export": "Exportar",
+    "import": "Importar",
+    "exportHint": "Descarregar o desenho e as definições num ficheiro JSON",
+    "importHint": "Trocar o desenho pelo de um ficheiro exportado",
+    "invalid": "O ficheiro não é um workflow exportado.",
+    "replaceTitle": "Importar o desenho",
+    "replaceConfirm_one": "Trocar o desenho atual pelo de «{{name}}» ({{count}} passo)? Fica por guardar até carregares em Guardar.",
+    "replaceConfirm_other": "Trocar o desenho atual pelo de «{{name}}» ({{count}} passos)? Fica por guardar até carregares em Guardar.",
+    "replace": "Trocar",
+    "replaced": "Desenho importado (por guardar)",
+    "imported": "Workflow «{{name}}» importado"
+  },
+  "summary": {
+    "rules_one": "{{count}} regra",
+    "rules_other": "{{count}} regras",
+    "cases_one": "{{count}} caso",
+    "cases_other": "{{count}} casos",
+    "people_one": "{{count}} pessoa",
+    "people_other": "{{count}} pessoas",
+    "fields_one": "{{count}} campo",
+    "fields_other": "{{count}} campos"
+  },
+  "ndv": {
+    "input": "Entrada",
+    "params": "Parâmetros",
+    "output": "Saída",
+    "noInput": "Liga um passo antes deste para usar os dados dele.",
+    "triggerInput": "O gatilho é o primeiro passo: não recebe nada.",
+    "dragHint": "Arrasta uma ficha para um campo ou usa o «Inserir dados».",
+    "noSample": "Simula para ver os campos que dá.",
+    "simulateHere": "Simular até aqui",
+    "simulateHint": "Corre os passos até este, sem escrever nada.",
+    "noOutput": "Ainda sem saída: simula para a ver.",
+    "notReached": "A simulação não chegou a este passo.",
+    "goes": "Segue por «{{port}}»"
+  },
+  "params": {
+    "insertData": "Inserir dados",
+    "nothing": "Este passo não tem nada para configurar.",
+    "invalidJson": "JSON inválido.",
+    "required": "Obrigatório.",
+    "between": "Entre {{min}} e {{max}}.",
+    "yes": "Sim",
+    "no": "Não",
+    "remove": "Tirar",
+    "left": "Valor",
+    "right": "Comparar com",
+    "addRule": "Acrescentar regra",
+    "addCase": "Acrescentar caso",
+    "caseName": "Nome do caso (a saída)",
+    "caseDefault": "caso",
+    "addTime": "Acrescentar hora",
+    "addField": "Acrescentar campo",
+    "addCategory": "Acrescentar categoria",
+    "categoryDefault": "categoria",
+    "key": "Campo",
+    "value": "Valor",
+    "cronPresets": "Exemplos",
+    "invalidCron": "Expressão cron inválida (cinco campos).",
+    "pickWorkflow": "Escolhe um workflow",
+    "noWorkflows": "Não há outros workflows",
+    "addPerson": "Acrescentar pessoa",
+    "noMembers": "Sem membros",
+    "unknownMember": "Membro que saiu",
+    "noGithubRepos": "Sem repositórios do GitHub",
+    "pickProjectFirst": "Escolhe primeiro o projeto",
+    "match": {
+      "all": "Todas",
+      "any": "Qualquer uma"
+    },
+    "units": {
+      "seconds": "segundos",
+      "minutes": "minutos",
+      "hours": "horas",
+      "days": "dias"
+    },
+    "weekdays": {
+      "0": "Segunda",
+      "1": "Terça",
+      "2": "Quarta",
+      "3": "Quinta",
+      "4": "Sexta",
+      "5": "Sábado",
+      "6": "Domingo"
+    },
+    "weekdaysShort": {
+      "0": "Seg",
+      "1": "Ter",
+      "2": "Qua",
+      "3": "Qui",
+      "4": "Sex",
+      "5": "Sáb",
+      "6": "Dom"
+    },
+    "cron": {
+      "everyHour": "De hora a hora",
+      "everyDay": "Todos os dias às 9h",
+      "weekdays": "Dias úteis às 9h",
+      "monday": "Às segundas às 9h",
+      "monthly": "Dia 1 às 9h"
+    },
+    "any": "Qualquer",
+    "advanced": "Tentativas e limites"
+  },
+  "models": {
+    "claude-sonnet-5-5": "Claude Sonnet (equilibrado)",
+    "claude-haiku-5-5": "Claude Haiku (rápido)",
+    "claude-opus-5-5": "Claude Opus (o mais capaz)"
+  },
+  "warnings": {
+    "unreachable": "Não se chega a este passo a partir do gatilho.",
+    "for_each_no_item": "O «Para cada» não tem a saída «Item» ligada.",
+    "token_not_upstream": "A ficha {{token}} lê o passo {{source}}, que pode ainda não ter corrido (fica vazia).",
+    "no_steps": "O workflow só tem o gatilho: acrescenta um passo."
+  }
 }

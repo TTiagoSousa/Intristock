@@ -30,10 +30,20 @@ export async function setWorkflowEnabled(
   if (workflow.enabled !== enabled) {
     const graph = graphOf(workflow);
     if (enabled)
-      await assertActionsAllowed(userId, companyId, graph, true, deps);
+      await assertActionsAllowed(
+        userId,
+        companyId,
+        graph,
+        true,
+        deps,
+        undefined,
+        workflowId,
+      );
     const data: Prisma.CompanyWorkflowUncheckedUpdateInput = {
       enabled,
       triggerVersion: { increment: 1 },
+      // Um horário calcula a próxima volta a partir de agora (nada das que passaram)
+      nextRunAt: null,
       ...(enabled ? { triggerState: initialTriggerState(graph) } : {}),
     };
     await deps.workflowRepository.updateWorkflow(workflowId, data);

@@ -1,16 +1,20 @@
 import type { PointerEvent as React_Pointer_Event } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ERROR_PORT, type Node_Type, type Workflow_Node } from '../../../../Hooks/Workflows/workflowTypes';
-import * as Icon from '../../../../Imports/icons';
 import type { Node_Status } from './Workflow_Canvas';
-import { NODE_HEIGHT, NODE_WIDTH, isTrigger, outputPorts, typeKey } from './workflowFormat';
+import Node_Icon from './Node_Icon';
+import { NODE_WIDTH, isTrigger, nodeHeight, typeKey } from './workflowFormat';
 
 interface Workflow_Node_Card_Props {
   node: Workflow_Node;
   type: Node_Type | undefined;
+  ports: string[];
+  subtitle: string;
   selected: boolean;
   status?: Node_Status;
-  problem: boolean;
+  simulated: boolean;
+  problems: string[];
+  warnings: string[];
   readOnly: boolean;
   // Está a desenhar-se uma ligação e este nó pode recebê-la
   connecting: boolean;
@@ -18,58 +22,77 @@ interface Workflow_Node_Card_Props {
   onPortPointerDown: (event: React_Pointer_Event, port: string) => void;
 }
 
-const APP_ICONS = { core: Icon.Workflow, github: Icon.Code, projects: Icon.Board };
-
-/** Um nó no quadro: o ícone da app, o nome, o tipo, o estado numa execução e as portas. */
+/**
+ * Um nó no quadro: o ícone, o nome, o que faz, o estado numa execução ou numa
+ * simulação, os problemas e os avisos (com o texto ao passar) e as portas — as de
+ * saída à direita (uma por caso ou categoria), a de erro em baixo.
+ */
 const Workflow_Node_Card = ({
   node,
   type,
+  ports,
+  subtitle,
   selected,
   status,
-  problem,
+  simulated,
+  problems,
+  warnings,
   readOnly,
   connecting,
   onPointerDown,
   onPortPointerDown,
 }: Workflow_Node_Card_Props) => {
   const { t } = useTranslation();
-  const App_Icon = APP_ICONS[type?.app ?? 'core'];
-  const ports = outputPorts(type);
   const trigger = isTrigger(node.type);
-  const typeLabel = t(`workflows.nodes.${typeKey(node.type)}.label`, { defaultValue: node.type });
+  const key = typeKey(node.type);
+  const typeLabel = t(`workflows.nodes.${key}.title`, { defaultValue: node.type });
+  const portLabel = (port: string) => t(`workflows.ports.${port}`, { defaultValue: port });
 
   return (
     <div
       className={[
         'Workflow_Node',
-        `Category_${type?.category ?? 'logic'}`,
+        `Category_${type?.category ?? 'flow'}`,
         selected ? 'Selected' : '',
         status ? `Status_${status}` : '',
-        problem ? 'Has_Problem' : '',
+        simulated ? 'Simulated' : '',
+        problems.length ? 'Has_Problem' : '',
         connecting ? 'Can_Receive' : '',
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ left: node.x, top: node.y, width: NODE_WIDTH, height: NODE_HEIGHT }}
+      style={{ left: node.x, top: node.y, width: NODE_WIDTH, height: nodeHeight(ports.length) }}
       data-node-id={node.id}
       onPointerDown={onPointerDown}
     >
       {!trigger && <span className="Workflow_Port Input" aria-hidden="true" />}
-      <span className="Workflow_Node_Icon" aria-hidden="true">
-        <App_Icon />
-      </span>
+      <Node_Icon type={node.type} definition={type} />
       <span className="Workflow_Node_Text">
         <span className="Workflow_Node_Name">{node.name || typeLabel}</span>
-        <span className="Workflow_Node_Type">{typeLabel}</span>
+        <span className="Workflow_Node_Type">{subtitle || typeLabel}</span>
       </span>
-      {problem && (
-        <span
-          className="Workflow_Node_Badge"
-          role="img"
-          aria-label={t('workflows.editor.problem')}
-          title={t('workflows.editor.problem')}
-        >
-          !
+      {(problems.length > 0 || warnings.length > 0) && (
+        <span className="Workflow_Node_Badges">
+          {problems.length > 0 && (
+            <span
+              className="Workflow_Node_Badge"
+              role="img"
+              aria-label={t('workflows.editor.problem')}
+              title={`${t('workflows.editor.problem')}:\n${problems.join('\n')}`}
+            >
+              !
+            </span>
+          )}
+          {warnings.length > 0 && (
+            <span
+              className="Workflow_Node_Badge Warning"
+              role="img"
+              aria-label={t('workflows.editor.warning')}
+              title={`${t('workflows.editor.warning')}:\n${warnings.join('\n')}`}
+            >
+              ?
+            </span>
+          )}
         </span>
       )}
       {status && status !== 'pending' && (
@@ -77,18 +100,24 @@ const Workflow_Node_Card = ({
           className="Workflow_Node_Status"
           role="img"
           aria-label={t(`workflows.stepStatus.${status}`)}
-          title={t(`workflows.stepStatus.${status}`)}
+          title={
+            simulated
+              ? `${t(`workflows.stepStatus.${status}`)} · ${t('workflows.simulate.simulated')}`
+              : t(`workflows.stepStatus.${status}`)
+          }
         />
       )}
       {ports.map((port, index) => (
         <span
           key={port}
-          className={`Workflow_Port Output Port_${port}${readOnly ? '' : ' Connectable'}`}
+          className={`Workflow_Port Output Port_${['out', 'yes', 'no', 'true', 'false'].includes(port) ? port : 'case'}${
+            readOnly ? '' : ' Connectable'
+          }`}
           style={{ top: `${((index + 1) / (ports.length + 1)) * 100}%` }}
-          title={t(`workflows.ports.${port}`)}
+          title={portLabel(port)}
           onPointerDown={(event) => onPortPointerDown(event, port)}
         >
-          {port !== 'out' && <span className="Workflow_Port_Label">{t(`workflows.ports.${port}`)}</span>}
+          {port !== 'out' && <span className="Workflow_Port_Label">{portLabel(port)}</span>}
         </span>
       ))}
       {type?.errorPort && (

@@ -17,8 +17,10 @@ export const commentKeyOf = (originRunId: string, nodeId: string) =>
  */
 export const projectComment: NodeDefinition = {
   type: 'project.comment',
-  category: 'project',
+  category: 'projects',
   app: 'projects',
+  modules: ['projects'],
+  sideEffects: true,
   ports: ['out'],
   config: [
     { key: 'projectId', kind: 'project', required: true },

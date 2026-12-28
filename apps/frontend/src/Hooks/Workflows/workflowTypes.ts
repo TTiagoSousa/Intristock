@@ -3,11 +3,12 @@
 export type Workflow_Role = 'owner' | 'editor' | 'runner' | 'viewer';
 export const WORKFLOW_ROLES: Workflow_Role[] = ['owner', 'editor', 'runner', 'viewer'];
 
-export type Run_Status = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+/** `waiting`: um passo de espera (o `wait`) ou um subworkflow que ainda não acabou. */
+export type Run_Status = 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
 export const RUN_STATUSES: Run_Status[] = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 
 /** `interrupted`: o servidor reiniciou a meio do passo (corre outra vez quando a execução continua). */
-export type Step_Status = 'running' | 'succeeded' | 'failed' | 'skipped' | 'interrupted';
+export type Step_Status = 'running' | 'waiting' | 'succeeded' | 'failed' | 'skipped' | 'interrupted';
 
 export const ERROR_PORT = 'error';
 
@@ -79,6 +80,10 @@ export interface Workflow_Detail {
   maxParallel: number;
   settings: Workflow_Settings;
   problems: { nodeId: string; field: string }[];
+  /** Os avisos do desenho (um passo solto, um ciclo, uma porta sem ligação…): não impedem guardar. */
+  warnings?: Graph_Warning[];
+  /** A próxima volta de um gatilho com horário (`schedule`, `interval`). */
+  nextRunAt?: string | null;
   /** O aviso do gatilho (`queue_full`: a fila estava cheia e o gatilho espera). */
   triggerWarning: { kind: string; limit: number | null; at: string | null } | null;
   createdBy: Workflow_User;
@@ -90,8 +95,31 @@ export interface Workflow_Detail {
   can: { edit: boolean; run: boolean; history: boolean; manage: boolean };
 }
 
+/** Os tipos de campo (o mesmo que o `ConfigFieldKind` do backend, `workflow/nodes/nodeTypes.ts`). */
 export type Config_Field_Kind =
-  'text' | 'textarea' | 'select' | 'repository' | 'project' | 'state' | 'labels' | 'priority';
+  | 'text'
+  | 'textarea'
+  | 'select'
+  | 'repository'
+  | 'project'
+  | 'state'
+  | 'labels'
+  | 'priority'
+  | 'number'
+  | 'boolean'
+  | 'json'
+  | 'duration'
+  | 'times'
+  | 'days'
+  | 'cron'
+  | 'fields'
+  | 'rules'
+  | 'cases'
+  | 'workflow'
+  | 'users'
+  | 'githubRepo'
+  | 'model'
+  | 'categories';
 
 export interface Config_Field {
   key: string;
@@ -102,16 +130,39 @@ export interface Config_Field {
   default?: unknown;
   dependsOn?: string;
   maxLength?: number;
+  /** Num `number`: os limites. */
+  min?: number;
+  max?: number;
+  /** Só se mostra quando o campo `key` tem um destes valores. */
+  showIf?: { key: string; equals: unknown[] };
 }
+
+/** Os grupos da paleta, por esta ordem. */
+export type Node_Category = 'trigger' | 'flow' | 'company' | 'projects' | 'github' | 'ai';
+export const NODE_CATEGORIES: Node_Category[] = ['trigger', 'flow', 'company', 'projects', 'github', 'ai'];
+
+export type Node_App = 'core' | 'company' | 'projects' | 'github' | 'ai';
 
 export interface Node_Type {
   type: string;
-  category: 'trigger' | 'logic' | 'project';
-  app: 'core' | 'github' | 'projects';
+  category: Node_Category;
+  app: Node_App;
   ports: string[];
   errorPort: boolean;
-  trigger: 'manual' | 'github_issue' | 'github_pr' | null;
+  /** A chave da configuração cuja lista dá portas a mais (os casos de um `switch`, as categorias). */
+  portsFrom?: string;
+  trigger: string | null;
+  /** Escreve fora do workflow (uma tarefa, um aviso, o GitHub): numa simulação finge-se. */
+  sideEffects?: boolean;
   config: Config_Field[];
+}
+
+/** Um aviso do desenho, do backend (o texto faz-se no ecrã por `workflows.warnings.<code>`). */
+export interface Graph_Warning {
+  nodeId?: string | null;
+  code?: string;
+  message?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface Workflow_Options {
@@ -126,13 +177,19 @@ export interface Workflow_Options {
   software: { id: string; name: string }[];
   users: Workflow_User[];
   ownerId: string;
+  /** Os outros workflows da empresa (o campo `workflow`, um subworkflow). */
+  workflows?: { id: string; name: string }[];
+  /** Os membros da empresa (o campo `users`). */
+  members?: { id: string; name?: string; fullName?: string; email?: string | null }[];
+  /** Os repositórios ligados ao GitHub (o campo `githubRepo`). */
+  githubRepos?: { id: string; fullName: string }[];
 }
 
 export interface Run_Summary {
   id: string;
   workflow: { id: string; name: string };
   status: Run_Status;
-  trigger: 'manual' | 'github' | 'retry';
+  trigger: string;
   error: string | null;
   startedAt: string;
   finishedAt: string | null;
@@ -160,13 +217,15 @@ export interface Run_Step {
   error: string | null;
   startedAt: string;
   finishedAt: string | null;
+  /** Um passo de espera: até quando. */
+  waitUntil?: string | null;
 }
 
 export interface Run_Detail {
   id: string;
   workflowId: string;
   status: Run_Status;
-  trigger: 'manual' | 'github' | 'retry';
+  trigger: string;
   triggerData: Record<string, unknown> | null;
   triggeredBy: Workflow_User | null;
   graph: { nodes: Workflow_Node[]; edges: Workflow_Edge[] };
@@ -187,4 +246,26 @@ export interface Workflow_Version {
   settings: Workflow_Settings;
 }
 
-export const isActiveRun = (status: Run_Status) => status === 'queued' || status === 'running';
+export const isActiveRun = (status: Run_Status) => status === 'queued' || status === 'running' || status === 'waiting';
+
+/** Um passo de uma simulação (`POST …/:workflowId/simulate`): as escritas não acontecem (`simulated`). */
+export interface Simulation_Step {
+  nodeId: string;
+  status: Step_Status;
+  port: string | null;
+  output: unknown;
+  error: string | null;
+  simulated: boolean;
+}
+
+export interface Simulation_Result {
+  steps: Simulation_Step[];
+  warnings: (Graph_Warning | string)[];
+}
+
+/** O ficheiro de um workflow exportado (e o que se importa). */
+export interface Workflow_Transfer {
+  name: string;
+  graph: { nodes: Workflow_Node[]; edges: Workflow_Edge[] };
+  settings?: Partial<Workflow_Settings>;
+}

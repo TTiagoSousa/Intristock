@@ -94,7 +94,7 @@ const Workflow_Form_Popover = ({ types, options, onClose, onCreate }: Workflow_F
             onChange={(value) => setTrigger(String(value))}
             options={types
               .filter((type) => type.category === 'trigger')
-              .map((type) => ({ value: type.type, label: t(`workflows.nodes.${typeKey(type.type)}.label`) }))}
+              .map((type) => ({ value: type.type, label: t(`workflows.nodes.${typeKey(type.type)}.title`, { defaultValue: type.type }) }))}
           />
         </div>
         {options.software.length > 0 && (

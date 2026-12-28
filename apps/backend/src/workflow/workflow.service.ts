@@ -2,9 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { PrismaCompanyProjectRepository } from 'src/company-project/repositories/prisma/prisma-company-project-repository';
 import { PrismaWorkflowRepository } from './repositories/prisma/prisma-workflow-repository';
+import { WorkflowNodeDepsService } from './engine/workflow-node-deps.service';
 import {
   AddWorkflowMemberDto,
   CreateWorkflowDto,
+  ImportWorkflowDto,
+  SimulateWorkflowDto,
   UpdateWorkflowDto,
   UpdateWorkflowMemberDto,
   WorkflowListQueryDto,
@@ -31,6 +34,8 @@ import { addWorkflowMember } from './helpers/addWorkflowMember';
 import { updateWorkflowMember } from './helpers/updateWorkflowMember';
 import { removeWorkflowMember } from './helpers/removeWorkflowMember';
 import { findWorkflowOptions } from './helpers/findWorkflowOptions';
+import { simulateWorkflow } from './helpers/simulateWorkflow';
+import { importWorkflow } from './helpers/importWorkflow';
 
 /** Os workflows de uma empresa (módulo `workflows`): cada rota passa ao helper dela. */
 @Injectable()
@@ -41,6 +46,7 @@ export class WorkflowService {
     companyRepository: PrismaCompanyRepository,
     workflowRepository: PrismaWorkflowRepository,
     projectRepository: PrismaCompanyProjectRepository,
+    private readonly nodeDeps: WorkflowNodeDepsService,
   ) {
     this.deps = { companyRepository, workflowRepository, projectRepository };
   }
@@ -94,8 +100,33 @@ export class WorkflowService {
     return deleteWorkflow(userId, companyId, workflowId, this.deps);
   }
 
-  run(userId: string, companyId: string, workflowId: string) {
-    return runWorkflowNow(userId, companyId, workflowId, this.deps);
+  run(
+    userId: string,
+    companyId: string,
+    workflowId: string,
+    data?: Record<string, unknown>,
+  ) {
+    return runWorkflowNow(userId, companyId, workflowId, this.deps, data);
+  }
+
+  simulate(
+    userId: string,
+    companyId: string,
+    workflowId: string,
+    dto: SimulateWorkflowDto,
+  ) {
+    return simulateWorkflow(
+      userId,
+      companyId,
+      workflowId,
+      dto,
+      this.deps,
+      this.nodeDeps.deps,
+    );
+  }
+
+  import(userId: string, companyId: string, dto: ImportWorkflowDto) {
+    return importWorkflow(userId, companyId, dto, this.deps);
   }
 
   companyRuns(userId: string, companyId: string, query: WorkflowRunsQueryDto) {

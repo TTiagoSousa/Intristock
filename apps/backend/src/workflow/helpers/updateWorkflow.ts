@@ -20,7 +20,8 @@ import { findWorkflowDetail } from './findWorkflowDetail';
  * versão (ficam as 30 últimas). O desenho valida-se sempre (e o que os passos novos ou
  * mudados fazem tem de ser permitido a quem guarda; os outros ficam de quem os guardou,
  * `settings.nodeAuthors`, visto outra vez ao correr); ligado, tem de estar completo.
- * Mudar o gatilho de um ligado recomeça-o de agora.
+ * Mudar o gatilho de um ligado recomeça-o de agora (e a próxima volta de um horário
+ * calcula-se outra vez).
  */
 export async function updateWorkflow(
   userId: string,
@@ -52,6 +53,7 @@ export async function updateWorkflow(
       workflow.enabled,
       deps,
       current,
+      workflowId,
     );
   }
 
@@ -102,6 +104,8 @@ export async function updateWorkflow(
   if (graph && workflow.enabled && triggerKey(graph) !== triggerKey(current)) {
     data.triggerState = initialTriggerState(graph);
     data.triggerVersion = { increment: 1 };
+    // O agendador calcula a próxima volta do horário novo
+    data.nextRunAt = null;
   }
 
   const saved = graph ?? current;

@@ -86,6 +86,16 @@ export const CLOUDFLARE_PROVIDERS: ApiProvider[] = [
   },
 ];
 
+// A IA rápida dos workflows (escrever, resumir, classificar, extrair): a Messages API da Anthropic
+export const ANTHROPIC_PROVIDERS: ApiProvider[] = [
+  {
+    id: 'anthropic',
+    label: 'Anthropic (Claude)',
+    defaultUrl: 'https://api.anthropic.com/v1',
+    docsUrl: 'https://platform.claude.com/settings/keys',
+  },
+];
+
 export type ApiKind =
   | 'currency'
   | 'country'
@@ -93,7 +103,8 @@ export type ApiKind =
   | 'exchange'
   | 'abusech'
   | 'otx'
-  | 'cloudflare';
+  | 'cloudflare'
+  | 'anthropic';
 
 // Todas, pela ordem em que se gravam e testam
 export const API_KINDS: ApiKind[] = [
@@ -104,6 +115,7 @@ export const API_KINDS: ApiKind[] = [
   'abusech',
   'otx',
   'cloudflare',
+  'anthropic',
 ];
 
 export const PROVIDERS_BY_KIND: Record<ApiKind, ApiProvider[]> = {
@@ -114,6 +126,7 @@ export const PROVIDERS_BY_KIND: Record<ApiKind, ApiProvider[]> = {
   abusech: ABUSECH_PROVIDERS,
   otx: OTX_PROVIDERS,
   cloudflare: CLOUDFLARE_PROVIDERS,
+  anthropic: ANTHROPIC_PROVIDERS,
 };
 
 // O que se diz quando a API ainda não foi configurada
@@ -125,6 +138,7 @@ export const API_LABEL: Record<ApiKind, string> = {
   abusech: 'do abuse.ch',
   otx: 'do AlienVault OTX',
   cloudflare: 'do Cloudflare Radar',
+  anthropic: 'da Anthropic',
 };
 
 /** Se o fornecedor escolhido pede chave (sem fornecedor guardado, o primeiro). */

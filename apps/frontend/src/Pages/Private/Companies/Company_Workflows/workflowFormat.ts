@@ -14,15 +14,21 @@ export const isTrigger = (type: string) => type.startsWith('trigger.');
 /** As portas de saída de um tipo (sem a de erro). */
 export const outputPorts = (type: Node_Type | undefined) => type?.ports ?? ['out'];
 
+/** A altura de um nó: cresce com as portas para elas não ficarem umas em cima das outras. */
+export const nodeHeight = (portCount: number) => Math.max(NODE_HEIGHT, (portCount + 1) * 20);
+
 /** Onde fica cada porta de um nó: as de saída à direita, a de erro em baixo, a entrada à esquerda. */
-export const portPoint = (node: Workflow_Node, type: Node_Type | undefined, port: string) => {
-  if (port === ERROR_PORT) return { x: node.x + NODE_WIDTH / 2, y: node.y + NODE_HEIGHT };
-  const ports = outputPorts(type);
+export const portPoint = (node: Workflow_Node, ports: string[], port: string) => {
+  const height = nodeHeight(ports.length);
+  if (port === ERROR_PORT) return { x: node.x + NODE_WIDTH / 2, y: node.y + height };
   const index = Math.max(0, ports.indexOf(port));
-  return { x: node.x + NODE_WIDTH, y: node.y + (NODE_HEIGHT * (index + 1)) / (ports.length + 1) };
+  return { x: node.x + NODE_WIDTH, y: node.y + (height * (index + 1)) / (ports.length + 1) };
 };
 
-export const inputPoint = (node: Workflow_Node) => ({ x: node.x, y: node.y + NODE_HEIGHT / 2 });
+export const inputPoint = (node: Workflow_Node, ports: string[] = ['out']) => ({
+  x: node.x,
+  y: node.y + nodeHeight(ports.length) / 2,
+});
 
 /** A curva de uma ligação: para a direita das portas normais, para baixo da de erro. */
 export const edgePath = (from: { x: number; y: number }, to: { x: number; y: number }, down = false) => {

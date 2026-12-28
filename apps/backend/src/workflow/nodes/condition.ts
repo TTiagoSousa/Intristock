@@ -8,7 +8,7 @@ import { NodeDefinition } from './nodeTypes';
 /** Compara a issue ou o PR do gatilho e segue por `yes` ou por `no`. */
 export const condition: NodeDefinition = {
   type: 'condition',
-  category: 'logic',
+  category: 'flow',
   app: 'core',
   ports: ['yes', 'no'],
   config: [

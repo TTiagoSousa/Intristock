@@ -1,7 +1,8 @@
 import { nextLinkUrl } from './nextLinkUrl';
 
 // A API REST do GitHub: o token como Bearer, a versão fixada e as listas às páginas pelo
-// cabeçalho `Link` (`rel="next"`). Só se escreve numa issue (fechar e reabrir, `githubPatch`).
+// cabeçalho `Link` (`rel="next"`). Escreve-se nas issues (fechar e reabrir, `githubPatch`; criar e
+// comentar, `githubPost`, os passos dos workflows).
 const API_URL = 'https://api.github.com';
 const API_VERSION = '2022-11-28';
 const TIMEOUT_MS = 20_000;
@@ -123,6 +124,20 @@ export async function githubPatch<T>(
   body: Record<string, unknown>,
 ): Promise<T> {
   const response = await send(token, urlOf(path), { method: 'PATCH', body });
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new GithubError(GITHUB_UNREACHABLE, response.status);
+  }
+}
+
+/** Cria um objeto (uma issue, um comentário) e devolve-o como o GitHub o deixou. */
+export async function githubPost<T>(
+  token: string,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<T> {
+  const response = await send(token, urlOf(path), { method: 'POST', body });
   try {
     return (await response.json()) as T;
   } catch {

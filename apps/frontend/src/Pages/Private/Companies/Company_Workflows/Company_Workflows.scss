@@ -1,7 +1,7 @@
 @use '../../../../Styles/Fonts.scss' as Font;
 
-// Os workflows da empresa: a lista, o editor (o quadro, a paleta e o painel do nó), as
-// execuções, as versões, os membros e as definições. As cascas (cartões, cabeçalhos,
+// Os workflows da empresa: a lista, o editor (o quadro, as ferramentas, os painéis e o
+// passo aberto), as execuções, as versões, os membros e as definições. As cascas (cartões, cabeçalhos,
 // tabelas, filtros, separadores) vêm do Styles/; aqui só o que é dos workflows, e as
 // cores pelos tokens `workflow-*`.
 
@@ -76,144 +76,6 @@
     border-color: var(--workflow-danger-border);
     background-color: var(--workflow-danger-background);
   }
-}
-
-// O botão de um cabeçalho de cartão do tamanho dele (o .Card_Header_Action estica a 150)
-.Workflow_Header_Action {
-  min-width: 0;
-}
-
-// --- o editor ---------------------------------------------------------------
-// Três cartões lado a lado: os passos, o quadro (com o cabeçalho e as ações) e o
-// passo escolhido. Ocupam a altura que sobra da página.
-
-.Workflow_Editor {
-  display: flex;
-  gap: 16px;
-  min-height: 560px;
-  height: calc(100vh - 260px);
-}
-
-.Workflow_Palette,
-.Workflow_Config {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.Workflow_Palette {
-  width: 240px;
-}
-
-.Workflow_Config {
-  width: 340px;
-}
-
-.Workflow_Palette_Body,
-.Workflow_Config_Body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-
-.Workflow_Palette_Group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.Workflow_Palette_Heading {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--text-2);
-}
-
-.Workflow_Palette_Item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background-color: var(--workflow-node-background);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast),
-    background-color var(--dur-fast);
-
-  &:hover {
-    border-color: var(--line-strong);
-    background-color: var(--surface-2);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-}
-
-.Workflow_Palette_Text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.Workflow_Palette_Name {
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.Workflow_Palette_Hint {
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: var(--text-3);
-}
-
-.Workflow_Editor_Main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-
-  // O quadro encosta às bordas do cartão, por baixo do cabeçalho
-  .Workflow_Canvas {
-    border: none;
-    border-radius: 0 0 calc(var(--border-radius) - 1px) calc(var(--border-radius) - 1px);
-  }
-}
-
-.Workflow_Editor_Actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-// O título e a explicação do passo encolhem; o × fica sempre na mesma linha
-.Workflow_Config .Card_Header {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-
-  .Card_Header_Text {
-    flex: 1;
-  }
-}
-
-.Workflow_Config_Close {
-  flex: none;
-  margin: -4px -6px 0 0;
 }
 
 .Workflow_Field {
@@ -318,6 +180,9 @@
   &.Port_error {
     --edge: var(--workflow-port-error);
   }
+  &.Port_case {
+    --edge: var(--workflow-category-flow);
+  }
 
   .Workflow_Edge_Line {
     fill: none;
@@ -371,7 +236,7 @@
 // Os botões do zoom num cartãozinho no canto, por cima dos pontos
 .Workflow_Canvas_Controls {
   position: absolute;
-  right: 12px;
+  left: 12px;
   bottom: 12px;
   display: flex;
   gap: 2px;
@@ -410,13 +275,6 @@
     cursor: default;
   }
 
-  &.Category_trigger {
-    --category: var(--workflow-category-trigger);
-  }
-  &.Category_project {
-    --category: var(--workflow-category-project);
-  }
-
   &.Selected {
     border-color: var(--workflow-node-selected);
     border-left-color: var(--category);
@@ -448,12 +306,6 @@
     height: 16px;
   }
 
-  .Workflow_Palette_Item.Category_logic & {
-    --category: var(--workflow-category-logic);
-  }
-  .Workflow_Palette_Item.Category_project & {
-    --category: var(--workflow-category-project);
-  }
 }
 
 .Workflow_Node_Text {
@@ -517,6 +369,12 @@
   .Status_interrupted & {
     background-color: var(--workflow-status-interrupted);
   }
+  .Status_waiting & {
+    background-color: var(--workflow-status-running);
+  }
+  .Status_skipped & {
+    display: none;
+  }
 }
 
 .Workflow_Port {
@@ -554,6 +412,9 @@
   &.Port_no {
     --port: var(--workflow-port-no);
   }
+  &.Port_case {
+    --port: var(--workflow-category-flow);
+  }
 
   &.Connectable {
     cursor: crosshair;
@@ -580,12 +441,6 @@
 }
 
 // --- as execuções -----------------------------------------------------------
-
-.Workflow_Runs_Tab {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 
 .Workflow_Run_Subject {
   max-width: 460px;
@@ -779,71 +634,6 @@
 
 // --- as versões, os membros e as definições ---------------------------------
 
-.Workflow_Versions {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.Workflow_Versions_Card {
-  flex: none;
-  width: 280px;
-}
-
-.Workflow_Versions_List {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px;
-  max-height: 520px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-
-// Como os itens do menu: fundo ao passar e o escolhido em azul claro
-.Workflow_Version_Item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  font-size: var(--text-xs);
-  transition: background-color var(--dur-fast);
-
-  &:hover {
-    background-color: var(--surface-2);
-  }
-
-  &.Active {
-    background-color: var(--accent-soft);
-  }
-}
-
-.Workflow_Version_Date {
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-
-.Workflow_Version_Preview {
-  flex: 1;
-  min-width: 0;
-
-  .Workflow_Run_Canvas {
-    height: 460px;
-
-    .Workflow_Canvas {
-      border: none;
-      border-radius: 0 0 calc(var(--border-radius) - 1px) calc(var(--border-radius) - 1px);
-    }
-  }
-}
-
 .Workflow_Role_Col {
   width: 200px;
 }
@@ -886,35 +676,1172 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .Workflow_Editor {
+
+// --- as categorias (o nó, o ícone, o mapa pequeno) ---------------------------
+
+.Category_trigger {
+  --category: var(--workflow-category-trigger);
+}
+.Category_flow,
+.Category_logic {
+  --category: var(--workflow-category-flow);
+}
+.Category_company {
+  --category: var(--workflow-category-company);
+}
+.Category_projects,
+.Category_project {
+  --category: var(--workflow-category-projects);
+}
+.Category_github {
+  --category: var(--workflow-category-github);
+}
+.Category_ai {
+  --category: var(--workflow-category-ai);
+}
+
+.Workflow_Node {
+  &.Simulated {
+    border-style: dashed;
+    border-left-style: solid;
+  }
+
+  &.Has_Problem {
+    border-color: var(--workflow-problem);
+    border-left-color: var(--category);
+  }
+
+  &.Status_skipped {
+    opacity: 0.55;
+  }
+}
+
+.Workflow_Node_Badges {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+
+  .Workflow_Node_Badge {
+    position: static;
+  }
+}
+
+.Workflow_Node_Badge.Warning {
+  background-color: var(--workflow-warning);
+  color: var(--workflow-warning-text);
+}
+
+// --- a página de um workflow -------------------------------------------------
+
+.Workflow_Page {
+  gap: 12px;
+}
+
+.Workflow_Header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.Workflow_Title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.Workflow_Title_Meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.Workflow_Header_Actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.Workflow_Header_Button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--workflow-tool-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-tool-background);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    background-color: var(--workflow-tool-hover);
+  }
+
+  &.Active {
+    background-color: var(--workflow-tool-active);
+  }
+}
+
+.Workflow_Link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.Workflow_Notice {
+  &.Info {
+    border-color: var(--workflow-info-border);
+    background-color: var(--workflow-info-background);
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+}
+
+.Workflow_File_Input {
+  display: none;
+}
+
+// O editor e as execuções ocupam a altura que sobra; os painéis ficam por cima deles
+.Workflow_Body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  height: calc(100vh - 220px);
+}
+
+// --- o editor ---------------------------------------------------------------
+
+.Workflow_Stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+
+  > .Workflow_Canvas {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.Workflow_Stage_Tools {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.Workflow_Tool_Primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-tool-primary);
+  color: var(--workflow-tool-primary-text);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    background-color: var(--workflow-tool-primary-hover);
+  }
+}
+
+.Workflow_Tool_Group {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--workflow-tool-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-tool-background);
+  box-shadow: var(--shadow);
+
+  button {
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-right: 1px solid var(--workflow-tool-border);
+    background: none;
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-fast);
+
+    &:last-child {
+      border-right: none;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--workflow-tool-hover);
+    }
+
+    &:disabled {
+      color: var(--text-3);
+      cursor: not-allowed;
+    }
+
+    &.Active {
+      background-color: var(--workflow-tool-active);
+    }
+  }
+}
+
+.Workflow_Canvas_Hint {
+  position: absolute;
+  left: 140px;
+  right: 220px;
+  bottom: 16px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.Workflow_Minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-minimap-background);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.Workflow_Minimap_Node {
+  fill: var(--category, var(--workflow-minimap-node));
+  opacity: 0.7;
+
+  &.Selected {
+    opacity: 1;
+  }
+}
+
+.Workflow_Minimap_View {
+  fill: var(--workflow-minimap-view);
+  stroke: var(--workflow-minimap-view-border);
+  stroke-width: 1;
+}
+
+.Workflow_Sim_Bar {
+  position: absolute;
+  top: 62px;
+  left: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--workflow-info-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-info-background);
+  font-size: var(--text-sm);
+
+  &.Failed {
+    border-color: var(--workflow-danger-border);
+    background-color: var(--workflow-danger-background);
+  }
+}
+
+.Workflow_Warnings_Box {
+  position: absolute;
+  top: 62px;
+  right: 14px;
+  z-index: 4;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--workflow-notice-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--workflow-notice-background);
+  font-size: var(--text-sm);
+
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  li + li {
+    margin-top: 4px;
+  }
+}
+
+// --- os painéis à direita (passos, versões, definições) ----------------------
+
+.Workflow_Drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background-color: var(--workflow-drawer-background);
+  box-shadow: var(--workflow-drawer-shadow);
+
+  &.Wide {
+    width: min(560px, 100%);
+  }
+}
+
+.Workflow_Drawer_Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.Workflow_Drawer_Title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.Workflow_Drawer_Body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.Workflow_Drawer_Note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.Workflow_Drawer_Foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+// No painel as definições e os membros perdem a casca de cartão
+.Workflow_Settings_Drawer {
+  .Page_Card {
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+
+  .Workflow_Settings .Setting_Control {
+    width: 220px;
+  }
+
+  .Workflow_Member_Add > :first-child {
+    width: 100%;
+  }
+}
+
+.Node_Picker_Search {
+  padding: 12px 16px 0;
+}
+
+.Node_Picker_Body {
+  gap: 16px;
+}
+
+.Node_Picker_Group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.Node_Picker_Heading {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.Node_Picker_List {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Node_Picker_Item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--workflow-tool-hover);
+    outline: none;
+  }
+}
+
+.Node_Picker_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  b {
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  small {
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--text-3);
+  }
+}
+
+.Node_Picker_Empty {
+  margin: 0;
+}
+
+.Workflow_Versions_List {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Workflow_Version_Item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+
+  &:hover {
+    background-color: var(--workflow-tool-hover);
+  }
+}
+
+.Workflow_Version_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.Workflow_Version_Date {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.Workflow_Version_Actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.Workflow_Version_Canvas {
+  display: flex;
+  height: 460px;
+  border-top: 1px solid var(--line);
+
+  .Workflow_Canvas {
+    border: none;
+    border-radius: 0;
+  }
+}
+
+// --- o passo aberto (por cima do quadro, em três colunas) --------------------
+
+.Node_Editor {
+  position: absolute;
+  inset: 14px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background-color: var(--workflow-panel-background);
+  box-shadow: var(--workflow-drawer-shadow);
+}
+
+.Node_Editor_Head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.Node_Editor_Name {
+  width: 280px;
+  max-width: 40%;
+}
+
+.Node_Editor_Type {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.Node_Editor_Id {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.Node_Editor_Grow {
+  flex: 1;
+}
+
+.Node_Editor_Notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+
+.Node_Editor_Body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(320px, 1.4fr) minmax(240px, 1fr);
+}
+
+.Node_Editor_Column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+
+  & + & {
+    border-left: 1px solid var(--line);
+  }
+
+  &.Input,
+  &.Output {
+    background-color: var(--workflow-canvas-background);
+  }
+}
+
+.Node_Editor_Label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.Node_Editor_Note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.Node_Editor_Source {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  ul {
+    display: flex;
     flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .Workflow_Token {
+    cursor: grab;
+  }
+}
+
+.Node_Editor_Source_Name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+
+  .Workflow_Node_Icon {
+    width: 22px;
+    height: 22px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+}
+
+.Node_Editor_Value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-family: Font.$font_family_mono;
+  font-size: var(--text-xs);
+}
+
+.Node_Editor_Output_Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.Node_Editor_Result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.Workflow_Step_Badge {
+  --step: var(--workflow-status-pending);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background-color: color-mix(in srgb, var(--step) 14%, transparent);
+  color: var(--step);
+  font-size: var(--text-xs);
+  font-weight: 500;
+
+  &.Status_running,
+  &.Status_waiting {
+    --step: var(--workflow-status-running);
+  }
+  &.Status_succeeded {
+    --step: var(--workflow-status-succeeded);
+  }
+  &.Status_failed {
+    --step: var(--workflow-status-failed);
+  }
+  &.Status_interrupted {
+    --step: var(--workflow-status-interrupted);
+  }
+}
+
+.Workflow_Json.Simulated {
+  border-left: 3px solid var(--workflow-simulated);
+}
+
+// --- os campos de um passo ---------------------------------------------------
+
+.Workflow_Params {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.Workflow_Params_Empty {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.Workflow_Field_Label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-2);
+
+  .Workflow_Field.Invalid > & {
+    color: var(--workflow-problem);
+  }
+}
+
+.Workflow_Field_Hint {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.Workflow_Template {
+  font-family: Font.$font_family_mono;
+  font-size: var(--text-xs);
+}
+
+textarea.Workflow_Template {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.Workflow_Insert {
+  align-self: flex-start;
+  width: 220px;
+  max-width: 100%;
+}
+
+.Workflow_Segmented {
+  align-self: flex-start;
+}
+
+.Workflow_Boolean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+}
+
+.Workflow_Inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 8px;
+}
+
+.Workflow_Cron {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 8px;
+
+  .Workflow_Field_Error {
+    grid-column: 1 / -1;
+  }
+}
+
+.Workflow_List,
+.Workflow_Cases,
+.Workflow_Rules,
+.Workflow_Users {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.Workflow_List_Row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.Workflow_Pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.Workflow_Rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.Workflow_Case {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--workflow-category-flow);
+  border-radius: var(--radius-sm);
+}
+
+.Workflow_Case_Head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.Workflow_Row_Remove {
+  flex: none;
+}
+
+.Workflow_Add_Row {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  cursor: pointer;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+}
+
+.Workflow_Days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.Workflow_Day {
+  min-width: 40px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  cursor: pointer;
+
+  &.On {
+    border-color: var(--workflow-day-on-text);
+    background-color: var(--workflow-day-on);
+    color: var(--workflow-day-on-text);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.Workflow_Chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.Workflow_Chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border-radius: var(--radius-xs);
+  background-color: var(--workflow-token-background);
+  font-size: var(--text-xs);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-3);
+    cursor: pointer;
+
+    svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+// --- as execuções (a lista ao lado da escolhida) ------------------------------
+
+.Workflow_Runs_Tab {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.Workflow_Runs_Side,
+.Workflow_Runs_Main {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.Workflow_Runs.Compact .Card_Filters {
+  padding-bottom: 8px;
+}
+
+.Workflow_Runs_Compact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+
+.Workflow_Runs_Compact_Item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--workflow-tool-hover);
+  }
+
+  &.Selected {
+    background-color: var(--workflow-tool-active);
+  }
+
+  .Workflow_Run_Subject,
+  .Workflow_Run_Error {
+    max-width: 100%;
+  }
+
+  .Dim {
+    font-size: var(--text-xs);
+  }
+}
+
+.Workflow_Runs_Compact_Top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+}
+
+.Workflow_Run_Panes {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.4fr);
+  border-top: 1px solid var(--line);
+}
+
+.Workflow_Run_Timeline,
+.Workflow_Run_Inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+
+.Workflow_Run_Timeline {
+  border-right: 1px solid var(--line);
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.Workflow_Timeline_Item {
+  --step: var(--workflow-status-pending);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+
+  &:is(button) {
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--workflow-tool-hover);
+    }
+  }
+
+  &.Selected {
+    background-color: var(--workflow-tool-active);
+  }
+
+  &.Status_running,
+  &.Status_waiting {
+    --step: var(--workflow-status-running);
+  }
+  &.Status_succeeded {
+    --step: var(--workflow-status-succeeded);
+  }
+  &.Status_failed {
+    --step: var(--workflow-status-failed);
+  }
+  &.Status_interrupted {
+    --step: var(--workflow-status-interrupted);
+  }
+
+  .Workflow_Node_Icon {
+    width: 22px;
+    height: 22px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+}
+
+.Workflow_Run_Inspector_Head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.Workflow_Run_Inspector .Workflow_Step_Body,
+.Workflow_Run_Inspector .Workflow_Step_Error {
+  padding: 0;
+}
+
+@media (max-width: 1100px) {
+  .Workflow_Body {
     height: auto;
   }
 
-  .Workflow_Palette,
-  .Workflow_Config {
-    width: auto;
+  .Workflow_Stage {
+    min-height: 560px;
   }
 
-  .Workflow_Palette_Body {
-    max-height: 240px;
+  .Node_Editor_Body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
   }
 
-  .Workflow_Editor_Main {
-    min-height: 480px;
+  .Node_Editor_Column + .Node_Editor_Column {
+    border-left: none;
+    border-top: 1px solid var(--line);
   }
 
-  .Workflow_Versions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .Workflow_Versions_Card {
-    width: auto;
-  }
-
+  .Workflow_Runs_Tab,
+  .Workflow_Run_Panes,
   .Workflow_Step_Body {
     grid-template-columns: 1fr;
+  }
+
+  .Workflow_Run_Timeline {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .Workflow_Canvas_Hint {
+    display: none;
+  }
+}
+
+.Workflow_Params_Advanced {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+
+  summary {
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: var(--text-sm);
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  > .Workflow_Params {
+    margin-top: 12px;
   }
 }

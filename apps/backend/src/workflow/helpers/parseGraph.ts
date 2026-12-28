@@ -1,5 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
-import { isTriggerType, nodeDefinition, portsOf } from '../nodes/nodeRegistry';
+import {
+  fieldsOf,
+  isTriggerType,
+  nodeDefinition,
+  portsOf,
+} from '../nodes/nodeRegistry';
+import { fieldValueProblem } from './fieldValueProblem';
 import {
   MAX_EDGES,
   MAX_NODES,
@@ -90,7 +96,7 @@ export function parseGraph(
     if (!from || !to) fail('Há uma ligação a um passo que não existe');
     if (from!.id === to!.id) fail('Um passo não liga a si próprio');
     if (isTriggerType(to!.type)) fail('Nada liga ao gatilho');
-    if (!portsOf(from!.type).includes(port))
+    if (!portsOf(from!.type, from!.config).includes(port))
       fail(`O passo "${from!.name}" não tem a saída "${port.slice(0, 20)}"`);
     if (
       edges.some(
@@ -127,7 +133,17 @@ export function nodeProblems(graph: WorkflowGraph): NodeProblem[] {
   for (const node of graph.nodes) {
     const definition = nodeDefinition(node.type);
     if (!definition) continue;
-    for (const field of definition.config) {
+    for (const field of fieldsOf(definition)) {
+      // Um campo escondido (o `showIf` não bate) não conta
+      if (
+        field.showIf &&
+        !field.showIf.equals.includes(
+          node.config[field.showIf.key] ??
+            definition.config.find((item) => item.key === field.showIf!.key)
+              ?.default,
+        )
+      )
+        continue;
       const value = node.config[field.key];
       const empty =
         value === undefined ||
@@ -139,15 +155,8 @@ export function nodeProblems(graph: WorkflowGraph): NodeProblem[] {
         continue;
       }
       if (empty) continue;
-      const bad =
-        field.kind === 'labels'
-          ? !Array.isArray(value)
-          : typeof value !== 'string' ||
-            (field.maxLength !== undefined && value.length > field.maxLength) ||
-            (field.kind === 'select' &&
-              field.options !== undefined &&
-              !field.options.includes(value));
-      if (bad) problems.push({ nodeId: node.id, field: field.key });
+      if (fieldValueProblem(field, value))
+        problems.push({ nodeId: node.id, field: field.key });
     }
     for (const field of definition.validate?.(node.config) ?? [])
       if (

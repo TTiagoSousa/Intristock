@@ -12,6 +12,7 @@ const ENV_FALLBACK: Record<ApiKind, { url: string; key: string } | null> = {
   abusech: null,
   otx: null,
   cloudflare: null,
+  anthropic: null,
 };
 
 /**

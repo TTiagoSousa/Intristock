@@ -516,7 +516,9 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
         fullName: true,
         watched: true,
         softwareId: true,
-        connection: { select: { paused: true, pollMinutes: true } },
+        connection: {
+          select: { paused: true, pollMinutes: true, canWriteIssues: true },
+        },
       },
     });
   }
@@ -552,7 +554,7 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
         id: true,
         companyId: true,
         watched: true,
-        connection: { select: { paused: true } },
+        connection: { select: { paused: true, canWriteIssues: true } },
       },
     });
   }
@@ -561,6 +563,220 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
     return this.prisma.companySoftware.findUnique({
       where: { id },
       select: { id: true, companyId: true },
+    });
+  }
+
+  // --- esperas, execuções de dentro e gatilhos com horário ---
+
+  async createRuns(data: NewRun[]): Promise<number> {
+    if (!data.length) return 0;
+    const result = await this.prisma.companyWorkflowRun.createMany({ data });
+    return result.count;
+  }
+
+  // As execuções que uma criou (um «Para cada», um subworkflow à espera)
+  async findChildRuns(parentRunId: string) {
+    return this.prisma.companyWorkflowRun.findMany({
+      where: { parentRunId },
+      orderBy: { startedAt: 'asc' },
+      select: {
+        id: true,
+        workflowId: true,
+        status: true,
+        error: true,
+        result: true,
+        triggerData: true,
+      },
+    });
+  }
+
+  async countActiveChildren(parentRunId: string): Promise<number> {
+    return this.prisma.companyWorkflowRun.count({
+      where: { parentRunId, status: { in: ['queued', 'running', 'waiting'] } },
+    });
+  }
+
+  // As que esperam por uma hora que já chegou
+  async findDueWaitingRunIds(now: Date): Promise<string[]> {
+    const rows = await this.prisma.companyWorkflowRun.findMany({
+      where: { status: 'waiting', waitUntil: { lte: now } },
+      orderBy: { waitUntil: 'asc' },
+      take: 200,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  // As que esperam por execuções de dentro (um passo `waiting` sem hora)
+  async findChildWaitingRunIds(): Promise<string[]> {
+    const rows = await this.prisma.companyWorkflowRunStep.findMany({
+      where: {
+        status: 'waiting',
+        waitUntil: null,
+        run: { status: 'waiting' },
+      },
+      distinct: ['runId'],
+      take: 200,
+      select: { runId: true },
+    });
+    return rows.map((row) => row.runId);
+  }
+
+  // Cancela as de dentro que ainda não acabaram (a de cima foi cancelada)
+  async cancelChildRuns(parentRunId: string, error: string): Promise<string[]> {
+    const rows = await this.prisma.companyWorkflowRun.findMany({
+      where: { parentRunId, status: { in: ['queued', 'running', 'waiting'] } },
+      select: { id: true },
+    });
+    if (!rows.length) return [];
+    await this.prisma.companyWorkflowRun.updateMany({
+      where: {
+        id: { in: rows.map((row) => row.id) },
+        status: { in: ['queued', 'running', 'waiting'] },
+      },
+      data: { status: 'cancelled', error, finishedAt: new Date() },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  // Os ligados de uma empresa ativa (os gatilhos de erro)
+  async findEnabledCompanyWorkflows(companyId: string): Promise<CompanyWorkflow[]> {
+    return this.prisma.companyWorkflow.findMany({
+      where: { companyId, enabled: true, company: { status: 'active' } },
+    });
+  }
+
+  /**
+   * Passa a próxima volta de um gatilho com horário e, se `run`, cria a execução na mesma
+   * transação — só se ninguém mexeu entretanto (o mesmo `nextRunAt` e `triggerVersion`,
+   * ligado): dois processos ou uma volta repetida nunca disparam duas vezes.
+   */
+  async advanceSchedule(
+    workflowId: string,
+    triggerVersion: number,
+    expected: Date | null,
+    next: Date | null,
+    run: NewRun | null,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const saved = await tx.companyWorkflow.updateMany({
+        where: {
+          id: workflowId,
+          enabled: true,
+          triggerVersion,
+          nextRunAt: expected,
+        },
+        data: { nextRunAt: next },
+      });
+      if (!saved.count) return false;
+      if (run) await tx.companyWorkflowRun.create({ data: run });
+      return true;
+    });
+  }
+
+  // As entradas em colunas de um projeto depois de `after` (criadas lá ou movidas para lá)
+  async findColumnActivities(projectId: string, after: Date, take: number) {
+    return this.prisma.projectTaskActivity.findMany({
+      where: {
+        kind: { in: ['created', 'state'] },
+        createdAt: { gte: after },
+        task: { projectId },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take,
+      select: {
+        id: true,
+        kind: true,
+        createdAt: true,
+        task: {
+          select: {
+            id: true,
+            number: true,
+            title: true,
+            description: true,
+            priority: true,
+            labels: true,
+            stateId: true,
+            externalId: true,
+            externalUrl: true,
+            project: { select: { id: true, name: true, identifier: true } },
+            state: { select: { id: true, name: true } },
+          },
+        },
+      },
+    });
+  }
+
+  // As tarefas de uma coluna, das de cima para baixo
+  async findTasksInState(projectId: string, stateId: string, take: number) {
+    const where = { projectId, stateId };
+    const [rows, total] = await Promise.all([
+      this.prisma.projectTask.findMany({
+        where,
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+        take,
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          description: true,
+          priority: true,
+          labels: true,
+          stateId: true,
+          externalId: true,
+          externalUrl: true,
+          project: { select: { identifier: true } },
+        },
+      }),
+      this.prisma.projectTask.count({ where }),
+    ]);
+    return { rows, total };
+  }
+
+  // As contas dos membros escolhidos (só os ativos com conta) de uma empresa
+  async findMemberUserIds(companyId: string, memberIds: string[]): Promise<string[]> {
+    if (!memberIds.length) return [];
+    const rows = await this.prisma.companyMember.findMany({
+      where: {
+        companyId,
+        id: { in: memberIds },
+        status: 'active',
+        userId: { not: null },
+        user: { active: true },
+      },
+      select: { userId: true },
+    });
+    return rows.flatMap((row) => (row.userId ? [row.userId] : []));
+  }
+
+  // Um pagamento criado por um passo (pela referência `wf:<execução>:<passo>`)
+  async findPaymentByReference(companyId: string, reference: string) {
+    return this.prisma.companyPayment.findFirst({
+      where: { companyId, reference },
+      select: { id: true },
+    });
+  }
+
+  // Os workflows da empresa (o campo `workflow`: nome e o desenho, para ver o gatilho)
+  async findWorkflowOptions(companyId: string) {
+    return this.prisma.companyWorkflow.findMany({
+      where: { companyId },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, enabled: true, nodes: true },
+    });
+  }
+
+  // Os membros da empresa (o campo `users`): os ativos
+  async findMemberOptions(companyId: string) {
+    return this.prisma.companyMember.findMany({
+      where: { companyId, status: 'active' },
+      orderBy: [{ name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        userId: true,
+        user: { select: { fullName: true, email: true } },
+      },
     });
   }
 }

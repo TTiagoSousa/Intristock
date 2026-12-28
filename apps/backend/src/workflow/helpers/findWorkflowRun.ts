@@ -32,6 +32,9 @@ export async function findWorkflowRun(
     graph: run.graph,
     pending: run.pending,
     error: run.error,
+    waitUntil: run.waitUntil,
+    parentRunId: run.parentRunId,
+    result: run.result,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     steps: run.steps.map((step) => ({
@@ -44,13 +47,18 @@ export async function findWorkflowRun(
       input: step.input,
       output: step.output,
       error: step.error,
+      attempt: step.attempt,
+      waitUntil: step.waitUntil,
       startedAt: step.startedAt,
       finishedAt: step.finishedAt,
     })),
     can: {
       retry:
         !readOnly && canRun && ['failed', 'cancelled'].includes(run.status),
-      cancel: !readOnly && canRun && ['queued', 'running'].includes(run.status),
+      cancel:
+        !readOnly &&
+        canRun &&
+        ['queued', 'running', 'waiting'].includes(run.status),
     },
   };
 }

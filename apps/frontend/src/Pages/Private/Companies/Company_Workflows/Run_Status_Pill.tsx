@@ -4,6 +4,7 @@ import type { Run_Status } from '../../../../Hooks/Workflows/workflowTypes';
 const TONE: Record<Run_Status, string> = {
   queued: '',
   running: 'Info',
+  waiting: 'Info',
   succeeded: 'Ok',
   failed: 'Bad',
   cancelled: 'Warn',

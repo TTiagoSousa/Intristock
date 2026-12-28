@@ -17,6 +17,7 @@ import { PrismaCompanyMemberRepository } from './repositories/prisma/prisma-comp
     },
   ],
   // O gráfico dos pagamentos por mês mostra os salários por pagar como previsão
-  exports: [PrismaCompanyMemberRepository],
+  // e o passo «Próximos pagamentos» dos workflows lê pelo serviço
+  exports: [PrismaCompanyMemberRepository, CompanyMemberService],
 })
 export class CompanyMemberModule {}

@@ -25,6 +25,7 @@ import { GithubIssueStatus } from './softwareOptions';
 import { updateGithubRepository } from './helpers/github/updateGithubRepository';
 import { listNewIssues } from './helpers/github/listNewIssues';
 import { listNewPullRequests } from './helpers/github/listNewPullRequests';
+import { githubOperation } from './helpers/github/githubOperation';
 import { GithubIssue, GithubPullRequest } from './helpers/github/githubItems';
 import { WatchedGithubRepository } from './repositories/github-repository';
 
@@ -217,5 +218,24 @@ export class GithubService {
    */
   saveCursors(repositoryId: string, cursors: Prisma.InputJsonObject) {
     return this.repository.mergeCursors(repositoryId, cursors);
+  }
+
+  /**
+   * Uma operação de um passo de um workflow (listar, ler, abrir, comentar, fechar e
+   * reabrir issues, listar PRs e execuções do Actions) num repositório da empresa.
+   */
+  workflowOperation(
+    companyId: string,
+    repositoryId: string,
+    operation: string,
+    params: Record<string, unknown>,
+  ) {
+    return githubOperation(
+      companyId,
+      repositoryId,
+      operation,
+      params,
+      this.repository,
+    );
   }
 }

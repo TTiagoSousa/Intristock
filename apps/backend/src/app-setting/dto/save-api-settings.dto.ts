@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUrl, ValidateNested } from 'class-validator';
 import {
   ABUSECH_PROVIDERS,
+  ANTHROPIC_PROVIDERS,
   CLOUDFLARE_PROVIDERS,
   COUNTRY_PROVIDERS,
   CURRENCY_PROVIDERS,
@@ -86,6 +87,18 @@ class OtxApiSettingDto {
   key?: string;
 }
 
+class AnthropicApiSettingDto {
+  @IsIn(ANTHROPIC_PROVIDERS.map((p) => p.id))
+  provider: string;
+
+  @IsUrl(URL_OPTIONS)
+  url: string;
+
+  @IsOptional()
+  @IsString()
+  key?: string;
+}
+
 class CloudflareApiSettingDto {
   @IsIn(CLOUDFLARE_PROVIDERS.map((p) => p.id))
   provider: string;
@@ -134,4 +147,10 @@ export class SaveApiSettingsDto {
   @ValidateNested()
   @Type(() => CloudflareApiSettingDto)
   cloudflare?: CloudflareApiSettingDto;
+
+  // A IA dos workflows: só vem quando se grava o cartão dela
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AnthropicApiSettingDto)
+  anthropic?: AnthropicApiSettingDto;
 }

@@ -1,4 +1,4 @@
-import { WorkflowNode } from '../workflow.types';
+import { WorkflowGraph, WorkflowNode } from '../workflow.types';
 
 /**
  * Os tipos de campo da configuração de um nó. O painel do ecrã desenha cada um à sua
@@ -13,7 +13,34 @@ export type ConfigFieldKind =
   | 'project'
   | 'state'
   | 'labels'
-  | 'priority';
+  | 'priority'
+  | 'number'
+  | 'boolean'
+  | 'json'
+  /** `{ amount, unit: 'seconds'|'minutes'|'hours'|'days' }`. */
+  | 'duration'
+  /** Lista de horas `HH:MM`. */
+  | 'times'
+  /** Lista de dias da semana, 0 = segunda … 6 = domingo. */
+  | 'days'
+  /** Uma expressão cron de 5 campos (minuto hora dia mês dia-da-semana). */
+  | 'cron'
+  /** Lista de `{ key, value }` (o valor aceita fichas). */
+  | 'fields'
+  /** `{ match: 'all'|'any', rules: [{ left, operator, right }] }`. */
+  | 'rules'
+  /** Lista de `{ port, match, rules }`: cada caso é uma porta. */
+  | 'cases'
+  /** Um workflow da empresa (o id). */
+  | 'workflow'
+  /** Lista de ids de membros da empresa (`CompanyMember`). */
+  | 'users'
+  /** Um repositório ligado (o id do `GithubRepository`, das opções). */
+  | 'githubRepo'
+  /** O modelo da IA. */
+  | 'model'
+  /** Lista de textos (as categorias de uma classificação). */
+  | 'categories';
 
 export interface ConfigField {
   key: string;
@@ -29,13 +56,38 @@ export interface ConfigField {
   /** Num `state`: o campo do projeto de onde vêm as colunas. */
   dependsOn?: string;
   maxLength?: number;
+  /** Num `number`: os limites. */
+  min?: number;
+  max?: number;
+  /** Só se mostra (e só se valida) quando o campo `key` tem um destes valores. */
+  showIf?: { key: string; equals: unknown[] };
 }
 
 /** Os grupos da paleta. */
-export type NodeCategory = 'trigger' | 'logic' | 'project';
+export type NodeCategory =
+  | 'trigger'
+  | 'flow'
+  | 'company'
+  | 'projects'
+  | 'github'
+  | 'ai';
 
-/** O que um gatilho espera: à mão ou as voltas ao GitHub. */
-export type TriggerKind = 'manual' | 'github_issue' | 'github_pr';
+/** A app de onde vem um nó (o ícone na paleta). */
+export type NodeApp = 'core' | 'company' | 'projects' | 'github' | 'ai';
+
+/**
+ * O que um gatilho espera: à mão, as voltas ao GitHub, um horário, um intervalo, uma
+ * coluna de um projeto, ser chamado por outro workflow ou a falha de outro.
+ */
+export type TriggerKind =
+  | 'manual'
+  | 'github_issue'
+  | 'github_pr'
+  | 'schedule'
+  | 'interval'
+  | 'column'
+  | 'subworkflow'
+  | 'error';
 
 /** O que as ações dos projetos usam (o `ProjectTaskService`, sem pessoa nem pedido HTTP). */
 export interface ProjectTasks {
@@ -69,12 +121,106 @@ export interface ProjectTasks {
   ): Promise<{ id: string } | null>;
 }
 
+/** Uma tarefa como os nós a dão (`project.next_from_column`). */
+export interface TaskSummary {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  priority: string;
+  labels: string[];
+  stateId: string;
+  externalId: string | null;
+  externalUrl: string | null;
+}
+
+/** O que os nós da empresa leem e escrevem, sempre com as permissões de `actorId`. */
+export interface CompanyActions {
+  listPayments(
+    actorId: string,
+    companyId: string,
+    query: Record<string, unknown>,
+  ): Promise<{ rows: unknown[]; total: number }>;
+  /** Um pagamento em rascunho; com a mesma `reference` não se cria outro (devolve o que há). */
+  createDraftPayment(
+    actorId: string,
+    companyId: string,
+    input: Record<string, unknown>,
+  ): Promise<{ id: string; created: boolean }>;
+  listInvoices(
+    actorId: string,
+    companyId: string,
+    query: Record<string, unknown>,
+  ): Promise<{ rows: unknown[]; total: number }>;
+  stockBalance(
+    actorId: string,
+    companyId: string,
+    asOf: string | undefined,
+  ): Promise<unknown[]>;
+  timeTrackingPending(actorId: string, companyId: string): Promise<unknown>;
+  upcomingPayments(
+    actorId: string,
+    companyId: string,
+    months: number,
+  ): Promise<unknown>;
+}
+
+/** A IA rápida (a Messages API da Anthropic). */
+export interface AiClient {
+  complete(input: {
+    model: string;
+    system?: string;
+    prompt: string;
+    maxTokens: number;
+    signal: AbortSignal;
+  }): Promise<{
+    text: string;
+    model: string;
+    usage: { inputTokens: number; outputTokens: number };
+  }>;
+}
+
+/** Os workflows da empresa que um passo pode chamar (um subworkflow). */
+export interface WorkflowLookup {
+  findWorkflow(id: string): Promise<{
+    id: string;
+    companyId: string;
+    name: string;
+    triggerType: string | null;
+  } | null>;
+}
+
 export interface NodeDeps {
   tasks: ProjectTasks;
   /** A empresa e o arquivo de um projeto (para não escrever fora da empresa do workflow). */
   findProject(
     projectId: string,
   ): Promise<{ companyId: string; archivedAt: Date | null } | null>;
+  /** As tarefas de uma coluna, das de cima para baixo (`take` no máximo). */
+  tasksInState?(
+    projectId: string,
+    stateId: string,
+    take: number,
+  ): Promise<{ rows: TaskSummary[]; total: number }>;
+  /** Avisa membros da empresa (os com conta) e, opcional, o dono: `workflow_notify`. */
+  notify?(input: {
+    companyId: string;
+    workflowId: string;
+    memberIds: string[];
+    includeOwner: boolean;
+    title: string;
+    body: string;
+  }): Promise<{ sent: number }>;
+  company?: CompanyActions;
+  /** Uma operação no GitHub de um repositório ligado da empresa (`githubOperation`). */
+  github?(
+    companyId: string,
+    repositoryId: string,
+    operation: string,
+    params: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>;
+  ai?: AiClient;
+  workflows?: WorkflowLookup;
 }
 
 /** O que um nó recebe ao correr. */
@@ -93,12 +239,35 @@ export interface NodeContext {
   /** Aborta quando o passo passa do tempo: ver antes de escrever (`throwIfAborted`). */
   signal: AbortSignal;
   deps: NodeDeps;
+  /** Com que conta o passo lê e escreve: quem o guardou (numa simulação, quem simula). */
+  actorId: string;
+  /** Numa simulação (nada se escreve; os nós com `sideEffects` nem correm). */
+  simulate: boolean;
+  /** Os workflows por onde esta execução veio (um subworkflow guarda quem o chamou). */
+  callChain: string[];
+  /** O desenho da execução (a junção vê os passos de onde chegou). */
+  graph: WorkflowGraph;
 }
 
 export interface NodeResult {
   /** A porta por onde segue (por omissão a primeira do nó). */
   port?: string;
   output: Record<string, unknown>;
+  /** Espera até esta hora antes de seguir (o «Esperar»; sobrevive a um reinício). */
+  waitUntil?: Date;
+  /**
+   * Acaba a execução aqui (o «Finalizar»): bem, mal (com a mensagem) ou a correr o
+   * workflow outra vez de novo (`restart`, até ao `maxRestarts` das definições).
+   */
+  stop?: { status: 'succeeded' | 'failed' | 'restart'; message: string };
+  /** Uma execução de dentro por item, pelo ramo `item`, e espera por todas (o «Para cada»). */
+  children?: { items: unknown[] };
+  /** Corre outro workflow da empresa com estes dados e, com `wait`, espera pelo resultado. */
+  subworkflow?: {
+    workflowId: string;
+    data: Record<string, unknown>;
+    wait: boolean;
+  };
 }
 
 /**
@@ -109,11 +278,24 @@ export interface NodeDefinition {
   type: string;
   category: NodeCategory;
   /** A app de onde vem (o ícone na paleta). */
-  app: 'core' | 'github' | 'projects';
+  app: NodeApp;
   /** As portas de saída, sem a de erro (que todos os nós menos os gatilhos têm). */
   ports: string[];
+  /**
+   * A chave da configuração cuja lista dá portas a mais (o `switch`, a classificação):
+   * cada elemento (um texto, ou `{ port }`) é uma porta, além das de `ports`.
+   */
+  portsFrom?: string;
   trigger?: TriggerKind;
   config: ConfigField[];
+  /** Escreve fora do workflow (cria, muda, avisa): numa simulação não corre. */
+  sideEffects?: boolean;
+  /** Os módulos da empresa que tem de ter ligados (além do `workflows`). */
+  modules?: string[];
+  /** As permissões da empresa de que quem o guarda precisa (basta uma). */
+  permissions?: string[];
+  /** O tempo máximo do passo (por omissão 60 s; o `timeoutSeconds` do passo encurta-o). */
+  timeoutMs?: number;
   /** O que se valida além dos campos (ex.: uma expressão regular inválida). */
   validate?(config: Record<string, unknown>): string[];
   run(ctx: NodeContext): Promise<NodeResult>;

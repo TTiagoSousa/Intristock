@@ -19,6 +19,7 @@ export interface ApisHealth {
   abusech: ApiHealth;
   otx: ApiHealth;
   cloudflare: ApiHealth;
+  anthropic: ApiHealth;
   catalog: {
     countries: number;
     currencies: number;

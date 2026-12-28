@@ -1314,7 +1314,10 @@
     "otxPurpose": "Os indicadores (IPs e domínios) dos relatórios de threat intelligence que a conta segue, na camada «Ameaças informáticas» do mapa do mundo. A chave é grátis com uma conta no OTX.",
     "threatsData": "Lida pelo servidor e mostrada no Mapa do mundo, na camada «Ameaças informáticas»; não se guarda na base",
     "cloudflareTitle": "Cloudflare Radar (ataques)",
-    "cloudflarePurpose": "Os ataques DDoS entre países (de onde saem e a que países chegam, nas camadas 3 e 7), que o mapa do mundo desenha como linhas. O token é grátis numa conta Cloudflare (My Profile → API Tokens, com a permissão «User Details Read»)."
+    "cloudflarePurpose": "Os ataques DDoS entre países (de onde saem e a que países chegam, nas camadas 3 e 7), que o mapa do mundo desenha como linhas. O token é grátis numa conta Cloudflare (My Profile → API Tokens, com a permissão «User Details Read»).",
+    "anthropicTitle": "Anthropic (IA dos workflows)",
+    "anthropicPurpose": "O Claude dos passos de IA dos workflows: escrever ou resumir um texto, classificá-lo numa categoria e tirar campos dele. A chave cria-se na consola da Anthropic (Settings → API Keys) e cada passo paga os tokens que usa.",
+    "anthropicData": "Usada só quando um passo de IA de um workflow corre; da API nada se guarda na base além da chave"
   },
   "adminTaxes": {
     "title": "Impostos",
@@ -1418,6 +1421,8 @@
     "member_pay_answered_declined_title": "{{userName}} recusou {{grossAmount}}",
     "member_pay_answered_declined_body": "Em {{companyName}}",
     "member_paid_title": "{{companyName}} pagou-te {{amount}}",
+    "workflow_notify_title": "{{title}}",
+    "workflow_notify_body": "{{body}} — workflow «{{workflowName}}»",
     "member_paid_body": "Confirma que recebeste em {{date}}",
     "member_payment_confirmed_received_title": "{{userName}} confirmou {{amount}}",
     "member_payment_confirmed_received_body": "Recebeu o pagamento de {{companyName}}",

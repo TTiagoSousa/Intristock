@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { getErrorMessage } from '../useAsyncRequest';
-import type { Workflow_Summary } from './workflowTypes';
+import type { Workflow_Summary, Workflow_Transfer } from './workflowTypes';
 
 export interface Workflow_List_Filters {
   softwareId?: string;
@@ -71,5 +71,11 @@ export const useWorkflows = (companyId: string | undefined, filters: Workflow_Li
     return response.data;
   };
 
-  return { workflows, loading, error, reload: () => load(), create };
+  // Um workflow de um ficheiro exportado (fica desligado)
+  const importWorkflow = async (input: Workflow_Transfer) => {
+    const response = await http.post<{ id: string }>(End_Points.Company_Workflows_Endpoint(companyId!, 'import'), input);
+    return response.data;
+  };
+
+  return { workflows, loading, error, reload: () => load(), create, importWorkflow };
 };

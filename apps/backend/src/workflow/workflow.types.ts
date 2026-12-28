@@ -35,7 +35,12 @@ export interface WorkflowSettings {
   retentionDays: number;
   /** `stop`: a execução falha logo; `continue`: os outros ramos seguem e ela acaba falhada. */
   onError: OnError;
+  /** Quantas vezes seguidas um «Finalizar» com `restart` volta a correr o workflow (0 a 500). */
+  maxRestarts: number;
 }
+
+export const DEFAULT_MAX_RESTARTS = 50;
+export const MAX_RESTARTS = 500;
 
 export const DEFAULT_RETENTION_DAYS = 30;
 export const MAX_RETENTION_DAYS = 365;
@@ -49,6 +54,7 @@ export type WorkflowRole = (typeof WORKFLOW_ROLES)[number];
 export const RUN_STATUSES = [
   'queued',
   'running',
+  'waiting',
   'succeeded',
   'failed',
   'cancelled',
@@ -60,12 +66,17 @@ export const FINISHED_STATUSES: RunStatus[] = [
   'cancelled',
 ];
 
+/** As que ainda não acabaram (uma `waiting` espera por uma hora ou por outras execuções). */
+export const ACTIVE_STATUSES: RunStatus[] = ['queued', 'running', 'waiting'];
+
 /**
- * Os estados de um passo. `interrupted`: o servidor reiniciou a meio dele (nunca conta
+ * Os estados de um passo. `waiting`: uma espera ou execuções de dentro por acabar.
+ * `interrupted`: o servidor reiniciou a meio dele (nunca conta
  * como feito — o passo corre outra vez quando a execução continua).
  */
 export const STEP_STATUSES = [
   'running',
+  'waiting',
   'succeeded',
   'failed',
   'skipped',
@@ -73,7 +84,33 @@ export const STEP_STATUSES = [
 ] as const;
 export type StepStatus = (typeof STEP_STATUSES)[number];
 
-export type RunTrigger = 'manual' | 'github' | 'retry';
+/**
+ * O que criou uma execução: à mão, o GitHub, uma repetição, um horário, um intervalo, uma
+ * coluna de um projeto, outro workflow (`subworkflow`), a falha de outro (`error`), um
+ * «Finalizar» que recomeça (`restart`) ou um «Para cada» (`for_each`, uma por item).
+ */
+export type RunTrigger =
+  | 'manual'
+  | 'github'
+  | 'retry'
+  | 'schedule'
+  | 'interval'
+  | 'column'
+  | 'subworkflow'
+  | 'error'
+  | 'restart'
+  | 'for_each';
+
+/** Quantos workflows uns dentro dos outros (um subworkflow que chama outro…). */
+export const MAX_CALL_DEPTH = 3;
+/** No máximo tantos itens num «Para cada» (uma execução por item). */
+export const MAX_FOR_EACH_ITEMS = 100;
+/** No máximo tantas novas tentativas de um passo. */
+export const MAX_RETRIES = 5;
+/** Os passos de uma simulação (para não correr para sempre). */
+export const MAX_SIMULATED_STEPS = 200;
+/** O que se pode passar a uma execução à mão, em JSON. */
+export const RUN_DATA_MAX = 20_000;
 
 /** No máximo tantas execuções em fila num workflow (à mão recusa-se; o gatilho espera). */
 export const MAX_QUEUED_PER_WORKFLOW = 50;

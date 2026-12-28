@@ -15,6 +15,7 @@ import { CompanyItemModule } from 'src/company-item/company-item.module';
       useClass: PrismaCompanyStockRepository,
     },
   ],
-  exports: [PrismaCompanyStockRepository],
+  // O passo «Saldo do stock» dos workflows lê pelo serviço (com as permissões de quem o guardou)
+  exports: [PrismaCompanyStockRepository, CompanyStockService],
 })
 export class CompanyStockModule {}

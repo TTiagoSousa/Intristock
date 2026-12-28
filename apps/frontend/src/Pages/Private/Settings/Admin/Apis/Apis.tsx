@@ -16,7 +16,7 @@ import { localeOf } from '../../../../../utils/locale';
 
 type Api_Kind = ApiKind;
 // Todas (o rascunho e o que se grava)
-const API_KINDS: Api_Kind[] = ['currency', 'country', 'propfirm', 'exchange', 'abusech', 'otx', 'cloudflare'];
+const API_KINDS: Api_Kind[] = ['currency', 'country', 'propfirm', 'exchange', 'abusech', 'otx', 'cloudflare', 'anthropic'];
 type Api_Values = Record<Api_Kind, ApiSettingInput>;
 
 // Cotações com mais de 2 dias já não são as do dia
@@ -114,6 +114,13 @@ const Apis = () => {
     { kind: 'abusech', icon: <Icon.Alert />, syncs: () => [], extra: threatsData },
     { kind: 'otx', icon: <Icon.Alert />, syncs: () => [], extra: threatsData },
     { kind: 'cloudflare', icon: <Icon.World />, syncs: () => [], extra: threatsData },
+    // A IA rápida dos workflows (sem nada para atualizar: cada passo chama-a quando corre)
+    {
+      kind: 'anthropic',
+      icon: <Icon.Sparkles />,
+      syncs: () => [],
+      extra: () => <span className="Api_Sync_Empty">{t('adminApis.anthropicData')}</span>,
+    },
   ];
 
   // O que se escreveu, ligado às definições em que se escreveu: quando chegam

@@ -19,7 +19,9 @@ export type NotificationKind =
   // A taxa variável de uma conta poupança chegou à revisão (escrever o valor novo do indexante)
   | 'savings_rate_review'
   // Um depósito a prazo acaba daqui a uns dias (sem renovação)
-  | 'savings_maturity';
+  | 'savings_maturity'
+  // Um passo «Avisar» de um workflow da empresa (o título e o texto vêm em `data`)
+  | 'workflow_notify';
 
 /** O estado de um aviso que pede uma resposta (os outros ficam nulos). */
 export type NotificationActionStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'done';

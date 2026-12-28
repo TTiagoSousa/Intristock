@@ -25,6 +25,7 @@ export async function getApiSettings(repository: PrismaAppSettingRepository) {
     abusech: await viewOf('abusech', repository),
     otx: await viewOf('otx', repository),
     cloudflare: await viewOf('cloudflare', repository),
+    anthropic: await viewOf('anthropic', repository),
     providers: PROVIDERS_BY_KIND,
   };
 }

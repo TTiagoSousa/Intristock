@@ -16,8 +16,10 @@ import {
  */
 export const projectCreateTask: NodeDefinition = {
   type: 'project.create_task',
-  category: 'project',
+  category: 'projects',
   app: 'projects',
+  modules: ['projects'],
+  sideEffects: true,
   ports: ['out'],
   config: [
     { key: 'projectId', kind: 'project', required: true },

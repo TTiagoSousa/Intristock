@@ -23,7 +23,7 @@ describe('workflowFormat', () => {
     expect(
       defaultConfig({
         type: 'x',
-        category: 'logic',
+        category: 'flow',
         app: 'core',
         ports: ['out'],
         errorPort: true,
@@ -38,7 +38,7 @@ describe('workflowFormat', () => {
 
   it('põe a porta de erro em baixo e as outras à direita', () => {
     const at = { ...node('a'), x: 10, y: 20 };
-    expect(portPoint(at, undefined, 'error')).toEqual({ x: 10 + NODE_WIDTH / 2, y: 20 + NODE_HEIGHT });
-    expect(portPoint(at, undefined, 'out')).toEqual({ x: 10 + NODE_WIDTH, y: 20 + NODE_HEIGHT / 2 });
+    expect(portPoint(at, ['out'], 'error')).toEqual({ x: 10 + NODE_WIDTH / 2, y: 20 + NODE_HEIGHT });
+    expect(portPoint(at, ['out'], 'out')).toEqual({ x: 10 + NODE_WIDTH, y: 20 + NODE_HEIGHT / 2 });
   });
 });

@@ -11,8 +11,10 @@ import {
  */
 export const projectMoveTask: NodeDefinition = {
   type: 'project.move_task',
-  category: 'project',
+  category: 'projects',
   app: 'projects',
+  modules: ['projects'],
+  sideEffects: true,
   ports: ['out'],
   config: [
     { key: 'projectId', kind: 'project', required: true },

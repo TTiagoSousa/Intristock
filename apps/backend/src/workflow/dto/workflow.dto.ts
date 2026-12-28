@@ -17,6 +17,7 @@ import {
 import {
   DESCRIPTION_MAX,
   MAX_PARALLEL,
+  MAX_RESTARTS,
   MAX_RETENTION_DAYS,
   NAME_MAX,
   ON_ERROR,
@@ -34,6 +35,12 @@ export class WorkflowSettingsDto {
   @IsOptional()
   @IsIn(ON_ERROR)
   onError?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_RESTARTS)
+  maxRestarts?: number;
 }
 
 export class CreateWorkflowDto {
@@ -162,4 +169,49 @@ export class AddWorkflowMemberDto {
 export class UpdateWorkflowMemberDto {
   @IsIn(WORKFLOW_ROLES)
   role: string;
+}
+
+// «Correr agora» com dados: o gatilho manual recebe-os (`{{trigger.data.x}}` e `{{x}}`)
+export class RunWorkflowDto {
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
+}
+
+// Uma simulação: o desenho do editor (ainda por guardar), os dados do gatilho e, opcional,
+// o passo até onde se simula
+export class SimulateWorkflowDto {
+  @IsObject()
+  graph: { nodes?: unknown; edges?: unknown };
+
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  nodeId?: string;
+}
+
+// Um workflow importado (o JSON exportado de outro): fica desligado e de quem o importa
+export class ImportWorkflowDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(NAME_MAX)
+  name: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(DESCRIPTION_MAX)
+  description?: string;
+
+  @IsObject()
+  graph: { nodes?: unknown; edges?: unknown };
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => WorkflowSettingsDto)
+  settings?: WorkflowSettingsDto;
 }

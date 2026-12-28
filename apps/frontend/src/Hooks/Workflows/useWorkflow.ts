@@ -3,6 +3,7 @@ import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { getErrorMessage } from '../useAsyncRequest';
 import type {
+  Simulation_Result,
   Workflow_Detail,
   Workflow_Edge,
   Workflow_Member,
@@ -76,15 +77,29 @@ export const useWorkflow = (companyId: string | undefined, workflowId: string | 
   const setEnabled = async (enabled: boolean) => {
     const response = await http.post<Workflow_Detail>(path('/enabled'), { enabled });
     setWorkflow(response.data);
+    return response.data;
   };
 
-  const runNow = async () => (await http.post<{ id: string }>(path('/run'))).data;
+  // Com `data` (o «Correr com dados») o gatilho manual recebe esses campos
+  const runNow = async (data?: Record<string, unknown>) =>
+    (await http.post<{ id: string }>(path('/run'), data ? { data } : {})).data;
+
+  // Corre o desenho (o guardado ou o que está no editor) sem escrever nada; com `nodeId` só até esse passo
+  const simulate = async (
+    graph: { nodes: Workflow_Node[]; edges: Workflow_Edge[] },
+    data?: Record<string, unknown>,
+    nodeId?: string,
+  ) => {
+    const body = { graph, ...(data ? { data } : {}), ...(nodeId ? { nodeId } : {}) };
+    return (await http.post<Simulation_Result>(path('/simulate'), body)).data;
+  };
 
   const remove = () => http.delete(path());
 
   const restore = async (versionId: string) => {
     const response = await http.post<Workflow_Detail>(path(`/versions/${versionId}/restore`));
     setWorkflow(response.data);
+    return response.data;
   };
 
   const addMember = async (userId: string, role: Workflow_Role) => {
@@ -111,6 +126,7 @@ export const useWorkflow = (companyId: string | undefined, workflowId: string | 
     save,
     setEnabled,
     runNow,
+    simulate,
     remove,
     restore,
     addMember,

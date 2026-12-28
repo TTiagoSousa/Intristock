@@ -20,7 +20,10 @@ import { WorkflowService } from './workflow.service';
 import {
   AddWorkflowMemberDto,
   CreateWorkflowDto,
+  ImportWorkflowDto,
+  RunWorkflowDto,
   SetWorkflowEnabledDto,
+  SimulateWorkflowDto,
   UpdateWorkflowDto,
   UpdateWorkflowMemberDto,
   WorkflowListQueryDto,
@@ -57,6 +60,16 @@ export class WorkflowController {
     @Body() dto: CreateWorkflowDto,
   ) {
     return this.service.create(req.user.id, companyId, dto);
+  }
+
+  // Um workflow a partir do JSON de outro (workflows.create): fica desligado
+  @Post('import')
+  import(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() dto: ImportWorkflowDto,
+  ) {
+    return this.service.import(req.user.id, companyId, dto);
   }
 
   // Os tipos de nó (a paleta do editor)
@@ -133,15 +146,28 @@ export class WorkflowController {
     return this.service.remove(req.user.id, companyId, workflowId);
   }
 
-  // «Correr agora» (runner e workflows.run)
+  // «Correr agora» (runner e workflows.run), com dados opcionais
   @Post(':workflowId/run')
   @UserThrottle(WORKFLOW_RUN_LIMIT)
   run(
     @Req() req: Authed,
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
+    @Body() dto: RunWorkflowDto,
   ) {
-    return this.service.run(req.user.id, companyId, workflowId);
+    return this.service.run(req.user.id, companyId, workflowId, dto.data);
+  }
+
+  // Simula o desenho do editor sem gravar nada (editor)
+  @Post(':workflowId/simulate')
+  @UserThrottle(WORKFLOW_RUN_LIMIT)
+  simulate(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+    @Body() dto: SimulateWorkflowDto,
+  ) {
+    return this.service.simulate(req.user.id, companyId, workflowId, dto);
   }
 
   @Get(':workflowId/runs')

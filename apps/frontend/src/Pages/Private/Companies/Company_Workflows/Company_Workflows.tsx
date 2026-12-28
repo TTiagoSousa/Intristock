@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCompany } from '../../../../Contexts/Company_Context';
+import { useAlert } from '../../../../Contexts/Alert_Context';
+import { getErrorMessage } from '../../../../Hooks/useAsyncRequest';
 import { useBreadcrumbSegmentLabel } from '../../../../Contexts/Breadcrumb_Context';
 import { useWorkflows, type Workflow_List_Filters } from '../../../../Hooks/Workflows/useWorkflows';
 import { useWorkflowCatalog } from '../../../../Hooks/Workflows/useWorkflowCatalog';
@@ -14,6 +16,7 @@ import Workflow_Form_Popover from './Workflow_Form_Popover';
 import Workflows_Module_Gate from './Workflows_Module_Gate';
 import Run_Status_Pill from './Run_Status_Pill';
 import { dateTimeText, typeKey } from './workflowFormat';
+import { parseWorkflowImport } from './workflowTransfer';
 import './Company_Workflows.scss';
 
 /**
@@ -28,12 +31,35 @@ const Company_Workflows_Page = () => {
   const locale = localeOf(i18n.language);
   const { company, can } = useCompany();
   const [filters, setFilters] = useState<Workflow_List_Filters>({});
-  const { workflows, loading, error, create } = useWorkflows(company?.id, filters);
+  const { workflows, loading, error, create, importWorkflow } = useWorkflows(company?.id, filters);
+  const { setAlert } = useAlert();
+  const importInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
   const { nodeTypes, options } = useWorkflowCatalog(company?.id);
   const [creating, setCreating] = useState(false);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
   if (!company) return null;
+
+  // Importar um ficheiro exportado (o desenho e as definições) como um workflow novo
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseWorkflowImport(await file.text());
+    if (!parsed) {
+      setAlert({ open: true, type: 'error', message: t('workflows.transfer.invalid') });
+      return;
+    }
+    setImporting(true);
+    try {
+      const created = await importWorkflow(parsed);
+      setAlert({ open: true, type: 'success', message: t('workflows.transfer.imported', { name: parsed.name }) });
+      navigate(`/Companies/${company.slug}/workflows/w/${created.id}`);
+    } catch (reason) {
+      setAlert({ open: true, type: 'error', message: getErrorMessage(reason) });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const setFilter = (key: keyof Workflow_List_Filters, value: string) =>
     setFilters((current) => ({ ...current, [key]: value }));
@@ -47,7 +73,26 @@ const Company_Workflows_Page = () => {
         </div>
         {can('workflows.create') && company.status !== 'inactive' && (
           <div className="Page_Head_Actions">
+            <Simple_Button
+              text={t('workflows.transfer.import')}
+              variant="Ghost"
+              disabled={importing}
+              onClick={() => importInput.current?.click()}
+              auto
+            />
             <Simple_Button text={t('workflows.list.new')} onClick={() => setCreating(true)} auto />
+            <input
+              ref={importInput}
+              className="Workflow_File_Input"
+              type="file"
+              accept="application/json,.json"
+              aria-label={t('workflows.transfer.import')}
+              tabIndex={-1}
+              onChange={(event) => {
+                void importFile(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
           </div>
         )}
       </div>
@@ -164,7 +209,7 @@ const Company_Workflows_Page = () => {
                       <div className="Workflow_List_Name">{workflow.name}</div>
                       {workflow.description && <div className="Dim Workflow_List_Sub">{workflow.description}</div>}
                     </td>
-                    <td>{workflow.trigger ? t(`workflows.nodes.${typeKey(workflow.trigger)}.label`) : '—'}</td>
+                    <td>{workflow.trigger ? t(`workflows.nodes.${typeKey(workflow.trigger)}.title`, { defaultValue: workflow.trigger }) : '—'}</td>
                     <td>
                       {[workflow.software?.name, workflow.project?.name].filter(Boolean).join(' · ') || (
                         <span className="Muted">—</span>

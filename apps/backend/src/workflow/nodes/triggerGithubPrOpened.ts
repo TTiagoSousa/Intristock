@@ -9,6 +9,7 @@ export const triggerGithubPrOpened: NodeDefinition = {
   type: 'trigger.github.pr_opened',
   category: 'trigger',
   app: 'github',
+  modules: ['software'],
   ports: ['out'],
   trigger: 'github_pr',
   config: [

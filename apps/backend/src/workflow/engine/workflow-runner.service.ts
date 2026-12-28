@@ -4,14 +4,15 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { ProjectTaskService } from 'src/company-project/project-task.service';
 import { PrismaCompanyProjectRepository } from 'src/company-project/repositories/prisma/prisma-company-project-repository';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
 import { NodeDeps } from '../nodes/nodeTypes';
 import { PrismaWorkflowRepository } from '../repositories/prisma/prisma-workflow-repository';
 import { QueuedWorkflow } from '../repositories/workflow-repository';
 import { queueSlots } from '../helpers/queueSlots';
+import { afterRunFinished } from '../helpers/afterRunFinished';
 import { executeRun } from './executeRun';
+import { WorkflowNodeDepsService } from './workflow-node-deps.service';
 import { createRunGate, RunGate } from './runGate';
 
 /** De quanto em quanto tempo se vê a fila. */
@@ -28,8 +29,11 @@ const MAX_ACTIVE_RUNS = 10;
  * workflow só pede as vagas que tem até ao seu `maxParallel`, `queueSlots`, por isso um
  * workflow cheio não tapa os outros) e põe a correr as que estão `running` e ninguém
  * está a tratar — também as que ficaram a meio num reinício, que continuam pelo
- * `pending`. As em fila de uma empresa desativada ou sem o módulo `workflows` cancelam-se.
- * Uma volta não começa antes de a anterior acabar.
+ * `pending`. Antes disso acorda as `waiting` que já podem seguir (a hora de uma espera
+ * ou de uma nova tentativa, as execuções de dentro acabadas). As em fila de uma empresa
+ * desativada ou sem o módulo `workflows` cancelam-se. Depois de cada uma acabar correm os
+ * gatilhos de erro e o recomeço (`afterRunFinished`). Uma volta não começa antes de a
+ * anterior acabar.
  */
 @Injectable()
 export class WorkflowRunnerService implements OnModuleInit, OnModuleDestroy {
@@ -42,14 +46,11 @@ export class WorkflowRunnerService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly repository: PrismaWorkflowRepository,
-    tasks: ProjectTaskService,
+    nodeDeps: WorkflowNodeDepsService,
     companyRepository: PrismaCompanyRepository,
     projectRepository: PrismaCompanyProjectRepository,
   ) {
-    this.nodeDeps = {
-      tasks,
-      findProject: (projectId) => this.repository.findProjectBasic(projectId),
-    };
+    this.nodeDeps = nodeDeps.deps;
     this.gate = createRunGate(companyRepository, projectRepository, repository);
   }
 
@@ -70,6 +71,7 @@ export class WorkflowRunnerService implements OnModuleInit, OnModuleDestroy {
     if (this.ticking) return;
     this.ticking = true;
     try {
+      await this.wakeWaiting();
       await this.promoteQueued();
       await this.runRunning();
     } catch (error) {
@@ -118,6 +120,23 @@ export class WorkflowRunnerService implements OnModuleInit, OnModuleDestroy {
         });
   }
 
+  /**
+   * Acorda as que estão `waiting`: as que esperam por uma hora que chegou (um «Esperar»,
+   * uma nova tentativa) e as que esperam por execuções de dentro que já acabaram todas.
+   * Voltam a `running` e continuam pelo `pending`.
+   */
+  private async wakeWaiting() {
+    const due = await this.repository.findDueWaitingRunIds(new Date());
+    for (const id of await this.repository.findChildWaitingRunIds())
+      if (!due.includes(id) && !(await this.repository.countActiveChildren(id)))
+        due.push(id);
+    for (const id of due)
+      await this.repository.updateRunIf(id, ['waiting'], {
+        status: 'running',
+        waitUntil: null,
+      });
+  }
+
   private async runRunning() {
     for (const id of await this.repository.findRunningIds()) {
       if (this.active.has(id)) continue;
@@ -126,6 +145,7 @@ export class WorkflowRunnerService implements OnModuleInit, OnModuleDestroy {
       void executeRun(id, this.repository, this.nodeDeps, {
         logger: this.logger,
         gate: this.gate,
+        afterFinish: (finished) => afterRunFinished(finished, this.repository),
       })
         .catch(async (error: Error) => {
           this.logger.warn(`Execução ${id}: ${error.message}`);

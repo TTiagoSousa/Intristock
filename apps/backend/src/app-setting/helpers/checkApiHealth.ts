@@ -58,6 +58,13 @@ const PROBES: Record<ApiKind, (url: string, key: string) => Promise<unknown>> =
         headers: { Authorization: `Bearer ${key}` },
         timeout: 8_000,
       }),
+    // A lista dos modelos (não gasta tokens); uma chave errada dá 401
+    anthropic: (url, key) =>
+      axios.get(`${url}/models`, {
+        params: { limit: 1 },
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        timeout: 8_000,
+      }),
   };
 
 /** Se a API responde com a chave guardada, e em quanto tempo. */
@@ -112,6 +119,7 @@ export async function getApisHealth(repository: PrismaAppSettingRepository) {
     abusech,
     otx,
     cloudflare,
+    anthropic,
     catalog,
     ratesUpdatedAt,
   ] = await Promise.all([
@@ -122,6 +130,7 @@ export async function getApisHealth(repository: PrismaAppSettingRepository) {
     checkApiHealth('abusech', repository),
     checkApiHealth('otx', repository),
     checkApiHealth('cloudflare', repository),
+    checkApiHealth('anthropic', repository),
     repository.countCatalog(),
     repository.lastRatesUpdate(),
   ]);
@@ -133,6 +142,7 @@ export async function getApisHealth(repository: PrismaAppSettingRepository) {
     abusech,
     otx,
     cloudflare,
+    anthropic,
     catalog: {
       ...catalog,
       ratesUpdatedAt: ratesUpdatedAt?.toISOString() ?? null,

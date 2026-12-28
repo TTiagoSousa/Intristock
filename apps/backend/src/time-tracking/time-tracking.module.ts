@@ -18,6 +18,7 @@ import { PrismaTimeTrackingRepository } from './repositories/prisma/prisma-time-
     TimeTrackingSyncService,
     { provide: PrismaTimeTrackingRepository, useClass: PrismaTimeTrackingRepository },
   ],
-  exports: [PrismaTimeTrackingRepository],
+  // O passo «Pendentes do banco de horas» dos workflows lê pelo serviço
+  exports: [PrismaTimeTrackingRepository, TimeTrackingService],
 })
 export class TimeTrackingModule {}

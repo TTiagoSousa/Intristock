@@ -43,14 +43,18 @@ function reachableFrom(graph: WorkflowGraph, starts: string[]) {
  * O próximo nó da fila que pode correr. Um nó com vários pais espera enquanto algum
  * deles ainda pode correr (está na fila ou chega-se a ele a partir da fila): é a junção,
  * que corre uma vez. Se todos estiverem à espera uns dos outros, corre o primeiro (nunca
- * fica preso).
+ * fica preso). Os de `blocked` (à espera de uma hora ou de outras execuções) não correm
+ * mas contam como por correr; sem nenhum que possa, null.
  */
 export function nextRunnable(
   graph: WorkflowGraph,
   pending: string[],
   done: Set<string>,
-): string {
-  for (const nodeId of pending) {
+  blocked: Set<string> = new Set(),
+): string | null {
+  const candidates = pending.filter((id) => !blocked.has(id));
+  if (!candidates.length) return null;
+  for (const nodeId of candidates) {
     const parents = [
       ...new Set(
         graph.edges
@@ -67,7 +71,7 @@ export function nextRunnable(
     );
     if (!waiting) return nodeId;
   }
-  return pending[0];
+  return candidates[0];
 }
 
 /**

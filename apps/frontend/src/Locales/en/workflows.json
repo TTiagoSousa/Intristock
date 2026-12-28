@@ -7,44 +7,630 @@
   "backToList": "Back to workflows",
   "categories": {
     "trigger": "Triggers",
-    "logic": "Logic",
-    "project": "Projects"
+    "flow": "Flow",
+    "company": "Company",
+    "projects": "Projects",
+    "github": "GitHub",
+    "ai": "Quick AI"
   },
   "nodes": {
     "trigger_manual": {
-      "label": "Manual",
-      "hint": "Runs when someone clicks «Run now»."
+      "title": "Manual",
+      "description": "Runs when someone presses \"Run now\" or \"Run with data\"; the data goes into the tokens of the steps.",
+      "fields": {
+        "sample": {
+          "label": "Sample data",
+          "hint": "A JSON object for simulations and for the tokens of the next steps."
+        }
+      }
+    },
+    "trigger_schedule": {
+      "title": "Schedule",
+      "description": "Runs on the chosen days and times (Lisbon time), or by a cron expression.",
+      "fields": {
+        "mode": {
+          "label": "Repeat"
+        },
+        "days": {
+          "label": "Days",
+          "hint": "None: every day."
+        },
+        "times": {
+          "label": "Times"
+        },
+        "cron": {
+          "label": "Cron expression",
+          "hint": "Five fields: minute, hour, day, month and weekday."
+        }
+      }
+    },
+    "trigger_interval": {
+      "title": "Interval",
+      "description": "Runs every so often, counting from the last time.",
+      "fields": {
+        "amount": {
+          "label": "Every"
+        },
+        "unit": {
+          "label": "Unit"
+        }
+      }
+    },
+    "trigger_column": {
+      "title": "Task enters a column",
+      "description": "Runs when a project task moves into the chosen column.",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "stateId": {
+          "label": "Column"
+        }
+      }
+    },
+    "trigger_subworkflow": {
+      "title": "Called by another workflow",
+      "description": "Runs when the \"Run another workflow\" step calls it, with the data it sends.",
+      "fields": {
+        "sample": {
+          "label": "Sample data",
+          "hint": "What the other one usually sends, for simulations."
+        }
+      }
+    },
+    "trigger_error": {
+      "title": "Workflow failure",
+      "description": "Runs when a run of another workflow (or of any) fails.",
+      "fields": {
+        "workflowId": {
+          "label": "Workflow",
+          "hint": "Empty: a failure of any workflow in the company."
+        }
+      }
     },
     "trigger_github_issue_opened": {
-      "label": "GitHub issue opened",
-      "hint": "A new issue in a watched repository (with labels, if you pick them)."
+      "title": "Issue opened on GitHub",
+      "description": "A new issue in a watched repository (with labels, if you pick them).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "labels": {
+          "label": "Labels",
+          "hint": "Only issues with one of these (empty: all)."
+        }
+      }
     },
     "trigger_github_pr_opened": {
-      "label": "GitHub pull request opened",
-      "hint": "A new pull request in a watched repository."
+      "title": "Pull request opened on GitHub",
+      "description": "A new pull request in a watched repository.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "labels": {
+          "label": "Labels",
+          "hint": "Only PRs with one of these (empty: all)."
+        }
+      }
     },
     "condition": {
-      "label": "Condition",
-      "hint": "Goes through «Yes» or «No» depending on the check."
+      "title": "GitHub condition",
+      "description": "Goes through \"Yes\" or \"No\" depending on the issue or PR.",
+      "fields": {
+        "check": {
+          "label": "Check"
+        },
+        "value": {
+          "label": "Value"
+        }
+      }
+    },
+    "flow_if": {
+      "title": "If",
+      "description": "Goes through \"Yes\" when the rules are met, otherwise through \"No\".",
+      "fields": {
+        "rules": {
+          "label": "Rules"
+        }
+      }
+    },
+    "flow_switch": {
+      "title": "Switch",
+      "description": "Each case is an output: goes through the first one met, otherwise through \"Other\".",
+      "fields": {
+        "cases": {
+          "label": "Cases",
+          "hint": "Each case name is the output on the board."
+        }
+      }
+    },
+    "flow_filter": {
+      "title": "Filter list",
+      "description": "Keeps only the items of a list that meet the rules (with none left, goes through \"Empty\").",
+      "fields": {
+        "items": {
+          "label": "List",
+          "hint": "The token of a list, like n2.items."
+        },
+        "rules": {
+          "label": "Rules",
+          "hint": "Each item reads as item.field."
+        }
+      }
+    },
+    "flow_for_each": {
+      "title": "For each",
+      "description": "Runs the \"Item\" output once per item of the list, then goes through \"Next\".",
+      "fields": {
+        "items": {
+          "label": "List",
+          "hint": "The token of a list, like n2.items (at most 100)."
+        }
+      }
+    },
+    "flow_merge": {
+      "title": "Merge",
+      "description": "Waits for the branches that reach it and joins what they gave."
+    },
+    "flow_set": {
+      "title": "Set fields",
+      "description": "Creates new fields (text, numbers or tokens) for the next steps.",
+      "fields": {
+        "fields": {
+          "label": "Fields"
+        }
+      }
+    },
+    "flow_wait": {
+      "title": "Wait",
+      "description": "Pauses the run for a while or until a date, then continues.",
+      "fields": {
+        "mode": {
+          "label": "Wait"
+        },
+        "duration": {
+          "label": "How long"
+        },
+        "until": {
+          "label": "Until",
+          "hint": "A date and time (ISO) or a token."
+        }
+      }
+    },
+    "flow_stop": {
+      "title": "Finish",
+      "description": "Ends the run here: succeeded, failed or restarting.",
+      "fields": {
+        "status": {
+          "label": "How it ends"
+        },
+        "message": {
+          "label": "Message"
+        }
+      }
+    },
+    "flow_subworkflow": {
+      "title": "Run another workflow",
+      "description": "Calls another workflow (with the \"Called by another workflow\" trigger) with this data.",
+      "fields": {
+        "workflowId": {
+          "label": "Workflow"
+        },
+        "data": {
+          "label": "Data it sends"
+        },
+        "wait": {
+          "label": "Wait for it to finish",
+          "hint": "Yes: the output is what it gave."
+        }
+      }
     },
     "project_create_task": {
-      "label": "Create task",
-      "hint": "Creates a task in a project (only once per issue or PR)."
+      "title": "Create task",
+      "description": "Creates a task in a project (only once per issue or PR).",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "stateId": {
+          "label": "Column"
+        },
+        "priority": {
+          "label": "Priority"
+        },
+        "labels": {
+          "label": "Labels"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "description": {
+          "label": "Description"
+        }
+      }
     },
     "project_move_task": {
-      "label": "Move task",
-      "hint": "Moves the linked task to another column."
+      "title": "Move task",
+      "description": "Moves the linked task to another column.",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "stateId": {
+          "label": "Column"
+        },
+        "externalId": {
+          "label": "Linked task (external id)"
+        }
+      }
     },
     "project_comment": {
-      "label": "Comment on task",
-      "hint": "Writes a comment on the linked task."
+      "title": "Comment on task",
+      "description": "Writes a comment on the linked task.",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "externalId": {
+          "label": "Linked task (external id)"
+        },
+        "body": {
+          "label": "Comment"
+        }
+      }
+    },
+    "company_notify": {
+      "title": "Notify people",
+      "description": "Sends a notification (the bell) to the chosen people in the company.",
+      "fields": {
+        "users": {
+          "label": "People"
+        },
+        "includeOwner": {
+          "label": "Also notify the owner"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "body": {
+          "label": "Text"
+        }
+      }
+    },
+    "company_log": {
+      "title": "Log",
+      "description": "Writes a line in the run log (to follow what happened).",
+      "fields": {
+        "level": {
+          "label": "Level"
+        },
+        "message": {
+          "label": "Message"
+        }
+      }
+    },
+    "company_list_payments": {
+      "title": "Read payments",
+      "description": "The company payments with the filters (at most 50).",
+      "fields": {
+        "paymentType": {
+          "label": "Type"
+        },
+        "status": {
+          "label": "Status"
+        },
+        "from": {
+          "label": "From",
+          "hint": "A YYYY-MM-DD date or a token."
+        },
+        "to": {
+          "label": "To",
+          "hint": "A YYYY-MM-DD date or a token."
+        },
+        "supplierId": {
+          "label": "Supplier (id)"
+        },
+        "q": {
+          "label": "Search"
+        },
+        "take": {
+          "label": "How many"
+        }
+      }
+    },
+    "company_list_invoices": {
+      "title": "Read invoices",
+      "description": "The company invoices, payable or receivable (at most 50).",
+      "fields": {
+        "direction": {
+          "label": "Direction"
+        },
+        "openOnly": {
+          "label": "Only unpaid"
+        },
+        "overdue": {
+          "label": "Only overdue"
+        },
+        "take": {
+          "label": "How many"
+        }
+      }
+    },
+    "company_upcoming_payments": {
+      "title": "Upcoming payments",
+      "description": "The salaries, receipts and recurring payments due in the next months.",
+      "fields": {
+        "months": {
+          "label": "Months ahead"
+        }
+      }
+    },
+    "company_stock_balance": {
+      "title": "Read stock balance",
+      "description": "The stock balance (of one item or all) on a date.",
+      "fields": {
+        "itemId": {
+          "label": "Item (id)",
+          "hint": "Empty: all items."
+        },
+        "asOf": {
+          "label": "Date",
+          "hint": "YYYY-MM-DD; empty: today."
+        }
+      }
+    },
+    "company_time_tracking_pending": {
+      "title": "Hours to receive and to pay",
+      "description": "What clients have not paid yet and what is still owed to people, from the time bank."
+    },
+    "company_create_draft_payment": {
+      "title": "Create draft payment",
+      "description": "Creates a draft payment, for someone to review and complete.",
+      "fields": {
+        "paymentType": {
+          "label": "Type"
+        },
+        "partyType": {
+          "label": "Counterparty"
+        },
+        "supplierId": {
+          "label": "Supplier (id)"
+        },
+        "amount": {
+          "label": "Amount"
+        },
+        "paymentDate": {
+          "label": "Date",
+          "hint": "YYYY-MM-DD; empty: today."
+        },
+        "currencyId": {
+          "label": "Currency (id)",
+          "hint": "Empty: the company's."
+        },
+        "description": {
+          "label": "Description"
+        }
+      }
+    },
+    "project_next_from_column": {
+      "title": "Next task from a column",
+      "description": "The first task in the column (with none, goes through \"Empty\").",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "stateId": {
+          "label": "Column"
+        }
+      }
+    },
+    "project_has_more_in_column": {
+      "title": "More tasks in the column?",
+      "description": "Goes through \"Yes\" if the column still has tasks.",
+      "fields": {
+        "projectId": {
+          "label": "Project"
+        },
+        "stateId": {
+          "label": "Column"
+        }
+      }
+    },
+    "github_issue_create": {
+      "title": "Create issue",
+      "description": "Opens an issue in the repository.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "body": {
+          "label": "Text"
+        },
+        "labels": {
+          "label": "Labels"
+        }
+      }
+    },
+    "github_issue_comment": {
+      "title": "Comment on issue",
+      "description": "Writes a comment on an issue or a pull request.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "number": {
+          "label": "Issue number",
+          "hint": "A number or a token, like issue.number."
+        },
+        "body": {
+          "label": "Comment"
+        }
+      }
+    },
+    "github_issue_close": {
+      "title": "Close issue",
+      "description": "Closes an issue (done or not planned).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "number": {
+          "label": "Issue number",
+          "hint": "A number or a token, like issue.number."
+        },
+        "reason": {
+          "label": "Reason"
+        }
+      }
+    },
+    "github_issue_reopen": {
+      "title": "Reopen issue",
+      "description": "Opens a closed issue again.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "number": {
+          "label": "Issue number",
+          "hint": "A number or a token, like issue.number."
+        }
+      }
+    },
+    "github_issue_get": {
+      "title": "Read issue",
+      "description": "Reads an issue (title, text, labels, state).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "number": {
+          "label": "Issue number",
+          "hint": "A number or a token, like issue.number."
+        }
+      }
+    },
+    "github_issues_list": {
+      "title": "List issues",
+      "description": "The repository issues with the filters.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "state": {
+          "label": "State"
+        },
+        "labels": {
+          "label": "Labels"
+        },
+        "take": {
+          "label": "How many"
+        }
+      }
+    },
+    "github_pulls_list": {
+      "title": "List pull requests",
+      "description": "The repository pull requests.",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "state": {
+          "label": "State"
+        },
+        "take": {
+          "label": "How many"
+        }
+      }
+    },
+    "github_runs_list": {
+      "title": "List Actions runs",
+      "description": "The GitHub Actions runs (builds and tests).",
+      "fields": {
+        "repositoryId": {
+          "label": "Repository"
+        },
+        "status": {
+          "label": "Status"
+        },
+        "branch": {
+          "label": "Branch"
+        },
+        "take": {
+          "label": "How many"
+        }
+      }
+    },
+    "ai_text": {
+      "title": "Write with AI",
+      "description": "Asks the AI for a text (a summary, a reply, a description).",
+      "fields": {
+        "model": {
+          "label": "Model"
+        },
+        "prompt": {
+          "label": "Prompt"
+        },
+        "system": {
+          "label": "Instructions",
+          "hint": "How it should answer (tone, format)."
+        },
+        "maxTokens": {
+          "label": "Maximum length",
+          "hint": "In tokens, from 64 to 8000."
+        }
+      }
+    },
+    "ai_classify": {
+      "title": "Classify with AI",
+      "description": "The AI picks one of the categories; each category is an output (otherwise \"Other\").",
+      "fields": {
+        "model": {
+          "label": "Model"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "categories": {
+          "label": "Categories",
+          "hint": "Each one is an output on the board."
+        },
+        "instructions": {
+          "label": "Instructions",
+          "hint": "What counts for each category."
+        }
+      }
+    },
+    "ai_extract": {
+      "title": "Extract with AI",
+      "description": "The AI takes the requested fields out of the text (each value says what to look for).",
+      "fields": {
+        "model": {
+          "label": "Model"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "fields": {
+          "label": "Fields",
+          "hint": "The field name and what it is, like \"total: the amount to pay\"."
+        }
+      }
     }
   },
   "ports": {
     "out": "Next",
     "yes": "Yes",
     "no": "No",
-    "error": "Error"
+    "error": "Error",
+    "empty": "Empty",
+    "item": "Item",
+    "other": "Other",
+    "true": "True",
+    "false": "False"
   },
   "stepStatus": {
     "running": "Running",
@@ -52,14 +638,16 @@
     "failed": "Failed",
     "skipped": "Skipped",
     "interrupted": "Interrupted",
-    "pending": "Waiting"
+    "pending": "Waiting",
+    "waiting": "Waiting"
   },
   "runStatus": {
     "queued": "Queued",
     "running": "Running",
     "succeeded": "Succeeded",
     "failed": "Failed",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "waiting": "Waiting"
   },
   "runTrigger": {
     "manual": "Manual",
@@ -67,7 +655,21 @@
     "github": "GitHub",
     "githubBy": "GitHub · {{name}}",
     "retry": "Retried",
-    "retryBy": "Retried · {{name}}"
+    "retryBy": "Retried · {{name}}",
+    "schedule": "Schedule",
+    "scheduleBy": "Schedule · {{name}}",
+    "interval": "Interval",
+    "intervalBy": "Interval · {{name}}",
+    "column": "Project column",
+    "columnBy": "Project column · {{name}}",
+    "subworkflow": "Another workflow",
+    "subworkflowBy": "Another workflow · {{name}}",
+    "error": "Another workflow failed",
+    "errorBy": "Another workflow failed · {{name}}",
+    "restart": "Restart",
+    "restartBy": "Restart · {{name}}",
+    "for_each": "For each",
+    "for_eachBy": "For each · {{name}}"
   },
   "roles": {
     "owner": "Owner",
@@ -96,6 +698,61 @@
       "author_is": "Author is",
       "body_contains": "Body contains",
       "is_draft": "Is a draft"
+    },
+    "mode": {
+      "weekly": "Days and times",
+      "cron": "Cron",
+      "duration": "A while",
+      "until": "Until a date"
+    },
+    "unit": {
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "status": {
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "restart": "Restart",
+      "draft": "Draft",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "success": "Succeeded",
+      "failure": "Failed",
+      "in_progress": "In progress",
+      "queued": "Queued"
+    },
+    "onFail": {
+      "default": "As in the settings",
+      "continue": "Continue with the error in the output"
+    },
+    "paymentType": {
+      "pay": "Payable",
+      "receive": "Receivable",
+      "internal_transfer": "Internal transfer"
+    },
+    "partyType": {
+      "supplier": "Supplier",
+      "customer": "Customer",
+      "shareholder": "Shareholder"
+    },
+    "direction": {
+      "payable": "Payable",
+      "receivable": "Receivable"
+    },
+    "level": {
+      "info": "Info",
+      "warning": "Warning",
+      "error": "Error"
+    },
+    "state": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "reason": {
+      "completed": "Done",
+      "not_planned": "Not planned"
     }
   },
   "tabs": {
@@ -160,13 +817,19 @@
     "companyInactive": "The company is disabled: the workflow is read-only and triggers don't fire.",
     "problems_one": "{{count}} field in the design is missing or invalid.",
     "queueFull": "This workflow reached {{limit}} queued runs: the GitHub trigger waits for them to move on (nothing is lost).",
-    "problems_other": "{{count}} fields in the design are missing or invalid."
+    "problems_other": "{{count}} fields in the design are missing or invalid.",
+    "disable": "Turn off",
+    "enable": "Turn on",
+    "duplicate": "Duplicate",
+    "duplicated": "Workflow duplicated",
+    "edit": "Edit",
+    "modes": "Edit or see the runs",
+    "nextRun": "Next: {{date}}",
+    "runWithData": "Run with data"
   },
   "editor": {
-    "palette": "Steps",
-    "config": "Step settings",
     "canvas": "Workflow board",
-    "help": "Drag from a port to another step to connect them; pick a connection and press Delete to remove it.",
+    "help": "Drag from the dots on the right to connect a step to the next. The bottom dot is the error output. To delete a connection, click it and press Delete.",
     "readOnly": "Read-only: you need the editor role to change the design.",
     "unsaved": "Unsaved",
     "discard": "Discard",
@@ -177,9 +840,19 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fit": "Fit",
-    "problem": "Needs setup",
     "fieldProblem": "Fill in this field (or pick a valid one).",
-    "paletteHint": "Click one to add it to the canvas"
+    "copyName": "{{name}} (copy)",
+    "discardTitle": "Discard the changes",
+    "discardConfirm": "Go back to the saved design? Unsaved changes are lost.",
+    "duplicateNode": "Duplicate",
+    "fieldMissing": "\"{{field}}\" is missing.",
+    "minimap": "Board map",
+    "problemsTitle": "To fill in",
+    "warning": "Warning",
+    "warningsTitle": "Warnings",
+    "warningsCount_one": "{{count}} warning",
+    "warningsCount_other": "{{count}} warnings",
+    "problem": "Needs setting up"
   },
   "fields": {
     "name": "Name",
@@ -194,7 +867,7 @@
     "title": "Title",
     "description": "Description",
     "externalId": "Linked task (external id)",
-    "body": "Comment",
+    "body": "Text",
     "tokens": "Insert:",
     "pickRepository": "Pick a repository",
     "noRepositories": "No watched repositories (Software → GitHub)",
@@ -202,7 +875,58 @@
     "pickProject": "Pick a project",
     "noProjects": "No projects you can access",
     "defaultState": "The first column",
-    "labelsPlaceholder": "bug, urgent"
+    "labelsPlaceholder": "bug, urgent",
+    "sample": "Sample data",
+    "mode": "Mode",
+    "days": "Days",
+    "times": "Times",
+    "cron": "Cron expression",
+    "amount": "Amount",
+    "unit": "Unit",
+    "workflowId": "Workflow",
+    "items": "List",
+    "rules": "Rules",
+    "cases": "Cases",
+    "status": "Status",
+    "message": "Message",
+    "data": "Data",
+    "wait": "Wait",
+    "duration": "Duration",
+    "until": "Until",
+    "retries": "Retries",
+    "retryMinutes": "Minutes between retries",
+    "timeoutSeconds": "Time limit (seconds)",
+    "onFail": "On failure",
+    "model": "Model",
+    "categories": "Categories",
+    "users": "People",
+    "prompt": "Prompt",
+    "text": "Text",
+    "fields": "Fields",
+    "includeOwner": "Notify the owner",
+    "level": "Level",
+    "paymentType": "Type",
+    "partyType": "Counterparty",
+    "supplierId": "Supplier (id)",
+    "from": "From",
+    "to": "To",
+    "q": "Search",
+    "take": "How many",
+    "direction": "Direction",
+    "openOnly": "Only open",
+    "overdue": "Only overdue",
+    "months": "Months",
+    "itemId": "Item (id)",
+    "asOf": "Date",
+    "paymentDate": "Date",
+    "currencyId": "Currency (id)",
+    "number": "Number",
+    "reason": "Reason",
+    "branch": "Branch",
+    "system": "Instructions",
+    "instructions": "Instructions",
+    "maxTokens": "Maximum length",
+    "state": "State"
   },
   "runs": {
     "title": "Runs",
@@ -225,7 +949,12 @@
     "triggerData": "Trigger data",
     "count_one": "{{count}} run",
     "count_other": "{{count}} runs",
-    "runTitle": "Run"
+    "runTitle": "Run",
+    "pick": "Pick a run from the list.",
+    "pickStep": "Pick a step.",
+    "useData": "Simulate with this data",
+    "waiting": "\"{{name}}\" is waiting.",
+    "waitingUntil": "\"{{name}}\" is waiting until {{date}}."
   },
   "versions": {
     "current": "current",
@@ -238,7 +967,11 @@
     "title": "Versions",
     "subtitle": "The last 30, newest first",
     "currentTitle": "Current version",
-    "pastTitle": "Saved version"
+    "pastTitle": "Saved version",
+    "dirty": "You have unsaved changes: going back to a version throws them away.",
+    "empty": "No versions yet.",
+    "restored": "Version restored (saved as a new one)",
+    "view": "View"
   },
   "members": {
     "intro": "Whoever manages the company's workflows (and the owner) counts as owner without being listed. Running by hand also needs the role's «Run» permission.",
@@ -277,5 +1010,172 @@
     "subtitle": "The name, what it belongs to and how it runs"
   },
   "moduleOffText": "Turn on the Workflows module in the company modules to automate what happens in the software and the projects.",
-  "notFoundText": "The workflow doesn't exist or you can no longer see it."
+  "notFoundText": "The workflow doesn't exist or you can no longer see it.",
+  "operators": {
+    "equals": "equals",
+    "not_equals": "does not equal",
+    "contains": "contains",
+    "not_contains": "does not contain",
+    "gt": "greater than",
+    "gte": "greater than or equal to",
+    "lt": "less than",
+    "lte": "less than or equal to",
+    "empty": "is empty",
+    "not_empty": "is not empty"
+  },
+  "toolbar": {
+    "add": "Add step",
+    "edit": "Edit the design",
+    "more": "Simulate and share",
+    "undo": "Undo",
+    "redo": "Redo",
+    "layout": "Tidy up",
+    "undoHint": "Undo (Ctrl+Z)",
+    "redoHint": "Redo (Ctrl+Shift+Z or Ctrl+Y)",
+    "layoutHint": "Arrange the steps from left to right"
+  },
+  "picker": {
+    "title": "Add step",
+    "search": "Search for a step or an action…",
+    "empty": "No step with that name."
+  },
+  "simulate": {
+    "all": "Simulate all",
+    "withData": "Simulate with data",
+    "hint": "Runs the editor design without writing anything (writes are faked)",
+    "withDataHint": "Simulate with the data you type",
+    "run": "Simulate",
+    "running": "Simulating…",
+    "done_one": "Simulation finished: {{count}} step.",
+    "done_other": "Simulation finished: {{count}} steps.",
+    "failed_one": "Simulation with a failure ({{count}} step).",
+    "failed_other": "Simulation with a failure ({{count}} steps).",
+    "clear": "Clear",
+    "simulated": "Simulated (nothing written)"
+  },
+  "runData": {
+    "title": "Run with data",
+    "simulateTitle": "Simulate with data",
+    "subtitle": "The manual trigger hands this data to the steps",
+    "json": "JSON",
+    "pairs": "Field by field",
+    "hint": "The steps read each field in a token, like {{example}}.",
+    "invalid": "Type a valid JSON object (with no repeated fields)."
+  },
+  "transfer": {
+    "export": "Export",
+    "import": "Import",
+    "exportHint": "Download the design and the settings in a JSON file",
+    "importHint": "Replace the design with the one in an exported file",
+    "invalid": "The file is not an exported workflow.",
+    "replaceTitle": "Import the design",
+    "replaceConfirm_one": "Replace the current design with the one from \"{{name}}\" ({{count}} step)? It stays unsaved until you press Save.",
+    "replaceConfirm_other": "Replace the current design with the one from \"{{name}}\" ({{count}} steps)? It stays unsaved until you press Save.",
+    "replace": "Replace",
+    "replaced": "Design imported (unsaved)",
+    "imported": "Workflow \"{{name}}\" imported"
+  },
+  "summary": {
+    "rules_one": "{{count}} rule",
+    "rules_other": "{{count}} rules",
+    "cases_one": "{{count}} case",
+    "cases_other": "{{count}} cases",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "fields_one": "{{count}} field",
+    "fields_other": "{{count}} fields"
+  },
+  "ndv": {
+    "input": "Input",
+    "params": "Parameters",
+    "output": "Output",
+    "noInput": "Connect a step before this one to use its data.",
+    "triggerInput": "The trigger is the first step: it receives nothing.",
+    "dragHint": "Drag a token into a field or use \"Insert data\".",
+    "noSample": "Simulate to see the fields it gives.",
+    "simulateHere": "Simulate up to here",
+    "simulateHint": "Runs the steps up to this one, without writing anything.",
+    "noOutput": "No output yet: simulate to see it.",
+    "notReached": "The simulation did not reach this step.",
+    "goes": "Goes through \"{{port}}\""
+  },
+  "params": {
+    "insertData": "Insert data",
+    "nothing": "This step has nothing to configure.",
+    "invalidJson": "Invalid JSON.",
+    "required": "Required.",
+    "between": "Between {{min}} and {{max}}.",
+    "yes": "Yes",
+    "no": "No",
+    "remove": "Remove",
+    "left": "Value",
+    "right": "Compare with",
+    "addRule": "Add rule",
+    "addCase": "Add case",
+    "caseName": "Case name (the output)",
+    "caseDefault": "case",
+    "addTime": "Add time",
+    "addField": "Add field",
+    "addCategory": "Add category",
+    "categoryDefault": "category",
+    "key": "Field",
+    "value": "Value",
+    "cronPresets": "Examples",
+    "invalidCron": "Invalid cron expression (five fields).",
+    "pickWorkflow": "Pick a workflow",
+    "noWorkflows": "There are no other workflows",
+    "addPerson": "Add person",
+    "noMembers": "No members",
+    "unknownMember": "Former member",
+    "noGithubRepos": "No GitHub repositories",
+    "pickProjectFirst": "Pick the project first",
+    "match": {
+      "all": "All",
+      "any": "Any"
+    },
+    "units": {
+      "seconds": "seconds",
+      "minutes": "minutes",
+      "hours": "hours",
+      "days": "days"
+    },
+    "weekdays": {
+      "0": "Monday",
+      "1": "Tuesday",
+      "2": "Wednesday",
+      "3": "Thursday",
+      "4": "Friday",
+      "5": "Saturday",
+      "6": "Sunday"
+    },
+    "weekdaysShort": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
+    "cron": {
+      "everyHour": "Every hour",
+      "everyDay": "Every day at 9am",
+      "weekdays": "Weekdays at 9am",
+      "monday": "Mondays at 9am",
+      "monthly": "The 1st at 9am"
+    },
+    "any": "Any",
+    "advanced": "Retries and limits"
+  },
+  "models": {
+    "claude-sonnet-5-5": "Claude Sonnet (balanced)",
+    "claude-haiku-5-5": "Claude Haiku (fast)",
+    "claude-opus-5-5": "Claude Opus (most capable)"
+  },
+  "warnings": {
+    "unreachable": "This step cannot be reached from the trigger.",
+    "for_each_no_item": "The \"For each\" has no \"Item\" output connected.",
+    "token_not_upstream": "The token {{token}} reads step {{source}}, which may not have run yet (it stays empty).",
+    "no_steps": "The workflow only has the trigger: add a step."
+  }
 }

@@ -25,7 +25,7 @@ export interface ApiSettingView {
 }
 
 // As APIs da página (as três últimas são as ameaças informáticas do mapa)
-export type ApiKind = 'currency' | 'country' | 'propfirm' | 'exchange' | 'abusech' | 'otx' | 'cloudflare';
+export type ApiKind = 'currency' | 'country' | 'propfirm' | 'exchange' | 'abusech' | 'otx' | 'cloudflare' | 'anthropic';
 
 export interface ApiSettings {
   currency: ApiSettingView;
@@ -35,6 +35,7 @@ export interface ApiSettings {
   abusech: ApiSettingView;
   otx: ApiSettingView;
   cloudflare: ApiSettingView;
+  anthropic: ApiSettingView;
   providers: Record<ApiKind, ApiProvider[]>;
 }
 
@@ -56,6 +57,7 @@ export interface SaveApiSettingsPayload {
   abusech?: ApiSettingInput;
   otx?: ApiSettingInput;
   cloudflare?: ApiSettingInput;
+  anthropic?: ApiSettingInput;
 }
 
 export const useApiSettings = () => {
@@ -92,6 +94,7 @@ export const useApiSettings = () => {
         ...(payload.abusech ? { abusech: clean(payload.abusech) } : {}),
         ...(payload.otx ? { otx: clean(payload.otx) } : {}),
         ...(payload.cloudflare ? { cloudflare: clean(payload.cloudflare) } : {}),
+        ...(payload.anthropic ? { anthropic: clean(payload.anthropic) } : {}),
       }),
     );
 

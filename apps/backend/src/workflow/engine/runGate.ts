@@ -1,8 +1,10 @@
 import { assertProjectAccess } from 'src/company-project/helpers/assertProjectAccess';
 import { PrismaCompanyProjectRepository } from 'src/company-project/repositories/prisma/prisma-company-project-repository';
 import { PrismaCompanyRepository } from 'src/company/repositories/prisma/prisma-company-repository';
+import { isCompanyPermission } from 'src/company/permissions/companyPermissions';
 import { nodeDefinition } from '../nodes/nodeRegistry';
 import { PrismaWorkflowRepository } from '../repositories/prisma/prisma-workflow-repository';
+import { companyPermissionsOf } from '../helpers/companyPermissionsOf';
 import { readNodeAuthors } from '../helpers/nodeAuthors';
 import { WorkflowNode } from '../workflow.types';
 
@@ -13,6 +15,11 @@ import { WorkflowNode } from '../workflow.types';
 export interface RunGate {
   /** Porque é que as execuções desta empresa não podem correr (null: podem). */
   companyBlock(companyId: string, modules?: string[]): Promise<string | null>;
+  /** Quem guardou o passo como está (com essa conta o passo lê e escreve). */
+  authorOf?(
+    run: { companyId: string; workflowId: string },
+    node: WorkflowNode,
+  ): Promise<string | null>;
   /** Porque é que quem guardou este passo já não o pode fazer (null: pode). */
   authorBlock(
     run: { companyId: string; workflowId: string },
@@ -23,11 +30,15 @@ export interface RunGate {
 const MODULE_LABEL: Record<string, string> = {
   workflows: 'Workflows',
   projects: 'Projetos',
+  software: 'Software',
 };
 
 /** Os módulos que um passo precisa ligados, além do `workflows`. */
 export function modulesOfNode(node: WorkflowNode): string[] {
-  return nodeDefinition(node.type)?.category === 'project' ? ['projects'] : [];
+  const definition = nodeDefinition(node.type);
+  const modules = new Set(definition?.modules ?? []);
+  if (definition?.category === 'projects') modules.add('projects');
+  return [...modules];
 }
 
 export function createRunGate(
@@ -35,6 +46,16 @@ export function createRunGate(
   projectRepository: PrismaCompanyProjectRepository,
   workflowRepository: PrismaWorkflowRepository,
 ): RunGate {
+  const authorOf: RunGate['authorOf'] = async (run, node) => {
+    const workflow = await workflowRepository.findWorkflow(run.workflowId);
+    if (!workflow) return null;
+    return (
+      readNodeAuthors(workflow.settings)[node.id] ??
+      (await workflowRepository.findLatestVersionAuthor(workflow.id)) ??
+      workflow.createdById
+    );
+  };
+
   return {
     async companyBlock(companyId, modules = []) {
       const company = await companyRepository.findById(companyId);
@@ -47,15 +68,13 @@ export function createRunGate(
       return null;
     },
 
+    authorOf,
+
     async authorBlock(run, node) {
       const definition = nodeDefinition(node.type);
       if (!definition || definition.category === 'trigger') return null;
-      const workflow = await workflowRepository.findWorkflow(run.workflowId);
-      if (!workflow) return 'O workflow já não existe';
-      const author =
-        readNodeAuthors(workflow.settings)[node.id] ??
-        (await workflowRepository.findLatestVersionAuthor(workflow.id)) ??
-        workflow.createdById;
+      const author = await authorOf(run, node);
+      if (!author) return 'O workflow já não existe';
       const company = await companyRepository.findById(run.companyId);
       if (!company) return 'A empresa já não existe';
       if (company.createdById !== author) {
@@ -63,8 +82,18 @@ export function createRunGate(
         if (!member || member.status !== 'active')
           return 'Quem guardou este passo já não está na empresa — alguém com acesso tem de o guardar outra vez';
       }
+      const needed = (definition.permissions ?? []).filter(isCompanyPermission);
+      if (needed.length) {
+        const grants = await companyPermissionsOf(
+          author,
+          company,
+          companyRepository,
+        );
+        if (!needed.some((permission) => grants.has(permission)))
+          return `Quem guardou este passo já não tem a permissão ${needed.join(' ou ')} — alguém com ela tem de o guardar outra vez`;
+      }
       const projectId = node.config.projectId;
-      if (definition.category === 'project' && typeof projectId === 'string')
+      if (definition.category === 'projects' && typeof projectId === 'string')
         try {
           await assertProjectAccess(
             author,

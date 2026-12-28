@@ -11,6 +11,7 @@ export const triggerGithubIssueOpened: NodeDefinition = {
   type: 'trigger.github.issue_opened',
   category: 'trigger',
   app: 'github',
+  modules: ['software'],
   ports: ['out'],
   trigger: 'github_issue',
   config: [

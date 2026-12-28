@@ -3209,6 +3209,8 @@ model CompanyWorkflow {
   triggerState   Json?
   /// Sobe quando o gatilho recomeça: uma volta antiga deixa de poder escrever o estado.
   triggerVersion Int              @default(0)
+  /// A próxima volta de um gatilho com horário (`schedule`, `interval`); nula até o agendador a calcular.
+  nextRunAt      DateTime?
   createdById    String
   createdBy      User             @relation("WorkflowCreatedBy", fields: [createdById], references: [id])
   createdAt      DateTime         @default(now())
@@ -3222,6 +3224,7 @@ model CompanyWorkflow {
   @@index([enabled])
   @@index([softwareId])
   @@index([projectId])
+  @@index([enabled, nextRunAt])
 }
 
 /// Uma execução: leva a cópia do desenho do momento em que começou. `status`: queued,
@@ -3245,6 +3248,14 @@ model CompanyWorkflowRun {
   error       String?         @db.Text
   startedAt   DateTime        @default(now())
   finishedAt  DateTime?
+  /// Numa execução `waiting`: quando acorda (uma espera ou uma nova tentativa); nula à espera de outras execuções.
+  waitUntil   DateTime?
+  /// A execução que a criou (um «Para cada» ou um subworkflow): a de cima espera por ela.
+  parentRunId String?
+  /// O que a execução de cima já tinha (as saídas dos passos), para os passos de dentro.
+  seed        Json?
+  /// O resultado (o do passo «Finalizar», senão o do último passo): o que um subworkflow devolve.
+  result      Json?
 
   steps CompanyWorkflowRunStep[]
 
@@ -3252,6 +3263,8 @@ model CompanyWorkflowRun {
   @@index([companyId, startedAt])
   @@index([workflowId, status])
   @@index([status])
+  @@index([status, waitUntil])
+  @@index([parentRunId])
 }
 
 /// O que um nó fez numa execução. `status`: running, succeeded, failed, skipped.
@@ -3267,6 +3280,10 @@ model CompanyWorkflowRunStep {
   input      Json?
   output     Json?
   error      String?            @db.Text
+  /// A tentativa deste passo (1 a primeira; as repetições de `retries` sobem).
+  attempt    Int                @default(1)
+  /// Num passo à espera: até quando (uma espera, ou a próxima tentativa de um que falhou).
+  waitUntil  DateTime?
   startedAt  DateTime           @default(now())
   finishedAt DateTime?
 

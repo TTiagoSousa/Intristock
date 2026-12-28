@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Global_Pagination from '../../../../Components/Pagination/Global_Pagination/Global_Pagination';
@@ -15,17 +15,36 @@ interface Runs_List_Props {
   showWorkflow?: boolean;
   workflows?: { id: string; name: string }[];
   selectedId?: string | null;
+  // Na página do workflow: a lista estreita ao lado da execução aberta
+  compact?: boolean;
   onOpen: (run: Run_Summary) => void;
+  // A primeira da lista, quando chega (para abrir a mais recente sozinha)
+  onFirst?: (run: Run_Summary) => void;
 }
 
 /** As execuções, das mais recentes para trás: o estado, o que as disparou, quem, quando e quanto demoraram. */
-const Runs_List = ({ url, showWorkflow = false, workflows = [], selectedId, onOpen }: Runs_List_Props) => {
+const Runs_List = ({
+  url,
+  showWorkflow = false,
+  workflows = [],
+  selectedId,
+  compact = false,
+  onOpen,
+  onFirst,
+}: Runs_List_Props) => {
   const { t, i18n } = useTranslation();
   const locale = localeOf(i18n.language);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [workflowId, setWorkflowId] = useState('');
   const { runs, total, take, loading, error } = useWorkflowRuns(url, page, status, workflowId);
+
+  const first = runs[0];
+  useEffect(() => {
+    if (first && onFirst) onFirst(first);
+    // Só quando muda a primeira (não a cada render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first?.id]);
 
   const triggerText = (run: Run_Summary) => {
     if (run.subject) return `${run.subject.number ? `#${run.subject.number} ` : ''}${run.subject.title}`;
@@ -34,7 +53,7 @@ const Runs_List = ({ url, showWorkflow = false, workflows = [], selectedId, onOp
   };
 
   return (
-    <div className="Page_Card Workflow_Runs">
+    <div className={`Page_Card Workflow_Runs${compact ? ' Compact' : ''}`}>
       <div className="Card_Header">
         <div className="Card_Header_Text">
           <span className="Card_Title">{t('workflows.runs.title')}</span>
@@ -43,7 +62,7 @@ const Runs_List = ({ url, showWorkflow = false, workflows = [], selectedId, onOp
       </div>
 
       <div className="Card_Filters">
-        {showWorkflow && (
+        {showWorkflow && !compact && (
           <div className="Card_Filter">
             <label className="Eyebrow" htmlFor="workflow-runs-filter-workflow">
               {t('workflows.filters.workflow')}
@@ -92,6 +111,27 @@ const Runs_List = ({ url, showWorkflow = false, workflows = [], selectedId, onOp
             <span className="Empty_State_Text">{t('workflows.runs.emptyText')}</span>
           </div>
         </div>
+      ) : compact ? (
+        <ul className="Workflow_Runs_Compact">
+          {runs.map((run) => (
+            <li key={run.id}>
+              <button
+                type="button"
+                className={`Workflow_Runs_Compact_Item${run.id === selectedId ? ' Selected' : ''}`}
+                aria-current={run.id === selectedId || undefined}
+                onClick={() => onOpen(run)}
+              >
+                <span className="Workflow_Runs_Compact_Top">
+                  <Run_Status_Pill status={run.status} />
+                  <span className="Num Muted">{durationText(run.startedAt, run.finishedAt, locale) || '—'}</span>
+                </span>
+                <span className="Workflow_Run_Subject">{triggerText(run)}</span>
+                <span className="Num Dim">{dateTimeText(run.startedAt, locale)}</span>
+                {run.error && <span className="Workflow_Run_Error">{run.error}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="Page_Table_Scroll">
           <table className="Page_Table">
