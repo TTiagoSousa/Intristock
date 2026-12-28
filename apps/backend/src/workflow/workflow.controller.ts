@@ -24,6 +24,8 @@ import {
   RunWorkflowDto,
   SetWorkflowEnabledDto,
   SimulateWorkflowDto,
+  TemplateWorkflowDto,
+  TestWorkflowNodeDto,
   UpdateWorkflowDto,
   UpdateWorkflowMemberDto,
   WorkflowListQueryDto,
@@ -91,6 +93,35 @@ export class WorkflowController {
   }
 
   // As execuções de todos os workflows em que as podes ver
+  // A Agenda: os gatilhos de hora e as execuções à espera, por ordem
+  @Get('agenda')
+  agenda(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.service.agenda(req.user.id, companyId);
+  }
+
+  // Os modelos (workflows prontos a criar)
+  @Get('templates')
+  templates(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.service.templates(req.user.id, companyId);
+  }
+
+  // Um workflow a partir de um modelo (workflows.create): fica desligado
+  @Post('templates/:key')
+  fromTemplate(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('key') key: string,
+    @Body() dto: TemplateWorkflowDto,
+  ) {
+    return this.service.fromTemplate(req.user.id, companyId, key, dto);
+  }
+
   @Get('runs')
   companyRuns(
     @Req() req: Authed,
@@ -170,6 +201,28 @@ export class WorkflowController {
     return this.service.simulate(req.user.id, companyId, workflowId, dto);
   }
 
+  // «Testar passo»: corre só esse passo (os que escrevem, por omissão, só mostram o que fariam)
+  @Post(':workflowId/test-node')
+  @UserThrottle(WORKFLOW_RUN_LIMIT)
+  testNode(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+    @Body() dto: TestWorkflowNodeDto,
+  ) {
+    return this.service.testNode(req.user.id, companyId, workflowId, dto);
+  }
+
+  // O que cada passo deu da última vez (os dados de exemplo do editor)
+  @Get(':workflowId/samples')
+  samples(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+  ) {
+    return this.service.samples(req.user.id, companyId, workflowId);
+  }
+
   @Get(':workflowId/runs')
   runs(
     @Req() req: Authed,
@@ -198,7 +251,42 @@ export class WorkflowController {
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
     @Param('runId', ParseUUIDPipe) runId: string,
   ) {
-    return this.service.retry(req.user.id, companyId, workflowId, runId);
+    return this.service.retry(
+      req.user.id,
+      companyId,
+      workflowId,
+      runId,
+      'retry',
+    );
+  }
+
+  // Corre outra vez desde o gatilho, com os mesmos dados
+  @Post(':workflowId/runs/:runId/rerun')
+  @UserThrottle(WORKFLOW_RUN_LIMIT)
+  rerun(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+  ) {
+    return this.service.retry(
+      req.user.id,
+      companyId,
+      workflowId,
+      runId,
+      'rerun',
+    );
+  }
+
+  // «Retomar agora»: a que está parada num «Esperar» continua já
+  @Post(':workflowId/runs/:runId/resume')
+  resume(
+    @Req() req: Authed,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('workflowId', ParseUUIDPipe) workflowId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+  ) {
+    return this.service.resume(req.user.id, companyId, workflowId, runId);
   }
 
   @Post(':workflowId/runs/:runId/cancel')

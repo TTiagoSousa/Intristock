@@ -234,7 +234,7 @@ export interface Run_Detail {
   startedAt: string;
   finishedAt: string | null;
   steps: Run_Step[];
-  can: { retry: boolean; cancel: boolean };
+  can: { retry: boolean; rerun: boolean; resume: boolean; cancel: boolean };
 }
 
 export interface Workflow_Version {
@@ -261,6 +261,17 @@ export interface Simulation_Step {
 export interface Simulation_Result {
   steps: Simulation_Step[];
   warnings: (Graph_Warning | string)[];
+}
+
+/** O «Testar passo»: só esse passo, com o que os de trás deram. */
+export interface Node_Test_Result {
+  nodeId: string;
+  status: 'succeeded' | 'failed';
+  port: string | null;
+  input: Record<string, unknown>;
+  output: unknown;
+  error: string | null;
+  simulated: boolean;
 }
 
 /** O ficheiro de um workflow exportado (e o que se importa). */

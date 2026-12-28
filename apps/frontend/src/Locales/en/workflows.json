@@ -852,7 +852,8 @@
     "warningsTitle": "Warnings",
     "warningsCount_one": "{{count}} warning",
     "warningsCount_other": "{{count}} warnings",
-    "problem": "Needs setting up"
+    "problem": "Needs setting up",
+    "writes": "This step writes (creates, changes or notifies)"
   },
   "fields": {
     "name": "Name",
@@ -939,7 +940,7 @@
     "steps": "Steps",
     "emptyTitle": "No runs yet",
     "emptyText": "They show up here when a trigger fires or someone runs the workflow.",
-    "retry": "Run again",
+    "retry": "Retry from the failed step",
     "cancel": "Cancel",
     "allSteps": "Steps",
     "stepsOf": "Steps of «{{name}}»",
@@ -954,7 +955,9 @@
     "pickStep": "Pick a step.",
     "useData": "Simulate with this data",
     "waiting": "\"{{name}}\" is waiting.",
-    "waitingUntil": "\"{{name}}\" is waiting until {{date}}."
+    "waitingUntil": "\"{{name}}\" is waiting until {{date}}.",
+    "rerun": "Run again",
+    "resume": "Resume now"
   },
   "versions": {
     "current": "current",
@@ -1036,8 +1039,14 @@
   },
   "picker": {
     "title": "Add step",
-    "search": "Search for a step or an action…",
-    "empty": "No step with that name."
+    "search": "Search an app, a step or an action…",
+    "empty": "No step with that name.",
+    "apps": "Apps",
+    "appCount_one": "{{count}} step",
+    "appCount_other": "{{count}} steps",
+    "triggers": "Triggers",
+    "actions": "Actions",
+    "general": "General"
   },
   "simulate": {
     "all": "Simulate all",
@@ -1097,7 +1106,12 @@
     "simulateHint": "Runs the steps up to this one, without writing anything.",
     "noOutput": "No output yet: simulate to see it.",
     "notReached": "The simulation did not reach this step.",
-    "goes": "Goes through \"{{port}}\""
+    "goes": "Goes through \"{{port}}\"",
+    "test": "Test step",
+    "testing": "Testing…",
+    "testReal": "Run for real (writes)",
+    "testResult": "Test",
+    "dryRun": "Dry run"
   },
   "params": {
     "insertData": "Insert data",
@@ -1177,5 +1191,68 @@
     "for_each_no_item": "The \"For each\" has no \"Item\" output connected.",
     "token_not_upstream": "The token {{token}} reads step {{source}}, which may not have run yet (it stays empty).",
     "no_steps": "The workflow only has the trigger: add a step."
+  },
+  "templates": {
+    "title": "Templates",
+    "subtitle": "Ready-made workflows. They stay off until you turn them on.",
+    "create": "Create",
+    "creating": "Creating…",
+    "created": "“{{name}}” created (off)",
+    "overdueInvoices": {
+      "name": "Overdue invoices",
+      "description": "On weekdays at 09:00, warns if there are overdue invoices and their total."
+    },
+    "upcomingPayments": {
+      "name": "Payments this month",
+      "description": "On Mondays at 08:30, warns if salaries and receipts are due this month."
+    },
+    "timeTrackingPending": {
+      "name": "Time tracking to settle",
+      "description": "On Fridays at 17:00, warns about hours to collect from clients or to pay people."
+    },
+    "githubIssuesToTasks": {
+      "name": "GitHub issues to tasks",
+      "description": "Each new issue in a repository becomes a task on a project board."
+    }
+  },
+  "agenda": {
+    "title": "Schedule",
+    "subtitle": "What runs next and when: scheduled workflows and waiting runs.",
+    "cardTitle": "Coming up",
+    "count_one": "{{count}} scheduled",
+    "count_other": "{{count}} scheduled",
+    "emptyTitle": "Nothing scheduled",
+    "empty": "Turn on a workflow with a schedule or interval trigger and it shows up here.",
+    "when": "When",
+    "what": "Workflow",
+    "kind": "What",
+    "steps": "Steps",
+    "kinds": {
+      "workflow": "Trigger",
+      "wait": "Wait",
+      "retry": "Retry"
+    }
+  },
+  "apps": {
+    "company": {
+      "name": "Company",
+      "keywords": "company invoices payments stock time tracking notifications"
+    },
+    "projects": {
+      "name": "Projects",
+      "keywords": "projects board tasks columns"
+    },
+    "github": {
+      "name": "GitHub",
+      "keywords": "github git issues pull requests prs actions repositorios repositories"
+    },
+    "ai": {
+      "name": "AI",
+      "keywords": "ai claude text classify extract"
+    },
+    "core": {
+      "name": "Flow",
+      "keywords": ""
+    }
   }
 }

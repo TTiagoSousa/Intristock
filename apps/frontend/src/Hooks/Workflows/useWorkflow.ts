@@ -3,6 +3,7 @@ import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import { getErrorMessage } from '../useAsyncRequest';
 import type {
+  Node_Test_Result,
   Simulation_Result,
   Workflow_Detail,
   Workflow_Edge,
@@ -94,6 +95,17 @@ export const useWorkflow = (companyId: string | undefined, workflowId: string | 
     return (await http.post<Simulation_Result>(path('/simulate'), body)).data;
   };
 
+  // «Testar passo»: só esse passo; os que escrevem, com `dryRun`, só mostram o que fariam
+  const testNode = async (
+    graph: { nodes: Workflow_Node[]; edges: Workflow_Edge[] },
+    nodeId: string,
+    inputs: Record<string, unknown>,
+    dryRun: boolean,
+  ) => (await http.post<Node_Test_Result>(path('/test-node'), { graph, nodeId, inputs, dryRun })).data;
+
+  // O que cada passo deu da última vez que correu (as fichas de exemplo do editor)
+  const samples = async () => (await http.get<Record<string, unknown>>(path('/samples'))).data;
+
   const remove = () => http.delete(path());
 
   const restore = async (versionId: string) => {
@@ -127,6 +139,8 @@ export const useWorkflow = (companyId: string | undefined, workflowId: string | 
     setEnabled,
     runNow,
     simulate,
+    testNode,
+    samples,
     remove,
     restore,
     addMember,

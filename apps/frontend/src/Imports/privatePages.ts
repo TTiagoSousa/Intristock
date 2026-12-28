@@ -108,6 +108,7 @@ export const Company_Project = projects('Company_Project');
 export const Company_Workflows = workflows('Company_Workflows');
 export const Company_Workflow = workflows('Company_Workflow');
 export const Company_Workflow_Runs = workflows('Company_Workflow_Runs');
+export const Company_Workflow_Agenda = workflows('Company_Workflow_Agenda');
 export const Time_Tracking_Overview = timeTracking('Time_Tracking_Overview');
 export const Time_Tracking_Hours = timeTracking('Time_Tracking_Hours');
 export const Time_Tracking_Clients = timeTracking('Time_Tracking_Clients');

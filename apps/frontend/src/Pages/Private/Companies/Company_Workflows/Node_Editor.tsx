@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Global_Dropdown';
 import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_Button';
 import type {
+  Node_Test_Result,
   Node_Type,
   Simulation_Result,
   Workflow_Edge,
@@ -27,6 +29,13 @@ interface Node_Editor_Props {
   problemFields: string[];
   warnings: string[];
   simulation: Simulation_Result | null;
+  // O que cada passo deu da última execução (quando ainda não se simulou)
+  samples: Record<string, unknown>;
+  // O «Testar passo» deste passo
+  test?: Node_Test_Result;
+  testError: string;
+  testing: boolean;
+  onTest: (dryRun: boolean) => void;
   simulating: boolean;
   canSimulate: boolean;
   onSimulate: () => void;
@@ -62,6 +71,11 @@ const Node_Editor = ({
   problemFields,
   warnings,
   simulation,
+  samples,
+  test,
+  testError,
+  testing,
+  onTest,
   simulating,
   canSimulate,
   onSimulate,
@@ -77,13 +91,18 @@ const Node_Editor = ({
   const ancestors = ancestorsOf(node.id, nodes, edges);
   const outputOf = (id: string) => simulation?.steps.find((step) => step.nodeId === id);
   const step = outputOf(node.id);
+  const [realRun, setRealRun] = useState(false);
+  const writes = Boolean(type?.sideEffects);
+  // A amostra de um passo de antes: a simulação e, sem ela, a última execução
+  const sampleOf = (id: string) =>
+    (outputOf(id)?.output ?? (id in samples ? samples[id] : undefined)) as Record<string, unknown> | undefined;
   const problems = problemFields.map((field) =>
     t('workflows.editor.fieldMissing', { field: fieldLabel(t, node.type, field) }),
   );
 
   // As fichas de cada passo de antes: o que a simulação deu e, no gatilho, o que ele traz
   const sources = ancestors.map((source) => {
-    const sample = outputOf(source.id)?.output as Record<string, unknown> | undefined;
+    const sample = sampleOf(source.id);
     const keys = outputKeys(sample);
     const tokens: (Data_Token & { sample?: unknown })[] = keys.length
       ? keys.map((field) => ({
@@ -222,9 +241,11 @@ const Node_Editor = ({
                 }}
                 options={types
                   .filter((item) => item.category === 'trigger')
+                  .sort((a, b) => (a.app === 'core' ? 0 : 1) - (b.app === 'core' ? 0 : 1))
                   .map((item) => ({
                     value: item.type,
                     label: t(`workflows.nodes.${typeKey(item.type)}.title`, { defaultValue: item.type }),
+                    group: t(item.app === 'core' ? 'workflows.picker.general' : `workflows.apps.${item.app}.name`),
                   }))}
               />
             </div>
@@ -256,6 +277,43 @@ const Node_Editor = ({
             )}
           </div>
           <p className="Dim Node_Editor_Note">{t('workflows.ndv.simulateHint')}</p>
+          {canSimulate && (
+            <div className="Node_Editor_Test">
+              <Simple_Button
+                text={testing ? t('workflows.ndv.testing') : t('workflows.ndv.test')}
+                variant="Ghost"
+                small
+                auto
+                disabled={testing}
+                onClick={() => onTest(!(writes && realRun))}
+              />
+              {writes && (
+                <label className="Node_Editor_Check">
+                  <input type="checkbox" checked={realRun} onChange={(event) => setRealRun(event.target.checked)} />
+                  {t('workflows.ndv.testReal')}
+                </label>
+              )}
+            </div>
+          )}
+          {testError && <div className="Workflow_Step_Error">{testError}</div>}
+          {test && (
+            <div className="Node_Editor_Test_Result">
+              <div className="Node_Editor_Result">
+                <span className="Node_Editor_Label">{t('workflows.ndv.testResult')}</span>
+                <span className={`Workflow_Step_Badge Status_${test.status}`}>
+                  {t(`workflows.stepStatus.${test.status}`)}
+                </span>
+                {test.port && test.port !== 'out' && (
+                  <span className="Pill">
+                    {t('workflows.ndv.goes', { port: t(`workflows.ports.${test.port}`, { defaultValue: test.port }) })}
+                  </span>
+                )}
+                {test.simulated && <span className="Pill Info">{t('workflows.ndv.dryRun')}</span>}
+              </div>
+              {test.error && <div className="Workflow_Step_Error">{test.error}</div>}
+              <pre className={`Workflow_Json${test.simulated ? ' Simulated' : ''}`}>{json(test.output) || '—'}</pre>
+            </div>
+          )}
           {step ? (
             <>
               <div className="Node_Editor_Result">
@@ -273,9 +331,11 @@ const Node_Editor = ({
               <pre className={`Workflow_Json${step.simulated ? ' Simulated' : ''}`}>{json(step.output) || '—'}</pre>
             </>
           ) : (
-            <p className="Muted Node_Editor_Note">
-              {simulation ? t('workflows.ndv.notReached') : t('workflows.ndv.noOutput')}
-            </p>
+            !test && (
+              <p className="Muted Node_Editor_Note">
+                {simulation ? t('workflows.ndv.notReached') : t('workflows.ndv.noOutput')}
+              </p>
+            )
           )}
         </section>
       </div>

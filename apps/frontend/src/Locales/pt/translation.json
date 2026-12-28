@@ -180,7 +180,8 @@
     "invoices": "Faturas",
     "invoiceNew": "Nova fatura",
     "recurringPayments": "Recorrentes",
-    "budgets": "Orçamentos"
+    "budgets": "Orçamentos",
+    "workflowsAgenda": "Agenda"
   },
   "purchasesSetup": {
     "title": "Configuração de compras",

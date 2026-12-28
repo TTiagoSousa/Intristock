@@ -302,6 +302,7 @@ export const companyAreas: Company_Area[] = [
         matchPaths: [`/Companies/${slug}/workflows/w/`],
       },
       { id: 'runs', labelKey: 'menu.workflowsRuns', path: `/Companies/${slug}/workflows/execucoes` },
+      { id: 'agenda', labelKey: 'menu.workflowsAgenda', path: `/Companies/${slug}/workflows/agenda` },
     ],
   },
   {

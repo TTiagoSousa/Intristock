@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 import { useAlert } from '../../../../Contexts/Alert_Context';
+import { getErrorMessage } from '../../../../Hooks/useAsyncRequest';
 import type {
+  Node_Test_Result,
   Node_Type,
   Workflow_Detail,
   Workflow_Node,
@@ -32,6 +34,10 @@ interface Workflow_Editor_Props {
   onSimulate: (nodeId?: string) => void;
   // Abre os dados da simulação (o «Simular com dados»)
   onSimulateWithData: () => void;
+  // «Testar passo»: só esse passo, com o que os de trás deram (`inputs`)
+  onTestNode: (nodeId: string, inputs: Record<string, unknown>, dryRun: boolean) => Promise<Node_Test_Result>;
+  // O que cada passo deu da última vez (as fichas de exemplo)
+  loadSamples: () => Promise<Record<string, unknown>>;
   onRestoreVersion: (versionId: string) => Promise<unknown>;
 }
 
@@ -58,6 +64,8 @@ const Workflow_Editor = ({
   canSimulate,
   simulating,
   onSimulate,
+  onTestNode,
+  loadSamples,
   onSimulateWithData,
   onRestoreVersion,
 }: Workflow_Editor_Props) => {
@@ -65,6 +73,44 @@ const Workflow_Editor = ({
   const { setAlert } = useAlert();
   const readOnly = !workflow.can.edit;
   const { nodes, edges, simulation } = draft;
+  const [tests, setTests] = useState<Record<string, Node_Test_Result>>({});
+  const [testing, setTesting] = useState<string | null>(null);
+  const [testError, setTestError] = useState<Record<string, string>>({});
+  const [samples, setSamples] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    if (!canSimulate) return;
+    let alive = true;
+    loadSamples()
+      .then((result) => alive && setSamples(result))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // só ao abrir o workflow
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workflow.id, canSimulate]);
+
+  // O que cada passo deu: a simulação, depois o teste dele e, sem nada, a última execução
+  const outputsOf = () => {
+    const outputs: Record<string, unknown> = { ...samples };
+    for (const [id, test] of Object.entries(tests)) if (test.status === 'succeeded') outputs[id] = test.output;
+    for (const step of simulation?.steps ?? []) if (step.status === 'succeeded') outputs[step.nodeId] = step.output;
+    return outputs;
+  };
+
+  const testNode = async (nodeId: string, dryRun: boolean) => {
+    setTesting(nodeId);
+    setTestError((current) => ({ ...current, [nodeId]: '' }));
+    try {
+      const result = await onTestNode(nodeId, outputsOf(), dryRun);
+      setTests((current) => ({ ...current, [nodeId]: result }));
+    } catch (reason) {
+      setTestError((current) => ({ ...current, [nodeId]: getErrorMessage(reason) }));
+    } finally {
+      setTesting(null);
+    }
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<'picker' | 'versions' | null>(null);
   const [pickerFrom, setPickerFrom] = useState<string | null>(null);
@@ -426,6 +472,11 @@ const Workflow_Editor = ({
           problemFields={problemFieldsOf(selected.id)}
           warnings={warningsByNode[selected.id] ?? []}
           simulation={simulation}
+          samples={samples}
+          test={tests[selected.id]}
+          testError={testError[selected.id] ?? ''}
+          testing={testing === selected.id}
+          onTest={(dryRun) => void testNode(selected.id, dryRun)}
           simulating={simulating}
           canSimulate={canSimulate}
           onSimulate={() => onSimulate(selected.id)}

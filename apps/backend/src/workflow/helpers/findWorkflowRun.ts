@@ -55,6 +55,10 @@ export async function findWorkflowRun(
     can: {
       retry:
         !readOnly && canRun && ['failed', 'cancelled'].includes(run.status),
+      rerun:
+        !readOnly && canRun && ['failed', 'cancelled'].includes(run.status),
+      resume:
+        !readOnly && canRun && run.status === 'waiting' && Boolean(run.waitUntil),
       cancel:
         !readOnly &&
         canRun &&

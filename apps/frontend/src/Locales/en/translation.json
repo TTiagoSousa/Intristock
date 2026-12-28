@@ -180,7 +180,8 @@
     "invoices": "Invoices",
     "invoiceNew": "New invoice",
     "recurringPayments": "Recurring",
-    "budgets": "Budgets"
+    "budgets": "Budgets",
+    "workflowsAgenda": "Schedule"
   },
   "purchasesSetup": {
     "title": "Purchases setup",

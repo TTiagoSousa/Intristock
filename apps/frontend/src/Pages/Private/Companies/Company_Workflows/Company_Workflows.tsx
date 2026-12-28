@@ -13,6 +13,7 @@ import Global_Dropdown from '../../../../Components/Inputs/Global_Dropdown/Globa
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 import { localeOf } from '../../../../utils/locale';
 import Workflow_Form_Popover from './Workflow_Form_Popover';
+import Workflow_Templates_Popover from './Workflow_Templates_Popover';
 import Workflows_Module_Gate from './Workflows_Module_Gate';
 import Run_Status_Pill from './Run_Status_Pill';
 import { dateTimeText, typeKey } from './workflowFormat';
@@ -31,12 +32,13 @@ const Company_Workflows_Page = () => {
   const locale = localeOf(i18n.language);
   const { company, can } = useCompany();
   const [filters, setFilters] = useState<Workflow_List_Filters>({});
-  const { workflows, loading, error, create, importWorkflow } = useWorkflows(company?.id, filters);
+  const { workflows, loading, error, create, importWorkflow, templates, fromTemplate } = useWorkflows(company?.id, filters);
   const { setAlert } = useAlert();
   const importInput = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const { nodeTypes, options } = useWorkflowCatalog(company?.id);
   const [creating, setCreating] = useState(false);
+  const [choosingTemplate, setChoosingTemplate] = useState(false);
 
   useBreadcrumbSegmentLabel(slug, company?.name);
   if (!company) return null;
@@ -73,6 +75,12 @@ const Company_Workflows_Page = () => {
         </div>
         {can('workflows.create') && company.status !== 'inactive' && (
           <div className="Page_Head_Actions">
+            <Simple_Button
+              text={t('workflows.templates.title')}
+              variant="Ghost"
+              onClick={() => setChoosingTemplate(true)}
+              auto
+            />
             <Simple_Button
               text={t('workflows.transfer.import')}
               variant="Ghost"
@@ -251,6 +259,19 @@ const Company_Workflows_Page = () => {
           onCreate={async (input) => {
             const created = await create(input);
             setCreating(false);
+            navigate(`/Companies/${company.slug}/workflows/w/${created.id}`);
+          }}
+        />
+      )}
+      {choosingTemplate && (
+        <Workflow_Templates_Popover
+          types={nodeTypes}
+          load={templates}
+          onClose={() => setChoosingTemplate(false)}
+          onCreate={async (key, input) => {
+            const created = await fromTemplate(key, input);
+            setChoosingTemplate(false);
+            setAlert({ open: true, type: 'success', message: t('workflows.templates.created', { name: input.name }) });
             navigate(`/Companies/${company.slug}/workflows/w/${created.id}`);
           }}
         />

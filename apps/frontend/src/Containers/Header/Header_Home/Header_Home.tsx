@@ -37,6 +37,7 @@ const PATH_LABELS: Record<string, string> = {
   projetos: 'menu.projects',
   workflows: 'menu.workflows',
   execucoes: 'menu.workflowsRuns',
+  agenda: 'menu.workflowsAgenda',
   w: 'menu.workflowsList',
   compras: 'companies.purchases',
   fornecedores: 'menu.suppliers',

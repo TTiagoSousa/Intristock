@@ -41,11 +41,19 @@ export const useWorkflowRun = (url: string | null) => {
 
   useVisibleInterval(load, run && isActiveRun(run.status) ? POLL_MS : null);
 
+  // Repete a partir do passo que falhou (os que correram bem passam como estavam)
   const retry = async () => (await http.post<{ id: string }>(`${url}/retry`)).data;
+  // Corre outra vez desde o gatilho, com os mesmos dados
+  const rerun = async () => (await http.post<{ id: string }>(`${url}/rerun`)).data;
+  // A que está parada num «Esperar» continua já
+  const resume = async () => {
+    await http.post(`${url}/resume`);
+    await load();
+  };
   const cancel = async () => {
     await http.post(`${url}/cancel`);
     await load();
   };
 
-  return { run, error, reload: load, retry, cancel };
+  return { run, error, reload: load, retry, rerun, resume, cancel };
 };

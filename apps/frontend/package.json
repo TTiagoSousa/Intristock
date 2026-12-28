@@ -15,6 +15,7 @@
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
     "@deck.gl/mapbox": "^9.4.2",
+    "@xyflow/react": "^12.12.1",
     "axios": "^1.18.1",
     "d3-geo": "^3.1.2",
     "i18next": "^26.3.1",

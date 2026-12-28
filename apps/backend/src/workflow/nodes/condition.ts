@@ -9,7 +9,7 @@ import { NodeDefinition } from './nodeTypes';
 export const condition: NodeDefinition = {
   type: 'condition',
   category: 'flow',
-  app: 'core',
+  app: 'github',
   ports: ['yes', 'no'],
   config: [
     {

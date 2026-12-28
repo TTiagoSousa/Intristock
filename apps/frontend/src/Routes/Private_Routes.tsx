@@ -103,6 +103,7 @@ const Private_Routes = () => {
         <Route path='projetos/:projectId' element={ <Private_Page.Company_Project /> } />
         <Route path='workflows' element={ <Private_Page.Company_Workflows /> } />
         <Route path='workflows/execucoes' element={ <Private_Page.Company_Workflow_Runs /> } />
+        <Route path='workflows/agenda' element={ <Private_Page.Company_Workflow_Agenda /> } />
         <Route path='workflows/w/:workflowId' element={ <Private_Page.Company_Workflow /> } />
         <Route path='horas' element={ <Private_Page.Time_Tracking_Overview /> } />
         <Route path='horas/registo' element={ <Private_Page.Time_Tracking_Hours /> } />

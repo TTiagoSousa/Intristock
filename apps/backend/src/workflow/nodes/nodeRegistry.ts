@@ -128,8 +128,12 @@ export function portsOf(
 }
 
 /** O registo como vai para o ecrã (sem o `run`). */
-export function registryView() {
-  return NODE_DEFINITIONS.map((node) => ({
+/**
+ * Os tipos que o editor mostra. Os passos de IA ficam de fora enquanto a instalação não
+ * tiver um cliente de IA (`deps.ai`): sem ele falhavam sempre.
+ */
+export function registryView(aiAvailable = false) {
+  return NODE_DEFINITIONS.filter((node) => aiAvailable || node.app !== 'ai').map((node) => ({
     type: node.type,
     category: node.category,
     app: node.app,

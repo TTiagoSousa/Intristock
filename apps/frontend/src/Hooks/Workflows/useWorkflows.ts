@@ -11,6 +11,12 @@ export interface Workflow_List_Filters {
   status?: string;
 }
 
+/** Um modelo: a chave (os textos estão em `workflows.templates.<key>`) e os tipos dos passos. */
+export interface Workflow_Template {
+  key: string;
+  nodeTypes: string[];
+}
+
 export interface New_Workflow {
   name: string;
   description?: string;
@@ -77,5 +83,11 @@ export const useWorkflows = (companyId: string | undefined, filters: Workflow_Li
     return response.data;
   };
 
-  return { workflows, loading, error, reload: () => load(), create, importWorkflow };
+  // Os modelos (workflows prontos a criar) e um workflow a partir de um (fica desligado)
+  const templates = async () =>
+    (await http.get<Workflow_Template[]>(End_Points.Company_Workflows_Endpoint(companyId!, 'templates'))).data;
+  const fromTemplate = async (key: string, input: { name: string; description?: string }) =>
+    (await http.post<{ id: string }>(End_Points.Company_Workflows_Endpoint(companyId!, `templates/${key}`), input)).data;
+
+  return { workflows, loading, error, reload: () => load(), create, importWorkflow, templates, fromTemplate };
 };

@@ -194,6 +194,41 @@ export class SimulateWorkflowDto {
   nodeId?: string;
 }
 
+// O «Testar passo»: o desenho do editor, o passo, o que os de trás deram e se escreve a sério
+export class TestWorkflowNodeDto {
+  @IsObject()
+  graph: { nodes?: unknown; edges?: unknown };
+
+  @IsString()
+  @MaxLength(64)
+  nodeId: string;
+
+  @IsOptional()
+  @IsObject()
+  inputs?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
+}
+
+// Um workflow a partir de um modelo (o nome e a descrição vêm do ecrã, na língua dele)
+export class TemplateWorkflowDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(NAME_MAX)
+  name: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(DESCRIPTION_MAX)
+  description?: string;
+}
+
 // Um workflow importado (o JSON exportado de outro): fica desligado e de quem o importa
 export class ImportWorkflowDto {
   @IsString()

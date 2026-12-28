@@ -789,6 +789,9 @@ Todas com o módulo `workflows` ligado na empresa; o papel no workflow (owner, e
 | POST | `/company/:companyId/workflows/import` | import — `{ name, description?, graph: { nodes, edges }, settings? }` (`workflows.create`): validated like a save against whoever imports, created disabled, the importer is owner | user |
 | GET | `/company/:companyId/workflows/nodes` | nodes — each type with `category`, `app`, `ports`, `portsFrom` (the config list whose entries are extra ports: the switch's `cases`, the AI classifier's `categories`), `sideEffects` and `config` (the common `retries`, `retryMinutes`, `timeoutSeconds`, `onFail` included) | user |
 | GET | `/company/:companyId/workflows/options` | options — also `githubRepos` (`{ id, fullName, canWrite }`), `workflows` (`{ id, name, enabled, trigger }`) and `members` (`{ id, name, hasAccount }`) | user |
+| GET | `/company/:companyId/workflows/agenda` | agenda — what runs next: the schedule and interval triggers of enabled workflows, the runs waiting in a «Wait» and the steps waiting to retry (`{ kind, id, workflowId, runId, name, software, project, at, detail, nodeTypes }[]`, by `at`) | user |
+| GET | `/company/:companyId/workflows/templates` | templates — `{ key, nodeTypes }[]` (the texts are in the frontend, `workflows.templates.<key>`) | user |
+| POST | `/company/:companyId/workflows/templates/:key` | fromTemplate — `{ name, description? }` (`workflows.create`): a workflow from a template, created disabled like an import | user |
 | GET | `/company/:companyId/workflows/runs` | companyRuns | user |
 | GET | `/company/:companyId/workflows/:workflowId` | findOne — with `triggerWarning` (`queue_full`: the GitHub trigger is waiting for the queue), `warnings` (`{ nodeId, code, params }[]`: `unreachable`, `for_each_no_item`, `token_not_upstream`, `no_steps`) and `nextRunAt` (the next round of a schedule or interval trigger) | user |
 | PATCH | `/company/:companyId/workflows/:workflowId` | update — only the new or changed nodes are checked against whoever saves; each node keeps its author (`settings.nodeAuthors`), re-checked at run time | user |
@@ -796,9 +799,13 @@ Todas com o módulo `workflows` ligado na empresa; o papel no workflow (owner, e
 | POST | `/company/:companyId/workflows/:workflowId/enabled` | setEnabled | user |
 | POST | `/company/:companyId/workflows/:workflowId/run` | run — body `{ data? }` (at most 20 000 characters as JSON, 413): the steps read it in `{{trigger.data.x}}` and `{{x}}`; `@UserThrottle` (20/min); 429 with 50 runs already queued in the workflow | user |
 | POST | `/company/:companyId/workflows/:workflowId/simulate` | simulate — `{ graph: { nodes, edges }, data?, nodeId? }` (editor): runs the unsaved design in memory and stores nothing; reading steps run for real with the caller's permissions, writing steps (`sideEffects`) only say what they would do; `{ steps: [{ nodeId, status, port, output, error, simulated: true }], warnings }`; `@UserThrottle` (20/min) | user |
+| POST | `/company/:companyId/workflows/:workflowId/test-node` | testNode — `{ graph, nodeId, inputs?, data?, dryRun? }` (editor): runs one step with the outputs of the steps before it (`inputs`, else the last run's); a writing step only says what it would do unless `dryRun: false` (needs `run` too); `{ nodeId, status, port, input, output, error, simulated }`; `@UserThrottle` (20/min) | user |
+| GET | `/company/:companyId/workflows/:workflowId/samples` | samples — the newest output of each step (`{ [nodeId]: output }`), the sample data of the editor | user |
 | GET | `/company/:companyId/workflows/:workflowId/runs` | runs | user |
 | GET | `/company/:companyId/workflows/:workflowId/runs/:runId` | findRun | user |
-| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/retry` | retry — `@UserThrottle` (20/min); a run is retried once (`retryOfId`, a second retry is 409); 429 with a full queue | user |
+| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/retry` | retry — from the failed step: the steps that succeeded are kept as they were; `@UserThrottle` (20/min); a run is retried once (`retryOfId`, a second retry is 409); 429 with a full queue | user |
+| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/rerun` | rerun — again from the trigger with the same data; the same limits as the retry | user |
+| POST | `/company/:companyId/workflows/:workflowId/runs/:runId/resume` | resume — a run waiting in a «Wait» goes on now | user |
 | POST | `/company/:companyId/workflows/:workflowId/runs/:runId/cancel` | cancel — queued, running or waiting; the runs started inside it (for each, subworkflow) are cancelled too | user |
 | GET | `/company/:companyId/workflows/:workflowId/versions` | versions | user |
 | POST | `/company/:companyId/workflows/:workflowId/versions/:versionId/restore` | restore | user |

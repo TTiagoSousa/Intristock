@@ -35,7 +35,7 @@ const Run_View = ({ url, types, onClose, onRetried, onUseData }: Run_View_Props)
   const { t, i18n } = useTranslation();
   const locale = localeOf(i18n.language);
   const { setAlert } = useAlert();
-  const { run, error, retry, cancel } = useWorkflowRun(url);
+  const { run, error, retry, rerun, resume, cancel } = useWorkflowRun(url);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const typeMap = useMemo(() => new Map(types.map((type) => [type.type, type])), [types]);
@@ -117,6 +117,15 @@ const Run_View = ({ url, types, onClose, onRetried, onUseData }: Run_View_Props)
               onClick={() => onUseData(run.triggerData ?? {})}
             />
           )}
+          {run.can.resume && (
+            <Simple_Button
+              text={t('workflows.runs.resume')}
+              small
+              auto
+              disabled={busy}
+              onClick={() => void act(resume)}
+            />
+          )}
           {run.can.cancel && (
             <Simple_Button
               text={t('workflows.runs.cancel')}
@@ -125,6 +134,16 @@ const Run_View = ({ url, types, onClose, onRetried, onUseData }: Run_View_Props)
               auto
               disabled={busy}
               onClick={() => void act(cancel)}
+            />
+          )}
+          {run.can.rerun && (
+            <Simple_Button
+              text={t('workflows.runs.rerun')}
+              variant="Ghost"
+              small
+              auto
+              disabled={busy}
+              onClick={() => void act(async () => onRetried((await rerun()).id))}
             />
           )}
           {run.can.retry && (

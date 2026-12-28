@@ -852,7 +852,8 @@
     "warningsTitle": "Avisos",
     "warningsCount_one": "{{count}} aviso",
     "warningsCount_other": "{{count}} avisos",
-    "problem": "Falta configurar"
+    "problem": "Falta configurar",
+    "writes": "Este passo escreve (cria, muda ou avisa)"
   },
   "fields": {
     "name": "Nome",
@@ -939,7 +940,7 @@
     "steps": "Passos",
     "emptyTitle": "Ainda não há execuções",
     "emptyText": "Aparecem aqui quando um gatilho dispara ou alguém corre o workflow.",
-    "retry": "Correr outra vez",
+    "retry": "Repetir do passo que falhou",
     "cancel": "Cancelar",
     "allSteps": "Os passos",
     "stepsOf": "Os passos de «{{name}}»",
@@ -954,7 +955,9 @@
     "pickStep": "Escolhe um passo.",
     "useData": "Simular com estes dados",
     "waiting": "«{{name}}» está à espera.",
-    "waitingUntil": "«{{name}}» está à espera até {{date}}."
+    "waitingUntil": "«{{name}}» está à espera até {{date}}.",
+    "rerun": "Correr de novo",
+    "resume": "Retomar agora"
   },
   "versions": {
     "current": "atual",
@@ -1036,8 +1039,14 @@
   },
   "picker": {
     "title": "Acrescentar passo",
-    "search": "Procurar um passo ou uma ação…",
-    "empty": "Nenhum passo com esse nome."
+    "search": "Procurar uma app, um passo ou uma ação…",
+    "empty": "Nenhum passo com esse nome.",
+    "apps": "Apps",
+    "appCount_one": "{{count}} passo",
+    "appCount_other": "{{count}} passos",
+    "triggers": "Gatilhos",
+    "actions": "Ações",
+    "general": "Gerais"
   },
   "simulate": {
     "all": "Simular tudo",
@@ -1097,7 +1106,12 @@
     "simulateHint": "Corre os passos até este, sem escrever nada.",
     "noOutput": "Ainda sem saída: simula para a ver.",
     "notReached": "A simulação não chegou a este passo.",
-    "goes": "Segue por «{{port}}»"
+    "goes": "Segue por «{{port}}»",
+    "test": "Testar passo",
+    "testing": "A testar…",
+    "testReal": "Correr a sério (escreve)",
+    "testResult": "Teste",
+    "dryRun": "Só o que faria"
   },
   "params": {
     "insertData": "Inserir dados",
@@ -1177,5 +1191,68 @@
     "for_each_no_item": "O «Para cada» não tem a saída «Item» ligada.",
     "token_not_upstream": "A ficha {{token}} lê o passo {{source}}, que pode ainda não ter corrido (fica vazia).",
     "no_steps": "O workflow só tem o gatilho: acrescenta um passo."
+  },
+  "templates": {
+    "title": "Modelos",
+    "subtitle": "Workflows prontos a criar. Ficam desligados até os ligares.",
+    "create": "Criar",
+    "creating": "A criar…",
+    "created": "«{{name}}» criado (desligado)",
+    "overdueInvoices": {
+      "name": "Faturas em atraso",
+      "description": "Nos dias úteis às 09:00, avisa se há faturas em atraso e quanto somam."
+    },
+    "upcomingPayments": {
+      "name": "Pagamentos do mês",
+      "description": "À segunda às 08:30, avisa se há salários e recibos por pagar este mês."
+    },
+    "timeTrackingPending": {
+      "name": "Banco de horas por acertar",
+      "description": "À sexta às 17:00, avisa se há horas por receber dos clientes ou por pagar às pessoas."
+    },
+    "githubIssuesToTasks": {
+      "name": "Issues do GitHub para tarefas",
+      "description": "Cada issue nova num repositório passa a uma tarefa no quadro de um projeto."
+    }
+  },
+  "agenda": {
+    "title": "Agenda",
+    "subtitle": "O que vai correr e quando: os workflows com hora marcada e as execuções à espera.",
+    "cardTitle": "A seguir",
+    "count_one": "{{count}} na agenda",
+    "count_other": "{{count}} na agenda",
+    "emptyTitle": "Nada agendado",
+    "empty": "Liga um workflow com um gatilho de horário ou de intervalo e ele aparece aqui.",
+    "when": "Quando",
+    "what": "Workflow",
+    "kind": "O quê",
+    "steps": "Passos",
+    "kinds": {
+      "workflow": "Gatilho",
+      "wait": "Esperar",
+      "retry": "Nova tentativa"
+    }
+  },
+  "apps": {
+    "company": {
+      "name": "Empresa",
+      "keywords": "empresa faturas pagamentos stock banco de horas avisos"
+    },
+    "projects": {
+      "name": "Projetos",
+      "keywords": "projetos quadro tarefas colunas"
+    },
+    "github": {
+      "name": "GitHub",
+      "keywords": "github git issues pull requests prs actions repositorios repositories"
+    },
+    "ai": {
+      "name": "IA",
+      "keywords": "ia ai claude texto classificar extrair"
+    },
+    "core": {
+      "name": "Fluxo",
+      "keywords": ""
+    }
   }
 }

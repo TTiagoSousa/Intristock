@@ -130,7 +130,7 @@
   }
 }
 
-// --- o quadro ---------------------------------------------------------------
+// --- o quadro (React Flow, como no MyHomeLab) -------------------------------
 
 .Workflow_Canvas {
   position: relative;
@@ -140,135 +140,127 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background-color: var(--workflow-canvas-background);
-  background-image: radial-gradient(circle, var(--workflow-canvas-dot) 1px, transparent 1.2px);
-  cursor: grab;
-  touch-action: none;
-  outline: none;
-  user-select: none;
 
-  &:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--workflow-node-selected);
+  .react-flow {
+    --xy-edge-stroke: var(--workflow-edge);
+    --xy-edge-stroke-selected: var(--workflow-edge-selected);
+    --xy-connectionline-stroke: var(--workflow-edge-selected);
+    --xy-handle-background-color: var(--workflow-node-background);
+    --xy-handle-border-color: var(--workflow-port-out);
+    background: transparent;
   }
 
-  &.Panning {
-    cursor: grabbing;
-  }
-}
-
-.Workflow_Canvas_Board {
-  position: absolute;
-  inset: 0 auto auto 0;
-  transform-origin: 0 0;
-}
-
-.Workflow_Canvas_Edges {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-}
-
-.Workflow_Edge {
-  --edge: var(--workflow-edge);
-
-  &.Port_yes {
-    --edge: var(--workflow-port-yes);
-  }
-  &.Port_no {
-    --edge: var(--workflow-port-no);
-  }
-  &.Port_error {
-    --edge: var(--workflow-port-error);
-  }
-  &.Port_case {
-    --edge: var(--workflow-category-flow);
-  }
-
-  .Workflow_Edge_Line {
-    fill: none;
-    stroke: var(--edge);
+  .react-flow__edge-path {
     stroke-width: 2;
-    pointer-events: none;
   }
 
-  &.Port_error .Workflow_Edge_Line {
-    stroke-dasharray: 6 4;
-  }
-
-  .Workflow_Edge_Hit {
-    fill: none;
-    stroke: transparent;
-    stroke-width: 14;
-    cursor: pointer;
-  }
-
-  &.Selected .Workflow_Edge_Line {
+  .react-flow__edge.selected .react-flow__edge-path {
     stroke: var(--workflow-edge-selected);
     stroke-width: 3;
   }
 
-  &.Walked .Workflow_Edge_Line {
+  .react-flow__edge.Port_yes .react-flow__edge-path {
+    stroke: var(--workflow-port-yes);
+  }
+  .react-flow__edge.Port_no .react-flow__edge-path {
+    stroke: var(--workflow-port-no);
+  }
+  .react-flow__edge.Port_case .react-flow__edge-path {
+    stroke: var(--workflow-category-flow);
+  }
+  .react-flow__edge.Port_error .react-flow__edge-path {
+    stroke: var(--workflow-port-error);
+    stroke-dasharray: 5 5;
+  }
+  .react-flow__edge.Walked .react-flow__edge-path {
     stroke: var(--workflow-edge-walked);
     stroke-width: 3;
   }
-}
 
-.Workflow_Edge_Draft {
-  fill: none;
-  stroke: var(--workflow-edge-selected);
-  stroke-width: 2;
-  stroke-dasharray: 4 4;
-}
+  .react-flow__edge-textbg {
+    fill: var(--workflow-canvas-background);
+  }
 
-.Workflow_Edge_Remove {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  transform: translate(-50%, -50%);
-  border: 1px solid var(--workflow-node-border);
-  border-radius: 50%;
-  background-color: var(--workflow-node-background);
-  color: var(--text);
-  line-height: 1;
-  cursor: pointer;
-}
+  .react-flow__edge-text {
+    font-family: Font.$font_family_mono;
+    font-size: 10.5px;
+    fill: var(--text-2);
+  }
 
-// Os botões do zoom num cartãozinho no canto, por cima dos pontos
-.Workflow_Canvas_Controls {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background-color: var(--workflow-node-background);
-  box-shadow: var(--shadow);
+  .react-flow__controls {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--workflow-node-background);
+    box-shadow: var(--shadow);
+  }
+
+  .react-flow__controls-button {
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--workflow-node-background);
+    color: var(--text-2);
+    cursor: pointer;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background-color: var(--workflow-tool-hover);
+      color: var(--text);
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+  }
+
+  .react-flow__minimap {
+    --xy-minimap-background-color: var(--workflow-minimap-background);
+    --xy-minimap-mask-background-color: var(--workflow-minimap-view);
+    --xy-minimap-mask-stroke-color: var(--workflow-minimap-view-border);
+    --xy-minimap-mask-stroke-width: 1;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+
+  &.Read_Only .react-flow__handle {
+    opacity: 0;
+  }
 }
 
 .Workflow_Node {
   --category: var(--workflow-category-logic);
-  position: absolute;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 14px 0 12px;
+  width: 230px;
+  min-height: 60px;
+  padding: 10px 12px;
   box-sizing: border-box;
   border: 1px solid var(--workflow-node-border);
-  border-left: 3px solid var(--category);
   border-radius: var(--radius-sm);
   background-color: var(--workflow-node-background);
-  box-shadow: var(--shadow);
   color: var(--text);
   cursor: pointer;
   transition:
     border-color var(--dur-fast),
-    box-shadow var(--dur-fast);
+    box-shadow var(--dur-fast),
+    opacity var(--dur-fast);
 
   &:hover {
-    border-color: var(--line-strong);
-    border-left-color: var(--category);
+    border-color: var(--category);
   }
 
   .Read_Only & {
@@ -277,16 +269,37 @@
 
   &.Selected {
     border-color: var(--workflow-node-selected);
-    border-left-color: var(--category);
     box-shadow: var(--workflow-node-shadow);
-  }
-
-  &.Can_Receive {
-    background-color: var(--workflow-node-receive);
   }
 
   &.Status_pending {
     opacity: 0.65;
+  }
+
+  &.Many_Ports {
+    width: 270px;
+    min-height: calc(var(--ports) * 22px + 16px);
+    padding-right: 104px;
+  }
+
+  .react-flow__handle {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--category);
+    border-radius: 2px;
+    background-color: var(--workflow-node-background);
+  }
+
+  .react-flow__handle.Port_yes {
+    border-color: var(--workflow-port-yes);
+  }
+  .react-flow__handle.Port_no {
+    border-color: var(--workflow-port-no);
+  }
+  .react-flow__handle.Port_error {
+    width: 8px;
+    height: 8px;
+    border-color: var(--workflow-port-error);
   }
 }
 
@@ -295,8 +308,9 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--workflow-node-border);
   border-radius: var(--radius-sm);
   background-color: color-mix(in srgb, var(--category, var(--text-2)) 14%, transparent);
   color: var(--category, var(--text-2));
@@ -305,137 +319,118 @@
     width: 16px;
     height: 16px;
   }
-
 }
 
 .Workflow_Node_Text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
 
-.Workflow_Node_Name,
-.Workflow_Node_Type {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .Workflow_Node_Name {
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .Workflow_Node_Type {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: var(--text-xs);
+  line-height: 1.3;
   color: var(--text-3);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .Workflow_Node_Badge {
   position: absolute;
-  top: -8px;
+  top: -9px;
   right: 10px;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--workflow-canvas-background);
   border-radius: 50%;
   background-color: var(--workflow-problem);
   color: var(--workflow-problem-text);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
+
+  svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  &.Writes {
+    border-color: var(--workflow-node-border);
+    background-color: var(--workflow-node-background);
+    color: var(--text-2);
+  }
 }
 
 .Workflow_Node_Status {
   position: absolute;
-  top: -6px;
-  left: -6px;
-  width: 12px;
-  height: 12px;
+  top: -9px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--workflow-canvas-background);
   border-radius: 50%;
-  border: 2px solid var(--workflow-port-ring);
   background-color: var(--workflow-status-pending);
+  color: var(--workflow-canvas-background);
+  font-size: 10px;
+  font-weight: 700;
 
   .Status_running & {
     background-color: var(--workflow-status-running);
   }
   .Status_succeeded & {
     background-color: var(--workflow-status-succeeded);
+
+    &::before {
+      content: '✓';
+    }
   }
   .Status_failed & {
     background-color: var(--workflow-status-failed);
+
+    &::before {
+      content: '×';
+    }
   }
   .Status_interrupted & {
     background-color: var(--workflow-status-interrupted);
   }
   .Status_waiting & {
     background-color: var(--workflow-status-running);
+
+    &::before {
+      content: '!';
+    }
   }
   .Status_skipped & {
     display: none;
   }
 }
 
-.Workflow_Port {
-  --port: var(--workflow-port-out);
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--workflow-port-ring);
-  background-color: var(--port);
-  box-sizing: border-box;
-
-  &.Input {
-    left: -7px;
-    top: 50%;
-    transform: translateY(-50%);
-    background-color: var(--workflow-edge);
-  }
-
-  &.Output {
-    right: -7px;
-    transform: translateY(-50%);
-  }
-
-  &.Error {
-    --port: var(--workflow-port-error);
-    left: 50%;
-    bottom: -7px;
-    transform: translateX(-50%);
-  }
-
-  &.Port_yes {
-    --port: var(--workflow-port-yes);
-  }
-  &.Port_no {
-    --port: var(--workflow-port-no);
-  }
-  &.Port_case {
-    --port: var(--workflow-category-flow);
-  }
-
-  &.Connectable {
-    cursor: crosshair;
-
-    &:hover {
-      transform: translateY(-50%) scale(1.3);
-    }
-
-    &.Error:hover {
-      transform: translateX(-50%) scale(1.3);
-    }
-  }
-}
-
 .Workflow_Port_Label {
   position: absolute;
-  left: 14px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
+  font-family: Font.$font_family_mono;
   font-size: 10px;
-  color: var(--port);
+  color: var(--text-2);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -703,12 +698,10 @@
 .Workflow_Node {
   &.Simulated {
     border-style: dashed;
-    border-left-style: solid;
   }
 
   &.Has_Problem {
     border-color: var(--workflow-problem);
-    border-left-color: var(--category);
   }
 
   &.Status_skipped {
@@ -718,8 +711,8 @@
 
 .Workflow_Node_Badges {
   position: absolute;
-  top: -8px;
-  right: 10px;
+  top: -9px;
+  left: 10px;
   display: flex;
   gap: 4px;
 
@@ -844,7 +837,7 @@
   display: flex;
   flex-direction: column;
   min-height: 560px;
-  height: calc(100vh - 220px);
+  height: calc(100vh - 150px);
 }
 
 // --- o editor ---------------------------------------------------------------
@@ -951,32 +944,6 @@
   color: var(--text-3);
   font-size: var(--text-xs);
   pointer-events: none;
-}
-
-.Workflow_Minimap {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background-color: var(--workflow-minimap-background);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-}
-
-.Workflow_Minimap_Node {
-  fill: var(--category, var(--workflow-minimap-node));
-  opacity: 0.7;
-
-  &.Selected {
-    opacity: 1;
-  }
-}
-
-.Workflow_Minimap_View {
-  fill: var(--workflow-minimap-view);
-  stroke: var(--workflow-minimap-view-border);
-  stroke-width: 1;
 }
 
 .Workflow_Sim_Bar {
@@ -1843,5 +1810,125 @@ textarea.Workflow_Template {
 
   > .Workflow_Params {
     margin-top: 12px;
+  }
+}
+
+// --- o «Testar passo» ---------------------------------------------------------
+
+.Node_Editor_Test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.Node_Editor_Check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.Node_Editor_Test_Result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+// --- os modelos e a agenda ------------------------------------------------------
+
+.Workflow_Templates {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Workflow_Template_Row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.Workflow_Template_Icons {
+  display: inline-flex;
+  gap: 4px;
+
+  .Workflow_Node_Icon {
+    width: 26px;
+    height: 26px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+.Workflow_Template_Text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.Workflow_Template_Name,
+.Workflow_Agenda_Name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.Workflow_Template_Description,
+.Workflow_Agenda_Detail {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+// --- o «Acrescentar passo» por apps ----------------------------------------------
+
+.Node_Picker_Back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.Node_Picker_More,
+.Node_Picker_Writes {
+  display: inline-flex;
+  align-self: center;
+  margin-left: auto;
+  color: var(--text-3);
+
+  svg {
+    width: 14px;
+    height: 14px;
   }
 }

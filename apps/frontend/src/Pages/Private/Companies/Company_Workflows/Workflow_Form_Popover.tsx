@@ -8,7 +8,6 @@ import { useAlert } from '../../../../Contexts/Alert_Context';
 import { getErrorMessage } from '../../../../Hooks/useAsyncRequest';
 import type { New_Workflow } from '../../../../Hooks/Workflows/useWorkflows';
 import type { Node_Type, Workflow_Options } from '../../../../Hooks/Workflows/workflowTypes';
-import { typeKey } from './workflowFormat';
 
 interface Workflow_Form_Popover_Props {
   types: Node_Type[];
@@ -18,12 +17,11 @@ interface Workflow_Form_Popover_Props {
 }
 
 /** Um workflow novo: o nome, o gatilho com que começa e, para filtrar, o software e o projeto. */
-const Workflow_Form_Popover = ({ types, options, onClose, onCreate }: Workflow_Form_Popover_Props) => {
+const Workflow_Form_Popover = ({ options, onClose, onCreate }: Workflow_Form_Popover_Props) => {
   const { t } = useTranslation();
   const { setAlert } = useAlert();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [trigger, setTrigger] = useState('trigger.manual');
   const [softwareId, setSoftwareId] = useState('');
   const [projectId, setProjectId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -35,7 +33,7 @@ const Workflow_Form_Popover = ({ types, options, onClose, onCreate }: Workflow_F
       await onCreate({
         name: name.trim(),
         description: description.trim() || undefined,
-        trigger,
+        trigger: 'trigger.manual',
         softwareId: softwareId || undefined,
         projectId: projectId || undefined,
       });
@@ -84,17 +82,6 @@ const Workflow_Form_Popover = ({ types, options, onClose, onCreate }: Workflow_F
             value={description}
             maxLength={2000}
             onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
-        <div className="Form_Field">
-          <label htmlFor="workflow-trigger">{t('workflows.form.trigger')}</label>
-          <Global_Dropdown
-            id="workflow-trigger"
-            value={trigger}
-            onChange={(value) => setTrigger(String(value))}
-            options={types
-              .filter((type) => type.category === 'trigger')
-              .map((type) => ({ value: type.type, label: t(`workflows.nodes.${typeKey(type.type)}.title`, { defaultValue: type.type }) }))}
           />
         </div>
         {options.software.length > 0 && (

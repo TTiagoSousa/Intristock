@@ -607,6 +607,83 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
     return rows.map((row) => row.id);
   }
 
+  // «Retomar agora»: a espera (ou a próxima tentativa) passa a agora
+  async resumeWaiting(runId: string, now: Date): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.companyWorkflowRunStep.updateMany({
+        where: {
+          runId,
+          status: { in: ['waiting', 'failed'] },
+          waitUntil: { gt: now },
+        },
+        data: { waitUntil: now },
+      }),
+      this.prisma.companyWorkflowRun.updateMany({
+        where: { id: runId, status: 'waiting' },
+        data: { waitUntil: now },
+      }),
+    ]);
+  }
+
+  // O que cada passo deu da última vez que correu (o «Testar passo» usa-o como entrada)
+  async findLatestStepOutputs(workflowId: string, take = 20) {
+    return this.prisma.companyWorkflowRunStep.findMany({
+      where: {
+        run: { workflowId, parentRunId: null },
+        status: 'succeeded',
+      },
+      orderBy: { startedAt: 'desc' },
+      take: take * 10,
+      select: { nodeId: true, output: true, startedAt: true },
+    });
+  }
+
+  // A Agenda: os workflows com hora marcada e as execuções paradas num «Esperar»
+  async findAgenda(companyId: string, workflowIds: string[] | null) {
+    const scope = workflowIds ? { id: { in: workflowIds } } : {};
+    const [workflows, waiting] = await Promise.all([
+      this.prisma.companyWorkflow.findMany({
+        where: { companyId, enabled: true, nextRunAt: { not: null }, ...scope },
+        select: {
+          id: true,
+          name: true,
+          nodes: true,
+          nextRunAt: true,
+          software: { select: { id: true, name: true } },
+          project: { select: { id: true, name: true } },
+        },
+      }),
+      this.prisma.companyWorkflowRun.findMany({
+        where: {
+          companyId,
+          status: 'waiting',
+          waitUntil: { not: null },
+          ...(workflowIds ? { workflowId: { in: workflowIds } } : {}),
+        },
+        orderBy: { waitUntil: 'asc' },
+        take: 200,
+        select: {
+          id: true,
+          workflowId: true,
+          waitUntil: true,
+          workflow: {
+            select: {
+              name: true,
+              software: { select: { id: true, name: true } },
+              project: { select: { id: true, name: true } },
+            },
+          },
+          steps: {
+            where: { waitUntil: { not: null }, status: { in: ['waiting', 'failed'] } },
+            take: 1,
+            select: { nodeName: true, status: true },
+          },
+        },
+      }),
+    ]);
+    return { workflows, waiting };
+  }
+
   // As que esperam por execuções de dentro (um passo `waiting` sem hora)
   async findChildWaitingRunIds(): Promise<string[]> {
     const rows = await this.prisma.companyWorkflowRunStep.findMany({

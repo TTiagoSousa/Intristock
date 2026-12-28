@@ -322,6 +322,10 @@ const Company_Workflow_Page = () => {
             simulating={simulating}
             onSimulate={(nodeId) => void simulate(undefined, nodeId)}
             onSimulateWithData={() => setDataPanel('simulate')}
+            onTestNode={(nodeId, inputs, dryRun) =>
+              data.testNode({ nodes: draft.nodes, edges: draft.edges }, nodeId, inputs, dryRun)
+            }
+            loadSamples={data.samples}
             onRestoreVersion={async (versionId) => {
               const restored = await data.restore(versionId);
               draft.reset(restored);

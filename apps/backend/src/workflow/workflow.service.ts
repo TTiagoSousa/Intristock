@@ -8,6 +8,8 @@ import {
   CreateWorkflowDto,
   ImportWorkflowDto,
   SimulateWorkflowDto,
+  TemplateWorkflowDto,
+  TestWorkflowNodeDto,
   UpdateWorkflowDto,
   UpdateWorkflowMemberDto,
   WorkflowListQueryDto,
@@ -36,6 +38,14 @@ import { removeWorkflowMember } from './helpers/removeWorkflowMember';
 import { findWorkflowOptions } from './helpers/findWorkflowOptions';
 import { simulateWorkflow } from './helpers/simulateWorkflow';
 import { importWorkflow } from './helpers/importWorkflow';
+import { resumeWorkflowRun } from './helpers/resumeWorkflowRun';
+import { testWorkflowNode } from './helpers/testWorkflowNode';
+import { findWorkflowSamples } from './helpers/findWorkflowSamples';
+import { findWorkflowAgenda } from './helpers/findWorkflowAgenda';
+import {
+  createWorkflowFromTemplate,
+  listWorkflowTemplates,
+} from './helpers/createWorkflowFromTemplate';
 
 /** Os workflows de uma empresa (módulo `workflows`): cada rota passa ao helper dela. */
 @Injectable()
@@ -151,8 +161,63 @@ export class WorkflowService {
     return findWorkflowRun(userId, companyId, workflowId, runId, this.deps);
   }
 
-  retry(userId: string, companyId: string, workflowId: string, runId: string) {
-    return retryWorkflowRun(userId, companyId, workflowId, runId, this.deps);
+  retry(
+    userId: string,
+    companyId: string,
+    workflowId: string,
+    runId: string,
+    mode: 'retry' | 'rerun',
+  ) {
+    return retryWorkflowRun(
+      userId,
+      companyId,
+      workflowId,
+      runId,
+      this.deps,
+      mode,
+    );
+  }
+
+  resume(userId: string, companyId: string, workflowId: string, runId: string) {
+    return resumeWorkflowRun(userId, companyId, workflowId, runId, this.deps);
+  }
+
+  testNode(
+    userId: string,
+    companyId: string,
+    workflowId: string,
+    dto: TestWorkflowNodeDto,
+  ) {
+    return testWorkflowNode(
+      userId,
+      companyId,
+      workflowId,
+      dto,
+      this.deps,
+      this.nodeDeps.deps,
+    );
+  }
+
+  samples(userId: string, companyId: string, workflowId: string) {
+    return findWorkflowSamples(userId, companyId, workflowId, this.deps);
+  }
+
+  agenda(userId: string, companyId: string) {
+    return findWorkflowAgenda(userId, companyId, this.deps);
+  }
+
+  async templates(userId: string, companyId: string) {
+    await assertWorkflowsArea(userId, companyId, this.deps.companyRepository);
+    return listWorkflowTemplates();
+  }
+
+  fromTemplate(
+    userId: string,
+    companyId: string,
+    key: string,
+    dto: TemplateWorkflowDto,
+  ) {
+    return createWorkflowFromTemplate(userId, companyId, key, dto, this.deps);
   }
 
   cancel(userId: string, companyId: string, workflowId: string, runId: string) {
