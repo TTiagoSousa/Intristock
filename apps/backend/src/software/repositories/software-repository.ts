@@ -54,7 +54,7 @@ export type SoftwareView = CompanySoftware & {
 };
 
 export type SoftwareListRow = SoftwareView & {
-  _count: { payments: number; repositories: number; components: number };
+  _count: { payments: number; components: number };
 };
 
 export type SoftwareDetailRow = SoftwareView & {
@@ -120,34 +120,9 @@ export interface SoftwareRepository {
   // As somas dos concluídos na base, por tipo, categoria e mês (para as contas da página)
   sumPayments(softwareId: string): Promise<SoftwarePaymentSum[]>;
   findCompanyPayments(companyId: string): Promise<CompanySoftwarePaymentRow[]>;
-  findRepositories(softwareId: string): Promise<
-    {
-      id: string;
-      fullName: string;
-      htmlUrl: string;
-      private: boolean;
-      watched: boolean;
-      description: string | null;
-      issuesSyncedAt: Date | null;
-      connection: {
-        id: string;
-        name: string;
-        accountLogin: string;
-        canWriteIssues: boolean;
-        paused: boolean;
-        pollMinutes: number;
-        lastError: string | null;
-      };
-    }[]
-  >;
   findCompanyCurrency(
     companyId: string,
   ): Promise<{ id: string; shortCode: string; symbol: string } | null>;
-
-  // As issues e os PRs abertos no GitHub de cada software (o painel)
-  findOpenIssues(
-    companyId: string,
-  ): Promise<{ softwareId: string; kind: string; status: string }[]>;
 
   // As pessoas que podem ser responsáveis: o dono e os membros ativos com conta
   findPeople(companyId: string, ownerUserId: string): Promise<SoftwarePerson[]>;

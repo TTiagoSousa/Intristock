@@ -20,12 +20,11 @@ export async function findSoftwareOverview(
     companyRepository,
     'software.view',
   );
-  const [software, payments, labels, currency, openIssues] = await Promise.all([
+  const [software, payments, labels, currency] = await Promise.all([
     repository.findAll(companyId),
     repository.findCompanyPayments(companyId),
     repository.findLabels(companyId),
     repository.findCompanyCurrency(companyId),
-    repository.findOpenIssues(companyId),
   ]);
   return {
     currency,
@@ -34,7 +33,6 @@ export async function findSoftwareOverview(
       payments,
       labels.map(({ id, name, color }) => ({ id, name, color })),
       { months: months ?? DEFAULT_MONTHS, today: new Date() },
-      openIssues,
     ),
   };
 }

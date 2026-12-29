@@ -10,7 +10,6 @@
     "flow": "Flow",
     "company": "Company",
     "projects": "Projects",
-    "github": "GitHub",
     "ai": "Quick AI"
   },
   "nodes": {
@@ -85,44 +84,6 @@
         "workflowId": {
           "label": "Workflow",
           "hint": "Empty: a failure of any workflow in the company."
-        }
-      }
-    },
-    "trigger_github_issue_opened": {
-      "title": "Issue opened on GitHub",
-      "description": "A new issue in a watched repository (with labels, if you pick them).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "labels": {
-          "label": "Labels",
-          "hint": "Only issues with one of these (empty: all)."
-        }
-      }
-    },
-    "trigger_github_pr_opened": {
-      "title": "Pull request opened on GitHub",
-      "description": "A new pull request in a watched repository.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "labels": {
-          "label": "Labels",
-          "hint": "Only PRs with one of these (empty: all)."
-        }
-      }
-    },
-    "condition": {
-      "title": "GitHub condition",
-      "description": "Goes through \"Yes\" or \"No\" depending on the issue or PR.",
-      "fields": {
-        "check": {
-          "label": "Check"
-        },
-        "value": {
-          "label": "Value"
         }
       }
     },
@@ -228,7 +189,7 @@
     },
     "project_create_task": {
       "title": "Create task",
-      "description": "Creates a task in a project (only once per issue or PR).",
+      "description": "Creates a task in a project (only once per run).",
       "fields": {
         "projectId": {
           "label": "Project"
@@ -437,133 +398,6 @@
         }
       }
     },
-    "github_issue_create": {
-      "title": "Create issue",
-      "description": "Opens an issue in the repository.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "title": {
-          "label": "Title"
-        },
-        "body": {
-          "label": "Text"
-        },
-        "labels": {
-          "label": "Labels"
-        }
-      }
-    },
-    "github_issue_comment": {
-      "title": "Comment on issue",
-      "description": "Writes a comment on an issue or a pull request.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "number": {
-          "label": "Issue number",
-          "hint": "A number or a token, like issue.number."
-        },
-        "body": {
-          "label": "Comment"
-        }
-      }
-    },
-    "github_issue_close": {
-      "title": "Close issue",
-      "description": "Closes an issue (done or not planned).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "number": {
-          "label": "Issue number",
-          "hint": "A number or a token, like issue.number."
-        },
-        "reason": {
-          "label": "Reason"
-        }
-      }
-    },
-    "github_issue_reopen": {
-      "title": "Reopen issue",
-      "description": "Opens a closed issue again.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "number": {
-          "label": "Issue number",
-          "hint": "A number or a token, like issue.number."
-        }
-      }
-    },
-    "github_issue_get": {
-      "title": "Read issue",
-      "description": "Reads an issue (title, text, labels, state).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "number": {
-          "label": "Issue number",
-          "hint": "A number or a token, like issue.number."
-        }
-      }
-    },
-    "github_issues_list": {
-      "title": "List issues",
-      "description": "The repository issues with the filters.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "state": {
-          "label": "State"
-        },
-        "labels": {
-          "label": "Labels"
-        },
-        "take": {
-          "label": "How many"
-        }
-      }
-    },
-    "github_pulls_list": {
-      "title": "List pull requests",
-      "description": "The repository pull requests.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "state": {
-          "label": "State"
-        },
-        "take": {
-          "label": "How many"
-        }
-      }
-    },
-    "github_runs_list": {
-      "title": "List Actions runs",
-      "description": "The GitHub Actions runs (builds and tests).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repository"
-        },
-        "status": {
-          "label": "Status"
-        },
-        "branch": {
-          "label": "Branch"
-        },
-        "take": {
-          "label": "How many"
-        }
-      }
-    },
     "ai_text": {
       "title": "Write with AI",
       "description": "Asks the AI for a text (a summary, a reply, a description).",
@@ -691,14 +525,6 @@
     "urgent": "Urgent"
   },
   "options": {
-    "check": {
-      "label_contains": "Has the label",
-      "title_contains": "Title contains",
-      "title_matches": "Title matches (regex)",
-      "author_is": "Author is",
-      "body_contains": "Body contains",
-      "is_draft": "Is a draft"
-    },
     "mode": {
       "weekly": "Days and times",
       "cron": "Cron",
@@ -744,15 +570,6 @@
       "info": "Info",
       "warning": "Warning",
       "error": "Error"
-    },
-    "state": {
-      "open": "Open",
-      "closed": "Closed",
-      "all": "All"
-    },
-    "reason": {
-      "completed": "Done",
-      "not_planned": "Not planned"
     }
   },
   "tabs": {
@@ -791,7 +608,7 @@
     "disabled": "Disabled",
     "neverRan": "Never ran",
     "emptyTitle": "No workflows yet",
-    "emptyText": "Create one to automate what happens when there is a new issue or pull request.",
+    "emptyText": "Create one to automate what happens when a task changes column or at a set time.",
     "cardTitle": "All workflows",
     "count_one": "{{count}} workflow",
     "count_other": "{{count}} workflows"
@@ -816,7 +633,6 @@
     "deleteConfirm": "Delete «{{name}}», with its runs and versions? This can't be undone.",
     "companyInactive": "The company is disabled: the workflow is read-only and triggers don't fire.",
     "problems_one": "{{count}} field in the design is missing or invalid.",
-    "queueFull": "This workflow reached {{limit}} queued runs: the GitHub trigger waits for them to move on (nothing is lost).",
     "problems_other": "{{count}} fields in the design are missing or invalid.",
     "disable": "Turn off",
     "enable": "Turn on",
@@ -858,9 +674,7 @@
   "fields": {
     "name": "Name",
     "trigger": "Trigger type",
-    "repositoryId": "Repository",
     "labels": "Labels",
-    "check": "Check",
     "value": "Value",
     "projectId": "Project",
     "stateId": "Column",
@@ -870,9 +684,6 @@
     "externalId": "Linked task (external id)",
     "body": "Text",
     "tokens": "Insert:",
-    "pickRepository": "Pick a repository",
-    "noRepositories": "No watched repositories (Software → GitHub)",
-    "notWatched": "not watched",
     "pickProject": "Pick a project",
     "noProjects": "No projects you can access",
     "defaultState": "The first column",
@@ -921,13 +732,9 @@
     "asOf": "Date",
     "paymentDate": "Date",
     "currencyId": "Currency (id)",
-    "number": "Number",
-    "reason": "Reason",
-    "branch": "Branch",
     "system": "Instructions",
     "instructions": "Instructions",
-    "maxTokens": "Maximum length",
-    "state": "State"
+    "maxTokens": "Maximum length"
   },
   "runs": {
     "title": "Runs",
@@ -1141,7 +948,6 @@
     "addPerson": "Add person",
     "noMembers": "No members",
     "unknownMember": "Former member",
-    "noGithubRepos": "No GitHub repositories",
     "pickProjectFirst": "Pick the project first",
     "match": {
       "all": "All",
@@ -1209,10 +1015,6 @@
     "timeTrackingPending": {
       "name": "Time tracking to settle",
       "description": "On Fridays at 17:00, warns about hours to collect from clients or to pay people."
-    },
-    "githubIssuesToTasks": {
-      "name": "GitHub issues to tasks",
-      "description": "Each new issue in a repository becomes a task on a project board."
     }
   },
   "agenda": {
@@ -1241,10 +1043,6 @@
     "projects": {
       "name": "Projects",
       "keywords": "projects board tasks columns"
-    },
-    "github": {
-      "name": "GitHub",
-      "keywords": "github git issues pull requests prs actions repositorios repositories"
     },
     "ai": {
       "name": "AI",

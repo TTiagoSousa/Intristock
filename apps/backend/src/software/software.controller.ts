@@ -15,16 +15,12 @@ import { Request } from 'express';
 import { JwtUserAuthGuard } from 'src/auth-user/guards/jwt-user-auth.guard';
 import { JwtUserPayload } from 'src/auth-user/jwt-payload.interface';
 import { SoftwareService } from './software.service';
-import { GithubService } from './github.service';
 import {
   CreateSoftwareDto,
   SoftwareDetailQueryDto,
   SoftwarePaymentsQueryDto,
   UpdateSoftwareDto,
 } from './dto/software.dto';
-import { SoftwareIssuesQueryDto } from './dto/github.dto';
-import { UserThrottle } from 'src/common/throttle/user-throttle.decorator';
-import { GITHUB_SYNC_LIMIT } from 'src/common/throttle/throttle.constants';
 import {
   CreateSoftwareComponentDto,
   ReorderSoftwareComponentsDto,
@@ -37,10 +33,7 @@ type Req = Request & { user: JwtUserPayload };
 @Controller('company/:companyId/software')
 @UseGuards(JwtUserAuthGuard)
 export class SoftwareController {
-  constructor(
-    private readonly service: SoftwareService,
-    private readonly github: GithubService,
-  ) {}
+  constructor(private readonly service: SoftwareService) {}
 
   @Get()
   findAll(
@@ -161,28 +154,5 @@ export class SoftwareController {
       software,
       componentId,
     );
-  }
-
-  // As issues e os PRs dos repositórios do software (os guardados; abrir não vai ao GitHub),
-  // com os filtros na base e às páginas por coluna
-  @Get(':software/issues')
-  issues(
-    @Req() req: Req,
-    @Param('companyId', ParseUUIDPipe) companyId: string,
-    @Param('software') software: string,
-    @Query() query: SoftwareIssuesQueryDto,
-  ) {
-    return this.github.softwareIssues(req.user.id, companyId, software, query);
-  }
-
-  // O «Atualizar»: lê já as issues no GitHub (uma leitura a correr não começa outra: espera-se por ela)
-  @Post(':software/issues/sync')
-  @UserThrottle(GITHUB_SYNC_LIMIT)
-  syncIssues(
-    @Req() req: Req,
-    @Param('companyId', ParseUUIDPipe) companyId: string,
-    @Param('software') software: string,
-  ) {
-    return this.github.syncSoftwareIssues(req.user.id, companyId, software);
   }
 }

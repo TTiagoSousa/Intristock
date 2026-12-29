@@ -34,8 +34,7 @@ const companyPurchases = area(() => import('./Areas/companyPurchasesPages'), ['t
 // (o método de custeio) têm os textos no bundle da produção
 const companyAssets = area(() => import('./Areas/companyAssetsPages'), ['production']);
 const companyProduction = area(() => import('./Areas/companyProductionPages'), ['production']);
-// As Apps ligadas também têm o cartão do GitHub (os textos do software)
-const timeTracking = area(() => import('./Areas/timeTrackingPages'), ['timeTracking', 'software']);
+const timeTracking = area(() => import('./Areas/timeTrackingPages'), ['timeTracking']);
 const software = area(() => import('./Areas/softwarePages'), ['software']);
 const projects = area(() => import('./Areas/projectsPages'), ['projects']);
 const workflows = area(() => import('./Areas/workflowsPages'), ['workflows']);

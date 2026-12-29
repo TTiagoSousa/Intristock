@@ -4,9 +4,7 @@ import { triggerOf } from './parseGraph';
 import { WorkflowNode } from '../workflow.types';
 
 /**
- * O que o editor escolhe: os repositórios do GitHub da empresa (vigiados ou não; em
- * `githubRepos` os dos passos do GitHub, com se a chave escreve nas issues), os projetos
- * que podes usar (o dono todos; os outros os de que são membros) com as colunas, o
+ * O que o editor escolhe: os projetos que podes usar (o dono todos; os outros os de que são membros) com as colunas, o
  * software, as contas que podem entrar nos workflows, os outros workflows da empresa
  * (`workflows`, com o gatilho, para o subworkflow e o «Quando outro falha») e os membros
  * ativos (`members`, para os avisos).
@@ -22,7 +20,6 @@ export async function findWorkflowOptions(
     deps.companyRepository,
   );
   const [
-    repositories,
     projects,
     software,
     users,
@@ -31,7 +28,6 @@ export async function findWorkflowOptions(
     workflows,
     members,
   ] = await Promise.all([
-      deps.workflowRepository.findRepositoryOptions(companyId),
       deps.workflowRepository.findProjectOptions(
         companyId,
         grants.isOwner ? null : userId,
@@ -44,27 +40,10 @@ export async function findWorkflowOptions(
       deps.workflowRepository.findMemberOptions(companyId),
     ]);
   return {
-    repositories: softwareOn
-      ? repositories.map((repository) => ({
-          id: repository.id,
-          fullName: repository.fullName,
-          softwareId: repository.softwareId,
-          watched: repository.watched && !repository.connection.paused,
-          pollMinutes: repository.connection.pollMinutes,
-        }))
-      : [],
     projects: projectsOn ? projects : [],
     software: softwareOn ? software : [],
     users,
     ownerId: company.createdById,
-    githubRepos: softwareOn
-      ? repositories.map((repository) => ({
-          id: repository.id,
-          fullName: repository.fullName,
-          canWrite:
-            repository.connection.canWriteIssues && !repository.connection.paused,
-        }))
-      : [],
     workflows: workflows.map((workflow) => ({
       id: workflow.id,
       name: workflow.name,

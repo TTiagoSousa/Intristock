@@ -11,7 +11,6 @@ import * as Icon from '../../../../Imports/icons';
 import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popover';
 import Time_Connection_Popover from './Time_Connection_Popover';
 import Time_Tracking_Shell from './Time_Tracking_Shell';
-import Github_Connections from '../Company_Software/Github/Github_Connections';
 
 const INTERVALS = [1, 24, 168] as const;
 
@@ -21,12 +20,9 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
   const { setAlert } = useAlert();
   const locale = localeOf(i18n.language);
   // Quem só vê o banco de horas vê as ligações, sem as gerir
-  const { can, activeModules } = useCompany();
+  const { can } = useCompany();
   const canManage = can('timesheet.manage');
-  // A página também é a do GitHub (módulo `software`): o solidtime só a quem vê o banco de horas
   const showTime = can('timesheet.view', 'timesheet.manage');
-  const showGithub =
-    can('software.view', 'software.edit') && activeModules.some((m) => m.module.name === 'software');
   const { data, error, reload } = useTimeConnections(showTime ? company.id : undefined);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Time_Connection | null>(null);
@@ -276,8 +272,6 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
           );
         })
       )}
-
-      {showGithub && <Github_Connections companyId={company.id} />}
 
       {adding && (
         <Time_Connection_Popover

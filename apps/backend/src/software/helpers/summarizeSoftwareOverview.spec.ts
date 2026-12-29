@@ -63,11 +63,6 @@ describe('summarizeSoftwareOverview', () => {
     ],
     [saas, { id: 'l2', name: 'Interno', color: 4 }],
     { months: 3, today },
-    [
-      { softwareId: 'b', kind: 'issue', status: 'todo' },
-      { softwareId: 'b', kind: 'pull', status: 'review' },
-      { softwareId: 'a', kind: 'issue', status: 'in_progress' },
-    ],
   );
 
   it('conta cada estado e soma os concluídos de todos', () => {
@@ -120,18 +115,5 @@ describe('summarizeSoftwareOverview', () => {
       income: 0,
       net: -100,
     });
-  });
-
-  it('as abertas no GitHub por software, as de mais primeiro', () => {
-    expect(result.issues).toEqual([
-      expect.objectContaining({
-        id: 'b',
-        open: 2,
-        issues: 1,
-        pulls: 1,
-        byStatus: { todo: 1, review: 1 },
-      }),
-      expect.objectContaining({ id: 'a', open: 1 }),
-    ]);
   });
 });

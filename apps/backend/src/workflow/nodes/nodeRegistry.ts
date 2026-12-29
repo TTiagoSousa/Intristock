@@ -8,9 +8,6 @@ import { triggerInterval } from './triggerInterval';
 import { triggerSubworkflow } from './triggerSubworkflow';
 import { triggerError } from './triggerError';
 import { triggerColumn } from './triggerColumn';
-import { triggerGithubIssueOpened } from './triggerGithubIssueOpened';
-import { triggerGithubPrOpened } from './triggerGithubPrOpened';
-import { condition } from './condition';
 import { flowIf } from './flowIf';
 import { flowSwitch } from './flowSwitch';
 import { flowFilter } from './flowFilter';
@@ -33,14 +30,6 @@ import { projectMoveTask } from './projectMoveTask';
 import { projectComment } from './projectComment';
 import { projectNextFromColumn } from './projectNextFromColumn';
 import { projectHasMoreInColumn } from './projectHasMoreInColumn';
-import { githubIssuesList } from './githubIssuesList';
-import { githubIssueGet } from './githubIssueGet';
-import { githubIssueCreate } from './githubIssueCreate';
-import { githubIssueComment } from './githubIssueComment';
-import { githubIssueClose } from './githubIssueClose';
-import { githubIssueReopen } from './githubIssueReopen';
-import { githubPullsList } from './githubPullsList';
-import { githubRunsList } from './githubRunsList';
 import { aiText } from './aiText';
 import { aiClassify } from './aiClassify';
 import { aiExtract } from './aiExtract';
@@ -55,11 +44,8 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
   triggerSchedule,
   triggerInterval,
   triggerColumn,
-  triggerGithubIssueOpened,
-  triggerGithubPrOpened,
   triggerSubworkflow,
   triggerError,
-  condition,
   flowIf,
   flowSwitch,
   flowFilter,
@@ -82,14 +68,6 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
   projectComment,
   projectNextFromColumn,
   projectHasMoreInColumn,
-  githubIssuesList,
-  githubIssueGet,
-  githubIssueCreate,
-  githubIssueComment,
-  githubIssueClose,
-  githubIssueReopen,
-  githubPullsList,
-  githubRunsList,
   aiText,
   aiClassify,
   aiExtract,

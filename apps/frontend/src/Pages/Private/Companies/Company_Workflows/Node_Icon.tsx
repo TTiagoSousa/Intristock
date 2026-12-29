@@ -7,7 +7,6 @@ const APP_ICONS: Record<Node_App, ComponentType> = {
   core: Icon.Workflow,
   company: Icon.Company,
   projects: Icon.Board,
-  github: Icon.Code,
   ai: Icon.Sparkles,
 };
 

@@ -9,7 +9,7 @@ import { WorkflowDeps } from './workflowDeps';
 /**
  * Liga ou desliga (editor). Ligar valida o desenho completo e o que os passos fazem
  * (quem liga tem de poder: ex. ser `member` do projeto) e o gatilho começa de agora —
- * nada de issues antigas. Os dois sobem o `triggerVersion`: uma volta do GitHub que já
+ * nada de entradas antigas na coluna. Os dois sobem o `triggerVersion`: uma volta que já
  * ia a meio deixa de poder gravar.
  */
 export async function setWorkflowEnabled(

@@ -93,8 +93,6 @@ const Dashboard_Body = ({ company }: { company: Company }) => {
   const tone = (value: number) => (value < 0 ? 'Software_Negative' : value > 0 ? 'Software_Positive' : '');
   const date = (value: string) => formatDateOnly(value, locale, { day: '2-digit', month: 'short', year: 'numeric' });
   const topLabel = Math.max(1, ...data.labels.map((row) => row.count), data.unlabelled.count);
-  const topIssues = Math.max(1, ...data.issues.map((row) => row.open));
-  const openIssues = data.issues.reduce((sum, row) => sum + row.open, 0);
   const share = (value: number, top: number) => ({ width: `${(value / top) * 100}%` });
 
   if (data.counts.total === 0) {
@@ -135,14 +133,13 @@ const Dashboard_Body = ({ company }: { company: Company }) => {
           <span className="Tile_Value">{money(data.totals.income)}</span>
           <div className="Tile_Foot">{t('software.cardAllTime')}</div>
         </div>
-        <div className={`Card Tile Wave_Tile ${openIssues > 0 ? 'Warn' : 'Gold'}`}>
+        <div className="Card Tile Wave_Tile Gold">
           <span className="Eyebrow">{t('software.cardSoftware')}</span>
           <span className="Tile_Value">{data.counts.total}</span>
           <div className="Tile_Foot">
             {SOFTWARE_STATUSES.filter((status) => data.counts.byStatus[status] > 0)
               .map((status) => `${t(`software.status_${status}`)} ${data.counts.byStatus[status]}`)
               .join(' · ')}
-            {openIssues > 0 ? ` · ${t('software.cardOpenIssues', { count: openIssues })}` : ''}
           </div>
         </div>
       </div>
@@ -191,44 +188,6 @@ const Dashboard_Body = ({ company }: { company: Company }) => {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        <div className="Card Earnings_Card">
-          <div className="Card_Header">
-            <div className="Card_Header_Text">
-              <span className="Card_Title">{t('software.issuesBySoftwareTitle')}</span>
-              <span className="Card_Subtitle">{t('software.issuesBySoftwareSubtitle')}</span>
-            </div>
-          </div>
-          <div className="Earnings_Body">
-            {data.issues.length === 0 ? (
-              <span className="Earnings_Message">{t('software.issuesBySoftwareEmpty')}</span>
-            ) : (
-              <div className="Earnings_Shares">
-                {data.issues.map((row) => (
-                  <div key={row.id}>
-                    <div className="Earnings_Share_Head">
-                      <Link
-                        className={`Software_Name_Line Software_Mark_${row.color}`}
-                        to={`${pageOf(row.slug)}?tab=issues`}
-                      >
-                        <span className="Software_Dot" />
-                        <span>{row.name}</span>
-                        <span className="Earnings_Sub">
-                          {' · '}
-                          {t('software.issuesSplit', { issues: row.issues, pulls: row.pulls })}
-                        </span>
-                      </Link>
-                      <span className="Num">{row.open}</span>
-                    </div>
-                    <div className="Earnings_Share_Track">
-                      <div className="Earnings_Share_Fill Accent" style={share(row.open, topIssues)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
 
@@ -325,8 +284,7 @@ const Dashboard_Body = ({ company }: { company: Company }) => {
 
 /**
  * A visão geral do software da empresa (com o desenho dos dashboards das Finanças): o líquido,
- * os custos, as receitas e quantos de cada estado, por mês, cada um pelo líquido, as issues
- * abertas de cada um, as etiquetas (lista com barras) e os lançamentos que vêm.
+ * os custos, as receitas e quantos de cada estado, por mês, cada um pelo líquido, as etiquetas (lista com barras) e os lançamentos que vêm.
  */
 const Company_Software_Dashboard = () => (
   <Software_Shell>{(company) => <Dashboard_Body company={company} />}</Software_Shell>

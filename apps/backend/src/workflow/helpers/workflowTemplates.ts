@@ -39,8 +39,8 @@ const notify = (x: number, title: string, body: string, y = 0) =>
 
 /**
  * Os modelos, como no MyHomeLab: workflows prontos a criar com o que uma empresa usa
- * (faturas, pagamentos, banco de horas, GitHub). Criam-se sempre desligados; os campos
- * que dependem da empresa (o repositório, o projeto) ficam por escolher e o editor
+ * (faturas, pagamentos, banco de horas). Criam-se sempre desligados; os campos
+ * que dependem da empresa (o projeto) ficam por escolher e o editor
  * marca-os. Os nomes e as descrições estão no ecrã (`workflows.templates.<key>`).
  */
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
@@ -150,29 +150,5 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
       edge('pending', 'check'),
       edge('check', 'notify', 'yes'),
     ],
-  },
-  {
-    key: 'githubIssuesToTasks',
-    nodes: [
-      node(
-        'trigger',
-        'trigger.github.issue_opened',
-        'Issue nova no GitHub',
-        0,
-        {
-          repositoryId: '',
-          labels: [],
-        },
-      ),
-      node('task', 'project.create_task', 'Tarefa no quadro', 280, {
-        projectId: '',
-        stateId: '',
-        priority: 'none',
-        labels: [],
-        title: '{{item.title}}',
-        description: '{{item.url}}\n\n{{item.body}}',
-      }),
-    ],
-    edges: [edge('trigger', 'task')],
   },
 ];

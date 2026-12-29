@@ -212,10 +212,9 @@ export const End_Points = {
     Pinned_Projects_Endpoint:     () => '/projects/pinned',
     // Os workflows de uma empresa (módulo `workflows`): `path` vazio é a lista
     Company_Workflows_Endpoint:   (companyId: string, path = '') => `/company/${companyId}/workflows${path ? `/${path}` : ''}`,
-    // O software de uma empresa (módulo `software`) e as ligações ao GitHub
+    // O software de uma empresa (módulo `software`)
     Company_Software_Endpoint:    (companyId: string) => `/company/${companyId}/software`,
     Company_Software_Item_Endpoint: (companyId: string, software: string) => `/company/${companyId}/software/${encodeURIComponent(software)}`,
-    Github_Endpoint:              (companyId: string, path: string) => `/company/${companyId}/github/${path}`,
     // O painel, as etiquetas e quem pode ser responsável (`software-overview`, `software-labels`, `software-people`)
     Company_Software_Meta_Endpoint: (companyId: string, path: string) => `/company/${companyId}/software-${path}`,
 };

@@ -10,7 +10,6 @@
     "flow": "Fluxo",
     "company": "Empresa",
     "projects": "Projetos",
-    "github": "GitHub",
     "ai": "IA rápida"
   },
   "nodes": {
@@ -85,44 +84,6 @@
         "workflowId": {
           "label": "Workflow",
           "hint": "Vazio: a falha de qualquer workflow da empresa."
-        }
-      }
-    },
-    "trigger_github_issue_opened": {
-      "title": "Issue aberta no GitHub",
-      "description": "Uma issue nova num repositório vigiado (com etiquetas, se as escolheres).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "labels": {
-          "label": "Etiquetas",
-          "hint": "Só as issues com uma destas (vazio: todas)."
-        }
-      }
-    },
-    "trigger_github_pr_opened": {
-      "title": "Pull request aberto no GitHub",
-      "description": "Um pull request novo num repositório vigiado.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "labels": {
-          "label": "Etiquetas",
-          "hint": "Só os PRs com uma destas (vazio: todos)."
-        }
-      }
-    },
-    "condition": {
-      "title": "Condição do GitHub",
-      "description": "Segue pelo «Sim» ou pelo «Não» conforme a issue ou o PR.",
-      "fields": {
-        "check": {
-          "label": "Verificação"
-        },
-        "value": {
-          "label": "Valor"
         }
       }
     },
@@ -228,7 +189,7 @@
     },
     "project_create_task": {
       "title": "Criar tarefa",
-      "description": "Cria uma tarefa num projeto (uma só vez por issue ou PR).",
+      "description": "Cria uma tarefa num projeto (uma só vez por execução).",
       "fields": {
         "projectId": {
           "label": "Projeto"
@@ -437,133 +398,6 @@
         }
       }
     },
-    "github_issue_create": {
-      "title": "Criar issue",
-      "description": "Abre uma issue no repositório.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "title": {
-          "label": "Título"
-        },
-        "body": {
-          "label": "Texto"
-        },
-        "labels": {
-          "label": "Etiquetas"
-        }
-      }
-    },
-    "github_issue_comment": {
-      "title": "Comentar issue",
-      "description": "Escreve um comentário numa issue ou num pull request.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "number": {
-          "label": "Número da issue",
-          "hint": "Um número ou uma ficha, como issue.number."
-        },
-        "body": {
-          "label": "Comentário"
-        }
-      }
-    },
-    "github_issue_close": {
-      "title": "Fechar issue",
-      "description": "Fecha uma issue (feita ou que não se vai fazer).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "number": {
-          "label": "Número da issue",
-          "hint": "Um número ou uma ficha, como issue.number."
-        },
-        "reason": {
-          "label": "Motivo"
-        }
-      }
-    },
-    "github_issue_reopen": {
-      "title": "Reabrir issue",
-      "description": "Volta a abrir uma issue fechada.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "number": {
-          "label": "Número da issue",
-          "hint": "Um número ou uma ficha, como issue.number."
-        }
-      }
-    },
-    "github_issue_get": {
-      "title": "Ler issue",
-      "description": "Lê uma issue (título, texto, etiquetas, estado).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "number": {
-          "label": "Número da issue",
-          "hint": "Um número ou uma ficha, como issue.number."
-        }
-      }
-    },
-    "github_issues_list": {
-      "title": "Listar issues",
-      "description": "As issues do repositório com os filtros.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "state": {
-          "label": "Estado"
-        },
-        "labels": {
-          "label": "Etiquetas"
-        },
-        "take": {
-          "label": "Quantas"
-        }
-      }
-    },
-    "github_pulls_list": {
-      "title": "Listar pull requests",
-      "description": "Os pull requests do repositório.",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "state": {
-          "label": "Estado"
-        },
-        "take": {
-          "label": "Quantos"
-        }
-      }
-    },
-    "github_runs_list": {
-      "title": "Listar execuções do Actions",
-      "description": "As execuções do GitHub Actions (os builds e os testes).",
-      "fields": {
-        "repositoryId": {
-          "label": "Repositório"
-        },
-        "status": {
-          "label": "Estado"
-        },
-        "branch": {
-          "label": "Ramo"
-        },
-        "take": {
-          "label": "Quantas"
-        }
-      }
-    },
     "ai_text": {
       "title": "Escrever com IA",
       "description": "Pede um texto à IA (um resumo, uma resposta, uma descrição).",
@@ -691,14 +525,6 @@
     "urgent": "Urgente"
   },
   "options": {
-    "check": {
-      "label_contains": "Tem a etiqueta",
-      "title_contains": "O título contém",
-      "title_matches": "O título bate com (regex)",
-      "author_is": "O autor é",
-      "body_contains": "O texto contém",
-      "is_draft": "É um rascunho"
-    },
     "mode": {
       "weekly": "Dias e horas",
       "cron": "Cron",
@@ -744,15 +570,6 @@
       "info": "Informação",
       "warning": "Aviso",
       "error": "Erro"
-    },
-    "state": {
-      "open": "Abertas",
-      "closed": "Fechadas",
-      "all": "Todas"
-    },
-    "reason": {
-      "completed": "Feita",
-      "not_planned": "Não se vai fazer"
     }
   },
   "tabs": {
@@ -791,7 +608,7 @@
     "disabled": "Desligado",
     "neverRan": "Nunca correu",
     "emptyTitle": "Ainda não há workflows",
-    "emptyText": "Cria um para automatizar o que acontece quando há uma issue ou um pull request novo.",
+    "emptyText": "Cria um para automatizar o que acontece quando uma tarefa muda de coluna ou a uma hora certa.",
     "cardTitle": "Todos os workflows",
     "count_one": "{{count}} workflow",
     "count_other": "{{count}} workflows"
@@ -816,7 +633,6 @@
     "deleteConfirm": "Apagar «{{name}}», com as execuções e as versões? Não se desfaz.",
     "companyInactive": "A empresa está desativada: o workflow só se vê e os gatilhos não disparam.",
     "problems_one": "Há {{count}} campo por preencher ou inválido no desenho.",
-    "queueFull": "Este workflow chegou a {{limit}} execuções em fila: o gatilho do GitHub espera que avancem (nada se perde).",
     "problems_other": "Há {{count}} campos por preencher ou inválidos no desenho.",
     "disable": "Desligar",
     "enable": "Ligar",
@@ -858,9 +674,7 @@
   "fields": {
     "name": "Nome",
     "trigger": "Tipo de gatilho",
-    "repositoryId": "Repositório",
     "labels": "Etiquetas",
-    "check": "Verificação",
     "value": "Valor",
     "projectId": "Projeto",
     "stateId": "Coluna",
@@ -870,9 +684,6 @@
     "externalId": "Tarefa ligada (id externo)",
     "body": "Texto",
     "tokens": "Inserir:",
-    "pickRepository": "Escolhe um repositório",
-    "noRepositories": "Sem repositórios vigiados (Software → GitHub)",
-    "notWatched": "não vigiado",
     "pickProject": "Escolhe um projeto",
     "noProjects": "Sem projetos a que tenhas acesso",
     "defaultState": "A primeira coluna",
@@ -921,13 +732,9 @@
     "asOf": "Data",
     "paymentDate": "Data",
     "currencyId": "Moeda (id)",
-    "number": "Número",
-    "reason": "Motivo",
-    "branch": "Ramo",
     "system": "Instruções",
     "instructions": "Instruções",
-    "maxTokens": "Tamanho máximo",
-    "state": "Estado"
+    "maxTokens": "Tamanho máximo"
   },
   "runs": {
     "title": "Execuções",
@@ -1141,7 +948,6 @@
     "addPerson": "Acrescentar pessoa",
     "noMembers": "Sem membros",
     "unknownMember": "Membro que saiu",
-    "noGithubRepos": "Sem repositórios do GitHub",
     "pickProjectFirst": "Escolhe primeiro o projeto",
     "match": {
       "all": "Todas",
@@ -1209,10 +1015,6 @@
     "timeTrackingPending": {
       "name": "Banco de horas por acertar",
       "description": "À sexta às 17:00, avisa se há horas por receber dos clientes ou por pagar às pessoas."
-    },
-    "githubIssuesToTasks": {
-      "name": "Issues do GitHub para tarefas",
-      "description": "Cada issue nova num repositório passa a uma tarefa no quadro de um projeto."
     }
   },
   "agenda": {
@@ -1241,10 +1043,6 @@
     "projects": {
       "name": "Projetos",
       "keywords": "projetos quadro tarefas colunas"
-    },
-    "github": {
-      "name": "GitHub",
-      "keywords": "github git issues pull requests prs actions repositorios repositories"
     },
     "ai": {
       "name": "IA",

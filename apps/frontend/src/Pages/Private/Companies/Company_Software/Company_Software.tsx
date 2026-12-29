@@ -138,7 +138,6 @@ const List_Body = ({ company }: { company: { id: string; name: string; slug: str
                       <th>{t('software.labels')}</th>
                       <th className="Right">{t('software.colPayments')}</th>
                       <th className="Right">{t('software.colParts')}</th>
-                      <th className="Right">{t('software.colRepositories')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -185,7 +184,6 @@ const List_Body = ({ company }: { company: { id: string; name: string; slug: str
                         </td>
                         <td className="Right Num">{item._count.payments}</td>
                         <td className="Right Num">{item._count.components}</td>
-                        <td className="Right Num">{item._count.repositories}</td>
                       </tr>
                     ))}
                   </tbody>

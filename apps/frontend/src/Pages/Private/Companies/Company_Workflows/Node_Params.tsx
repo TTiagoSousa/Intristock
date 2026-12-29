@@ -718,21 +718,6 @@ const Node_Params = ({ node, type, options, workflowId, readOnly, problems, toke
           </div>
         );
       }
-      case 'githubRepo': {
-        const repos =
-          options.githubRepos ?? options.repositories.map(({ id: repoId, fullName }) => ({ id: repoId, fullName }));
-        return (
-          <Global_Dropdown
-            id={id}
-            value={textOf(value)}
-            disabled={readOnly}
-            searchable
-            placeholder={repos.length ? t('workflows.fields.pickRepository') : t('workflows.params.noGithubRepos')}
-            onChange={(next) => set(field.key, String(next))}
-            options={repos.map((repo) => ({ value: repo.id, label: repo.fullName }))}
-          />
-        );
-      }
       case 'model':
         return field.options?.length ? (
           <Global_Dropdown
@@ -761,24 +746,6 @@ const Node_Params = ({ node, type, options, workflowId, readOnly, problems, toke
             disabled={readOnly}
             onChange={(next) => set(field.key, String(next))}
             options={PRIORITIES.map((option) => ({ value: option, label: t(`workflows.priority.${option}`) }))}
-          />
-        );
-      case 'repository':
-        return (
-          <Global_Dropdown
-            id={id}
-            value={textOf(value)}
-            disabled={readOnly}
-            placeholder={
-              options.repositories.length ? t('workflows.fields.pickRepository') : t('workflows.fields.noRepositories')
-            }
-            onChange={(next) => set(field.key, String(next))}
-            options={options.repositories.map((repository) => ({
-              value: repository.id,
-              label: repository.watched
-                ? repository.fullName
-                : `${repository.fullName} · ${t('workflows.fields.notWatched')}`,
-            }))}
           />
         );
       case 'project': {

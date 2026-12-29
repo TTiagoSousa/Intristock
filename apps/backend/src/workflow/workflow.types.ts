@@ -85,7 +85,7 @@ export const STEP_STATUSES = [
 export type StepStatus = (typeof STEP_STATUSES)[number];
 
 /**
- * O que criou uma execução: à mão, o GitHub, uma repetição, um horário, um intervalo, uma
+ * O que criou uma execução: à mão, o GitHub (as de antes), uma repetição, um horário, um intervalo, uma
  * coluna de um projeto, outro workflow (`subworkflow`), a falha de outro (`error`), um
  * «Finalizar» que recomeça (`restart`) ou um «Para cada» (`for_each`, uma por item).
  */

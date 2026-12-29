@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useCompany } from "../../../../Contexts/Company_Context";
 import { useAlert } from "../../../../Contexts/Alert_Context";
@@ -21,12 +21,7 @@ import Software_Shell from "./Software_Shell";
 import Software_Form_Popover from "./Software_Form_Popover";
 import Software_Chart from "./Software_Chart";
 import Software_Label_Chip from "./Software_Label_Chip";
-import Software_Issues from "./Software_Issues";
-import Github_Connect_Popover from "./Github/Github_Connect_Popover";
 import { STATUS_TONE } from "./softwareFormat";
-
-const PAGE_TABS = ["summary", "issues"] as const;
-type Page_Tab = (typeof PAGE_TABS)[number];
 
 type Company = {
   id: string;
@@ -54,20 +49,6 @@ const Page_Body = ({ company }: { company: Company }) => {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  const [params, setParams] = useSearchParams();
-  const tab: Page_Tab = params.get("tab") === "issues" ? "issues" : "summary";
-  const chooseTab = (next: Page_Tab) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next === "summary") copy.delete("tab");
-        else copy.set("tab", next);
-        return copy;
-      },
-      { replace: true },
-    );
-
   useBreadcrumbSegmentLabel(softwareSlug, data?.software.name);
 
   if (!data) {
@@ -92,19 +73,10 @@ const Page_Body = ({ company }: { company: Company }) => {
   const categoryLabel = (category: string | null) =>
     t(`software.category_${category ?? "none"}`);
   const canEdit = can("software.edit");
-  const openConnect = canEdit ? () => setConnecting(true) : null;
   const topCategory = Math.max(
     1,
     ...data.byCategory.map((row) => Math.max(row.costs, row.income)),
   );
-  const syncedAt = (value: string | null) =>
-    value
-      ? new Date(value).toLocaleString(locale, {
-          dateStyle: "short",
-          timeStyle: "short",
-        })
-      : t("software.never");
-
   const remove = async () => {
     setBusy(true);
     try {
@@ -173,42 +145,6 @@ const Page_Body = ({ company }: { company: Company }) => {
         </div>
       </div>
 
-      <div className="Card Earnings_Toolbar">
-        <div className="Tabs" role="tablist" aria-label={software.name}>
-          {PAGE_TABS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="tab"
-              className={tab === option ? "Active" : ""}
-              aria-selected={tab === option}
-              onClick={() => chooseTab(option)}
-            >
-              {t(`software.tab_${option}`)}
-            </button>
-          ))}
-        </div>
-        {openConnect && (
-          <div className="Earnings_Register">
-            <Simple_Button
-              text={t("software.connectRepo")}
-              onClick={openConnect}
-              variant="Ghost"
-              auto
-            />
-          </div>
-        )}
-      </div>
-
-      {tab === "issues" ? (
-        <Software_Issues
-          companyId={company.id}
-          softwareSlug={software.slug}
-          canEdit={canEdit}
-          onConnect={openConnect}
-        />
-      ) : (
-        <>
           {software.description && (
             <p className="Software_Description">{software.description}</p>
           )}
@@ -518,89 +454,6 @@ const Page_Body = ({ company }: { company: Company }) => {
               </div>
             </div>
 
-            <div className="Card Earnings_Card">
-              <div className="Card_Header">
-                <div className="Card_Header_Text">
-                  <span className="Card_Title">
-                    {t("software.repositoriesTitle")}
-                  </span>
-                  <span className="Card_Subtitle">
-                    {t("software.repositoriesSubtitle")}
-                  </span>
-                </div>
-                <Link
-                  className="Software_Link Software_Header_Link"
-                  to={`/Companies/${company.slug}/definicoes/apps`}
-                >
-                  {t("software.manageRepositories")}
-                </Link>
-              </div>
-              <div className="Earnings_Body">
-                {data.repositories.length === 0 ? (
-                  <div className="Software_Empty_Line">
-                    <span className="Earnings_Message">
-                      {t("software.noRepositories")}
-                    </span>
-                    {openConnect && (
-                      <Simple_Button
-                        text={t("software.connectRepo")}
-                        onClick={openConnect}
-                        variant="Ghost"
-                        small
-                        auto
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <div className="Earnings_Upcoming">
-                    {data.repositories.map((repo) => (
-                      <div key={repo.id} className="Earnings_Upcoming_Row">
-                        <div className="Earnings_Upcoming_Text">
-                          <a
-                            className="Software_Link Earnings_Strong"
-                            href={repo.htmlUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                          >
-                            {repo.fullName}
-                          </a>
-                          <span className="Earnings_Sub">
-                            {repo.private
-                              ? t("software.private")
-                              : t("software.public")}
-                            {" · "}
-                            {t("software.issuesLastSync", {
-                              date: syncedAt(repo.issuesSyncedAt),
-                            })}
-                          </span>
-                          {repo.connection.lastError && (
-                            <span className="Earnings_Sub Software_Error">
-                              {repo.connection.lastError}
-                            </span>
-                          )}
-                        </div>
-                        <div className="Earnings_Upcoming_Value">
-                          {repo.connection.paused ? (
-                            <span className="Pill">
-                              {t("software.statusPaused")}
-                            </span>
-                          ) : (
-                            <span
-                              className={`Pill ${repo.connection.canWriteIssues ? "Ok" : "Info"}`}
-                            >
-                              <span className="Dot" />
-                              {repo.connection.canWriteIssues
-                                ? t("software.writeYes")
-                                : t("software.writeNo")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
 
           <div className="Card Earnings_Card">
@@ -717,26 +570,6 @@ const Page_Body = ({ company }: { company: Company }) => {
               </>
             )}
           </div>
-        </>
-      )}
-
-      {connecting && (
-        <Github_Connect_Popover
-          companyId={company.id}
-          softwareId={software.id}
-          softwareName={software.name}
-          onClose={() => setConnecting(false)}
-          onConnected={() => {
-            setConnecting(false);
-            setAlert({
-              open: true,
-              message: t("software.githubConnected"),
-              type: "success",
-            });
-            reload();
-          }}
-        />
-      )}
 
       {editing && (
         <Software_Form_Popover
@@ -784,10 +617,9 @@ const Page_Body = ({ company }: { company: Company }) => {
 };
 
 /**
- * A página de um software, em dois separadores (`?tab=`): o Resumo e as Issues (o quadro das
- * issues e dos PRs do GitHub). No Resumo: o nome, a frase e as etiquetas, os números (custos, receitas, líquido), o
+ * A página de um software: o nome, a frase e as etiquetas, os números (custos, receitas, líquido), o
  * que é (responsável, licença, datas, público, tecnologias), os links, as partes, os custos vs
- * receitas por mês, os pagamentos por categoria, os repositórios do GitHub e a lista dos pagamentos.
+ * receitas por mês, os pagamentos por categoria e a lista dos pagamentos.
  */
 const Company_Software_Page = () => (
   <Software_Shell>

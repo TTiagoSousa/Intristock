@@ -2,14 +2,13 @@ import { WorkflowGraph, WorkflowNode } from '../workflow.types';
 
 /**
  * Os tipos de campo da configuração de um nó. O painel do ecrã desenha cada um à sua
- * maneira: `repository`, `project` e `state` são listas que vêm das opções da empresa
+ * maneira: `project` e `state` são listas que vêm das opções da empresa
  * (`GET /company/:id/workflows/options`); `labels` é uma lista de textos.
  */
 export type ConfigFieldKind =
   | 'text'
   | 'textarea'
   | 'select'
-  | 'repository'
   | 'project'
   | 'state'
   | 'labels'
@@ -35,8 +34,6 @@ export type ConfigFieldKind =
   | 'workflow'
   /** Lista de ids de membros da empresa (`CompanyMember`). */
   | 'users'
-  /** Um repositório ligado (o id do `GithubRepository`, das opções). */
-  | 'githubRepo'
   /** O modelo da IA. */
   | 'model'
   /** Lista de textos (as categorias de uma classificação). */
@@ -64,25 +61,17 @@ export interface ConfigField {
 }
 
 /** Os grupos da paleta. */
-export type NodeCategory =
-  | 'trigger'
-  | 'flow'
-  | 'company'
-  | 'projects'
-  | 'github'
-  | 'ai';
+export type NodeCategory = 'trigger' | 'flow' | 'company' | 'projects' | 'ai';
 
 /** A app de onde vem um nó (o ícone na paleta). */
-export type NodeApp = 'core' | 'company' | 'projects' | 'github' | 'ai';
+export type NodeApp = 'core' | 'company' | 'projects' | 'ai';
 
 /**
- * O que um gatilho espera: à mão, as voltas ao GitHub, um horário, um intervalo, uma
+ * O que um gatilho espera: à mão, um horário, um intervalo, uma
  * coluna de um projeto, ser chamado por outro workflow ou a falha de outro.
  */
 export type TriggerKind =
   | 'manual'
-  | 'github_issue'
-  | 'github_pr'
   | 'schedule'
   | 'interval'
   | 'column'
@@ -212,13 +201,6 @@ export interface NodeDeps {
     body: string;
   }): Promise<{ sent: number }>;
   company?: CompanyActions;
-  /** Uma operação no GitHub de um repositório ligado da empresa (`githubOperation`). */
-  github?(
-    companyId: string,
-    repositoryId: string,
-    operation: string,
-    params: Record<string, unknown>,
-  ): Promise<Record<string, unknown>>;
   ai?: AiClient;
   workflows?: WorkflowLookup;
 }
@@ -227,7 +209,7 @@ export interface NodeDeps {
 export interface NodeContext {
   node: WorkflowNode;
   config: Record<string, unknown>;
-  /** O que o gatilho trouxe (`issue`, `pr`, `item`, `repository`, `externalId`, `legacyExternalId`) e o que cada nó deu (pelo id). */
+  /** O que o gatilho trouxe (`item`, `task`, `externalId`) e o que cada nó deu (pelo id). */
   data: Record<string, unknown>;
   /** Troca as fichas `{{…}}` pelos valores de `data`. */
   render(template: unknown): string;

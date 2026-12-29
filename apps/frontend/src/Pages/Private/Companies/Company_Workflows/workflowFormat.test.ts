@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canConnect, defaultConfig, newNodeId, portPoint, NODE_HEIGHT, NODE_WIDTH } from './workflowFormat';
 
-const node = (id: string, type = 'condition') => ({ id, type, name: id, config: {}, x: 0, y: 0 });
+const node = (id: string, type = 'flow.if') => ({ id, type, name: id, config: {}, x: 0, y: 0 });
 
 describe('workflowFormat', () => {
   it('não liga a si próprio, ao gatilho, repetido nem em ciclo', () => {

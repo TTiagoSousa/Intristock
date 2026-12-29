@@ -36,15 +36,13 @@ const withNet = (money: Money) => ({
  * concluídos): quantos há de cada estado, as contas de todos (totais, por mês e por categoria,
  * como na página de um), cada software pelo líquido (do melhor ao pior), os lançamentos que vêm
  * (a data a partir de hoje, sem os descontinuados) e cada etiqueta (quantos e as contas deles;
- * um software com duas etiquetas conta nas duas), mais os sem etiqueta, e as issues e os PRs
- * abertos no GitHub de cada um (por estado do IntriStock; só os que têm algum).
+ * um software com duas etiquetas conta nas duas), mais os sem etiqueta.
  */
 export function summarizeSoftwareOverview(
   software: SoftwareForOverview[],
   payments: CompanySoftwarePaymentRow[],
   labels: SoftwareLabelView[],
   options: { months: number; today: Date },
-  openIssues: { softwareId: string; kind: string; status: string }[] = [],
 ) {
   const money = new Map<string, Money & { count: number }>(
     software.map((item) => [item.id, { costs: 0, income: 0, count: 0 }]),
@@ -122,33 +120,6 @@ export function summarizeSoftwareOverview(
     }
   }
 
-  const issueRows = new Map<
-    string,
-    {
-      open: number;
-      issues: number;
-      pulls: number;
-      byStatus: Record<string, number>;
-    }
-  >();
-  for (const issue of openIssues) {
-    const row = issueRows.get(issue.softwareId) ?? {
-      open: 0,
-      issues: 0,
-      pulls: 0,
-      byStatus: {},
-    };
-    row.open++;
-    if (issue.kind === 'pull') row.pulls++;
-    else row.issues++;
-    row.byStatus[issue.status] = (row.byStatus[issue.status] ?? 0) + 1;
-    issueRows.set(issue.softwareId, row);
-  }
-  const issues = software
-    .filter((item) => issueRows.has(item.id))
-    .map((item) => ({ ...brief(item), ...issueRows.get(item.id)! }))
-    .sort((a, b) => b.open - a.open || a.name.localeCompare(b.name));
-
   const summary = summarizeSoftwarePayments(payments, options);
   return {
     counts: { total: software.length, byStatus },
@@ -159,6 +130,5 @@ export function summarizeSoftwareOverview(
       .map((row) => ({ ...row, ...withNet(row) }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     unlabelled: { count: unlabelled.count, ...withNet(unlabelled) },
-    issues,
   };
 }

@@ -25,7 +25,7 @@ function fakeRepository(
     workflowId: 'w',
     companyId: 'c',
     status: 'running',
-    trigger: 'github',
+    trigger: 'manual',
     triggerData: {
       item: { title: 'Falha', labels: ['bug'], url: 'u' },
       externalId: 'issue:a/b:1',
@@ -99,14 +99,26 @@ const node = (
 
 const graph: WorkflowGraph = {
   nodes: [
-    node('t', 'trigger.github.issue_opened', { repositoryId: 'repo' }),
-    node('cond', 'condition', { check: 'label_contains', value: 'bug' }),
+    node('t', 'trigger.manual'),
+    node('cond', 'flow.if', {
+      rules: {
+        match: 'all',
+        rules: [
+          { left: '{{item.labels}}', operator: 'contains', right: 'bug' },
+        ],
+      },
+    }),
     node('task', 'project.create_task', {
       projectId: 'p',
       title: 'Bug: {{item.title}}',
     }),
     node('other', 'project.create_task', { projectId: 'p', title: 'Outra' }),
-    node('onError', 'condition', { check: 'is_draft' }),
+    node('onError', 'flow.if', {
+      rules: {
+        match: 'all',
+        rules: [{ left: '{{item.title}}', operator: 'equals', right: 'Outra' }],
+      },
+    }),
   ],
   edges: [
     { id: 'e1', from: 't', port: 'out', to: 'cond' },
@@ -128,7 +140,7 @@ describe('executeRun', () => {
       expect.objectContaining({
         title: 'Bug: Falha',
         externalId: 'issue:a/b:1',
-        source: 'github',
+        source: 'workflow',
       }),
     );
   });
@@ -234,7 +246,7 @@ describe('executeRun depois de um reinício', () => {
 describe('executeRun: o comentário', () => {
   const commentGraph: WorkflowGraph = {
     nodes: [
-      node('t', 'trigger.github.issue_opened', { repositoryId: 'repo' }),
+      node('t', 'trigger.manual'),
       node('note', 'project.comment', { projectId: 'p', body: 'Visto' }),
     ],
     edges: [{ id: 'e1', from: 't', port: 'out', to: 'note' }],

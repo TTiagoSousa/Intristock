@@ -9,10 +9,9 @@ import {
 
 /**
  * Cria uma tarefa num projeto da empresa, com o título e a descrição feitos das fichas
- * (`{{issue.title}}`, `{{issue.url}}`). É idempotente: com uma issue ou um PR o
- * `externalId` é o dele (`issue:<id do repositório no GitHub>:<número>`; a tarefa com o
- * id antigo, `issue:<dono/repo>:<número>`, também conta), à mão o da execução de origem
- * e do nó — a mesma não entra duas vezes, nem depois de um reinício ou numa repetição.
+ * (`{{item.title}}`). É idempotente: o `externalId` é o escrito no nó, o do gatilho ou,
+ * à mão, o da execução de origem e do nó — a mesma não entra duas vezes, nem depois de um
+ * reinício ou numa repetição.
  */
 export const projectCreateTask: NodeDefinition = {
   type: 'project.create_task',
@@ -52,7 +51,6 @@ export const projectCreateTask: NodeDefinition = {
     const projectId = await projectOfWorkflow(ctx);
     const title = ctx.render(ctx.config.title).trim().slice(0, 300);
     if (!title) throw new Error('O título da tarefa ficou vazio');
-    const fromTrigger = typeof ctx.data.externalId === 'string';
     const ids = externalIdsOf(ctx);
     // Uma tarefa de antes com o id antigo: é essa (volta como está)
     const legacy =
@@ -76,7 +74,7 @@ export const projectCreateTask: NodeDefinition = {
           ? ctx.config.priority
           : undefined,
       labels: cleanLabels(ctx.config.labels),
-      source: fromTrigger ? 'github' : 'workflow',
+      source: 'workflow',
       externalId,
       externalUrl: typeof item?.url === 'string' ? item.url : null,
     });

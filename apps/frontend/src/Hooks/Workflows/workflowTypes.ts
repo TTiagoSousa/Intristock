@@ -84,8 +84,6 @@ export interface Workflow_Detail {
   warnings?: Graph_Warning[];
   /** A próxima volta de um gatilho com horário (`schedule`, `interval`). */
   nextRunAt?: string | null;
-  /** O aviso do gatilho (`queue_full`: a fila estava cheia e o gatilho espera). */
-  triggerWarning: { kind: string; limit: number | null; at: string | null } | null;
   createdBy: Workflow_User;
   createdAt: string;
   updatedAt: string;
@@ -100,7 +98,6 @@ export type Config_Field_Kind =
   | 'text'
   | 'textarea'
   | 'select'
-  | 'repository'
   | 'project'
   | 'state'
   | 'labels'
@@ -117,7 +114,6 @@ export type Config_Field_Kind =
   | 'cases'
   | 'workflow'
   | 'users'
-  | 'githubRepo'
   | 'model'
   | 'categories';
 
@@ -138,10 +134,10 @@ export interface Config_Field {
 }
 
 /** Os grupos da paleta, por esta ordem. */
-export type Node_Category = 'trigger' | 'flow' | 'company' | 'projects' | 'github' | 'ai';
-export const NODE_CATEGORIES: Node_Category[] = ['trigger', 'flow', 'company', 'projects', 'github', 'ai'];
+export type Node_Category = 'trigger' | 'flow' | 'company' | 'projects' | 'ai';
+export const NODE_CATEGORIES: Node_Category[] = ['trigger', 'flow', 'company', 'projects', 'ai'];
 
-export type Node_App = 'core' | 'company' | 'projects' | 'github' | 'ai';
+export type Node_App = 'core' | 'company' | 'projects' | 'ai';
 
 export interface Node_Type {
   type: string;
@@ -152,7 +148,7 @@ export interface Node_Type {
   /** A chave da configuração cuja lista dá portas a mais (os casos de um `switch`, as categorias). */
   portsFrom?: string;
   trigger: string | null;
-  /** Escreve fora do workflow (uma tarefa, um aviso, o GitHub): numa simulação finge-se. */
+  /** Escreve fora do workflow (uma tarefa, um aviso): numa simulação finge-se. */
   sideEffects?: boolean;
   config: Config_Field[];
 }
@@ -166,7 +162,6 @@ export interface Graph_Warning {
 }
 
 export interface Workflow_Options {
-  repositories: { id: string; fullName: string; softwareId: string | null; watched: boolean; pollMinutes: number }[];
   projects: {
     id: string;
     name: string;
@@ -181,8 +176,6 @@ export interface Workflow_Options {
   workflows?: { id: string; name: string }[];
   /** Os membros da empresa (o campo `users`). */
   members?: { id: string; name?: string; fullName?: string; email?: string | null }[];
-  /** Os repositórios ligados ao GitHub (o campo `githubRepo`). */
-  githubRepos?: { id: string; fullName: string }[];
 }
 
 export interface Run_Summary {

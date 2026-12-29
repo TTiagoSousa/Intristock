@@ -31,7 +31,7 @@ export class PrismaSoftwareRepository implements SoftwareRepository {
         owner: PERSON,
         labels: LABELS,
         _count: {
-          select: { payments: true, repositories: true, components: true },
+          select: { payments: true, components: true },
         },
       },
     });
@@ -178,33 +178,6 @@ export class PrismaSoftwareRepository implements SoftwareRepository {
     }));
   }
 
-  findRepositories(softwareId: string) {
-    return this.prisma.githubRepository.findMany({
-      where: { softwareId },
-      orderBy: { fullName: 'asc' },
-      select: {
-        id: true,
-        fullName: true,
-        htmlUrl: true,
-        private: true,
-        watched: true,
-        description: true,
-        issuesSyncedAt: true,
-        connection: {
-          select: {
-            id: true,
-            name: true,
-            accountLogin: true,
-            canWriteIssues: true,
-            paused: true,
-            pollMinutes: true,
-            lastError: true,
-          },
-        },
-      },
-    });
-  }
-
   async findCompanyCurrency(companyId: string) {
     const company = await this.prisma.company.findUnique({
       where: { id: companyId },
@@ -213,26 +186,6 @@ export class PrismaSoftwareRepository implements SoftwareRepository {
       },
     });
     return company?.currency ?? null;
-  }
-
-  async findOpenIssues(companyId: string) {
-    const rows = await this.prisma.githubIssue.findMany({
-      where: {
-        companyId,
-        state: 'open',
-        repository: { softwareId: { not: null } },
-      },
-      select: {
-        kind: true,
-        status: true,
-        repository: { select: { softwareId: true } },
-      },
-    });
-    return rows.map((row) => ({
-      softwareId: row.repository.softwareId!,
-      kind: row.kind,
-      status: row.status,
-    }));
   }
 
   async findPeople(

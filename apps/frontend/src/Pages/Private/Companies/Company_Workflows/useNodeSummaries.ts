@@ -52,11 +52,6 @@ const summarize = (
       const state = options.projects.flatMap((project) => project.states).find((item) => item.id === value);
       return state ? `→ ${state.name}` : '';
     }
-    case 'repository':
-    case 'githubRepo':
-      return (
-        (options.githubRepos ?? options.repositories).find((repository) => repository.id === value)?.fullName ?? ''
-      );
     case 'workflow':
       return options.workflows?.find((item) => item.id === value)?.name ?? '';
     case 'duration': {

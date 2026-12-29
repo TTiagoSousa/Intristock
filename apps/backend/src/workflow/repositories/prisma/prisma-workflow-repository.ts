@@ -507,22 +507,6 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
     });
   }
 
-  async findRepositoryOptions(companyId: string) {
-    return this.prisma.githubRepository.findMany({
-      where: { companyId },
-      orderBy: { fullName: 'asc' },
-      select: {
-        id: true,
-        fullName: true,
-        watched: true,
-        softwareId: true,
-        connection: {
-          select: { paused: true, pollMinutes: true, canWriteIssues: true },
-        },
-      },
-    });
-  }
-
   async findProjectBasic(id: string) {
     return this.prisma.companyProject.findUnique({
       where: { id },
@@ -536,27 +520,6 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
       select: { projectId: true },
     });
     return row?.projectId ?? null;
-  }
-
-  // O id do repositório no GitHub (não muda quando o repositório muda de nome)
-  async findRepositoryGithubId(id: string): Promise<number | null> {
-    const row = await this.prisma.githubRepository.findUnique({
-      where: { id },
-      select: { githubId: true },
-    });
-    return row?.githubId ?? null;
-  }
-
-  async findRepository(id: string) {
-    return this.prisma.githubRepository.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        companyId: true,
-        watched: true,
-        connection: { select: { paused: true, canWriteIssues: true } },
-      },
-    });
   }
 
   async findSoftware(id: string) {

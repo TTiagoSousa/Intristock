@@ -73,17 +73,3 @@ export const RESERVED_SOFTWARE_SLUGS = ['todos'];
 export const SOFTWARE_MAX_TECH = 30;
 export const SOFTWARE_MAX_LABELS = 20;
 export const SOFTWARE_MAX_COMPONENTS = 50;
-
-/**
- * O estado de uma issue ou PR no IntriStock (`GithubIssue.status`), à parte do do GitHub
- * (`state`): fechar no GitHub passa a `done` (menos as canceladas) e reabrir volta a `todo`.
- */
-export const GITHUB_ISSUE_STATUSES = [
-  'backlog',
-  'todo',
-  'in_progress',
-  'review',
-  'done',
-  'cancelled',
-] as const;
-export type GithubIssueStatus = (typeof GITHUB_ISSUE_STATUSES)[number];

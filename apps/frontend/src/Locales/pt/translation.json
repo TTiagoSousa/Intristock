@@ -574,7 +574,7 @@
       },
       "software": {
         "label": "Software",
-        "description": "As apps e os sites que a empresa cria, com os custos, as receitas e os repositórios do GitHub"
+        "description": "As apps e os sites que a empresa cria, com as partes, os custos e as receitas"
       },
       "projects": {
         "label": "Projetos",
@@ -582,7 +582,7 @@
       },
       "workflows": {
         "label": "Workflows",
-        "description": "Automações com um gatilho e passos, como uma issue nova no GitHub a criar uma tarefa num projeto"
+        "description": "Automações com um gatilho e passos, como uma tarefa a entrar numa coluna ou um relatório com horário"
       }
     },
     "search": "Pesquisar módulos",

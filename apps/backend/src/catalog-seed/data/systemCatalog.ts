@@ -105,7 +105,7 @@ export const SYSTEM_MODULES = [
   {
     name: 'software',
     label: 'Software',
-    description: 'The apps and sites the company builds, with their costs, income and GitHub repositories.',
+    description: 'The apps and sites the company builds, with their parts, costs and income.',
     icon: 'Code',
   },
   {
@@ -117,7 +117,7 @@ export const SYSTEM_MODULES = [
   {
     name: 'workflows',
     label: 'Workflows',
-    description: 'Automations with a trigger and steps, such as a new GitHub issue creating a task in a project.',
+    description: 'Automations with a trigger and steps, such as a task entering a column or a scheduled report.',
     icon: 'Workflow',
   },
 ];

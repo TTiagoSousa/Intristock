@@ -300,11 +300,6 @@ const Company_Workflow_Page = () => {
       </header>
 
       {company.status === 'inactive' && <div className="Workflow_Notice">{t('workflows.page.companyInactive')}</div>}
-      {workflow.triggerWarning?.kind === 'queue_full' && (
-        <div className="Workflow_Notice">
-          {t('workflows.page.queueFull', { limit: workflow.triggerWarning.limit ?? '' })}
-        </div>
-      )}
       {workflow.problems.length > 0 && !draft.dirty && (
         <div className="Workflow_Notice">{t('workflows.page.problems', { count: workflow.problems.length })}</div>
       )}

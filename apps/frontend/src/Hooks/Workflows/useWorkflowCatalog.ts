@@ -3,7 +3,7 @@ import http from '../../Service/httpService';
 import { End_Points } from '../../Service/endPoints';
 import type { Node_Type, Workflow_Options } from './workflowTypes';
 
-const EMPTY: Workflow_Options = { repositories: [], projects: [], software: [], users: [], ownerId: '' };
+const EMPTY: Workflow_Options = { projects: [], software: [], users: [], ownerId: '' };
 
 /** Os tipos de nó (a paleta) e o que se escolhe nos campos (repositórios, projetos, contas). */
 export const useWorkflowCatalog = (companyId: string | undefined) => {

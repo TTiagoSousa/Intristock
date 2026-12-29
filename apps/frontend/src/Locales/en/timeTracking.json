@@ -117,7 +117,7 @@
   "back": "Back",
   "connect": "Connect",
   "connected": "Connected. The first sync is running",
-  "connectionsSubtitle": "The apps the company pulls data from and when they sync. solidtime for the time bank and GitHub for software.",
+  "connectionsSubtitle": "The apps the company pulls data from and when they sync. solidtime for the time bank.",
   "settleAction": "Mark as paid",
   "settleTitle": "Mark hours as paid",
   "settleSubtitle": "What the client paid: a month, some dates or some hours. It goes into the company payments",

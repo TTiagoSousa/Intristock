@@ -21,7 +21,7 @@ export const COMPANY_PERMISSION_AREAS = {
   trading: ['view', 'create', 'edit', 'delete'],
   // O banco de horas: ver as horas e os pagamentos; gerir as ligações, os clientes, as pessoas e marcar pagos
   timesheet: ['view', 'manage'],
-  // O software da empresa (as apps e os sites) e as ligações ao GitHub
+  // O software da empresa (as apps e os sites)
   software: ['view', 'create', 'edit', 'delete'],
   // Os projetos: ver os da empresa e criar novos (dentro de cada um manda o papel do membro)
   projects: ['view', 'create', 'manage'],

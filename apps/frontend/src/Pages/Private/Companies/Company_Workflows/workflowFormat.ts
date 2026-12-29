@@ -74,11 +74,8 @@ export const canConnect = (nodes: Workflow_Node[], edges: Workflow_Edge[], from:
 
 /** As fichas que um gatilho dá aos campos com `{{…}}`. */
 export const templateTokens = (triggerType: string | undefined): string[] => {
-  const item = ['item.title', 'item.number', 'item.url', 'item.body', 'item.author', 'item.labels'];
-  if (triggerType === 'trigger.github.issue_opened')
-    return ['issue.title', 'issue.url', 'issue.number', ...item, 'repository.fullName', 'externalId'];
-  if (triggerType === 'trigger.github.pr_opened')
-    return ['pr.title', 'pr.url', 'pr.number', 'pr.headRef', ...item, 'repository.fullName', 'externalId'];
+  if (triggerType === 'trigger.column')
+    return ['task.key', 'task.title', 'task.description', 'task.labels', 'task.priority', 'externalId'];
   return ['run.id'];
 };
 
@@ -94,5 +91,5 @@ export const durationText = (from: string, to: string | null, locale: string) =>
 export const dateTimeText = (value: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
 
-/** A chave dos textos de um tipo (`trigger.github.issue_opened` → `trigger_github_issue_opened`). */
+/** A chave dos textos de um tipo (`trigger.column` → `trigger_column`). */
 export const typeKey = (type: string) => type.replace(/\./g, '_');

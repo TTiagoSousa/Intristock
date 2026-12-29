@@ -35,24 +35,6 @@ export function workflowListView(row: WorkflowListRow, role: WorkflowRole) {
   };
 }
 
-/** O aviso do gatilho (`queue_full`: a fila estava cheia e o gatilho espera), ou null. */
-export function triggerWarningOf(
-  raw: unknown,
-): { kind: string; limit: number | null; at: string | null } | null {
-  const warning =
-    raw && typeof raw === 'object'
-      ? (raw as Record<string, unknown>).warning
-      : null;
-  if (!warning || typeof warning !== 'object') return null;
-  const { kind, limit, at } = warning as Record<string, unknown>;
-  if (typeof kind !== 'string') return null;
-  return {
-    kind,
-    limit: typeof limit === 'number' ? limit : null,
-    at: typeof at === 'string' ? at : null,
-  };
-}
-
 /** Um workflow com o desenho, as definições, os membros e o que podes fazer nele. */
 export function workflowDetailView(
   row: WorkflowDetailRow,
@@ -74,7 +56,6 @@ export function workflowDetailView(
     maxParallel: row.maxParallel,
     settings: readSettings(row.settings),
     problems: nodeProblems(graph),
-    triggerWarning: row.enabled ? triggerWarningOf(row.triggerState) : null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

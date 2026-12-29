@@ -15,7 +15,7 @@ export async function projectOfWorkflow(ctx: NodeContext): Promise<string> {
   return projectId;
 }
 
-/** O id da tarefa na origem: o escrito no nó, senão o do gatilho (`issue:<githubId>:<n>`). */
+/** O id da tarefa na origem: o escrito no nó, senão o do gatilho. */
 export function externalIdOf(ctx: NodeContext): string | null {
   const written = ctx.render(ctx.config.externalId).trim();
   if (written) return written.slice(0, 300);
@@ -24,7 +24,7 @@ export function externalIdOf(ctx: NodeContext): string | null {
 
 /**
  * Os ids com que se procura a tarefa: o de agora e, vindo do gatilho, o antigo
- * (`issue:<dono/repo>:<n>`, de antes de o id ser o do GitHub), para as tarefas de antes.
+ * (`legacyExternalId`), para as tarefas de antes.
  */
 export function externalIdsOf(ctx: NodeContext): string[] {
   const id = externalIdOf(ctx);

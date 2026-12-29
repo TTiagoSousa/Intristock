@@ -574,7 +574,7 @@
       },
       "software": {
         "label": "Software",
-        "description": "The apps and sites the company builds, with their costs, income and GitHub repositories"
+        "description": "The apps and sites the company builds, with their parts, costs and income"
       },
       "projects": {
         "label": "Projects",
@@ -582,7 +582,7 @@
       },
       "workflows": {
         "label": "Workflows",
-        "description": "Automations with a trigger and steps, such as a new GitHub issue creating a task in a project"
+        "description": "Automations with a trigger and steps, such as a task entering a column or a scheduled report"
       }
     },
     "search": "Search modules",

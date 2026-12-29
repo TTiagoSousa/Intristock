@@ -67,20 +67,6 @@ export const SOFTWARE_CHANGED_EVENT = "software:changed";
 export const notifySoftwareChanged = () =>
   window.dispatchEvent(new Event(SOFTWARE_CHANGED_EVENT));
 
-// De quantos em quantos minutos se leem as issues e os PRs
-export const GITHUB_POLL_MINUTES = [5, 15, 60] as const;
-
-// O estado de uma issue no IntriStock (as colunas do quadro, por esta ordem)
-export const GITHUB_ISSUE_STATUSES = [
-  "backlog",
-  "todo",
-  "in_progress",
-  "review",
-  "done",
-  "cancelled",
-] as const;
-export type Github_Issue_Status = (typeof GITHUB_ISSUE_STATUSES)[number];
-
 export interface Software_Label {
   id: string;
   name: string;
@@ -139,7 +125,7 @@ export interface Software_View extends Software {
 }
 
 export interface Software_List_Item extends Software_View {
-  _count: { payments: number; repositories: number; components: number };
+  _count: { payments: number; components: number };
 }
 
 export interface Software_Payment {
@@ -173,7 +159,6 @@ export interface Software_Detail {
     count: number;
   })[];
   byMonth: (Software_Money & { month: string })[];
-  repositories: Software_Repository[];
 }
 
 // Uma página dos pagamentos de um software (as contas vêm na página, somadas no servidor)
@@ -183,78 +168,6 @@ export interface Software_Payments_Page {
   page: number;
   pageSize: number;
 }
-
-// Um repositório ligado a um software, com o que a chave dele pode
-export interface Software_Repository {
-  id: string;
-  fullName: string;
-  htmlUrl: string;
-  private: boolean;
-  watched: boolean;
-  description: string | null;
-  issuesSyncedAt: string | null;
-  connection: {
-    id: string;
-    name: string;
-    accountLogin: string;
-    canWriteIssues: boolean;
-    paused: boolean;
-    pollMinutes: number;
-    lastError: string | null;
-  };
-}
-
-export interface Github_Issue {
-  id: string;
-  repositoryId: string;
-  githubId: string;
-  number: number;
-  kind: "issue" | "pull";
-  title: string;
-  body: string;
-  state: "open" | "closed";
-  draft: boolean;
-  mergedAt: string | null;
-  labels: string[];
-  author: string | null;
-  assignees: string[];
-  comments: number;
-  url: string;
-  openedAt: string;
-  updatedAtGithub: string;
-  closedAt: string | null;
-  status: Github_Issue_Status;
-  statusChangedAt: string | null;
-  statusChangedBy: { id: string; fullName: string } | null;
-}
-
-// Uma coluna do quadro: as primeiras issues dela e quantas são com os filtros
-export interface Software_Issue_Column {
-  status: Github_Issue_Status;
-  total: number;
-  issues: Github_Issue[];
-}
-
-export interface Software_Issues {
-  repositories: Software_Repository[];
-  columns: Software_Issue_Column[];
-  total: number;
-  // Para os filtros (de todas as issues, não só das carregadas)
-  labels: string[];
-  authors: string[];
-}
-
-// Os filtros do quadro (feitos no servidor)
-export interface Software_Issue_Filters {
-  kind?: "issue" | "pull";
-  state?: "open" | "closed";
-  label?: string;
-  author?: string;
-  search?: string;
-}
-
-// Quantas issues de cada coluna vêm de cada vez (o mesmo do backend)
-export const ISSUES_PAGE_SIZE = 50;
 
 export interface Software_Payload {
   name: string;
@@ -305,54 +218,6 @@ export interface Software_Overview {
   upcoming: (Software_Brief & { launchedAt: string; days: number })[];
   labels: (Software_Label & Software_Money & { count: number })[];
   unlabelled: Software_Money & { count: number };
-  issues: (Software_Brief & {
-    open: number;
-    issues: number;
-    pulls: number;
-    byStatus: Partial<Record<Github_Issue_Status, number>>;
-  })[];
-}
-
-export interface Github_Repository {
-  id: string;
-  githubId: number;
-  fullName: string;
-  htmlUrl: string;
-  private: boolean;
-  defaultBranch: string | null;
-  description: string | null;
-  watched: boolean;
-  issuesSyncedAt: string | null;
-  software: { id: string; name: string; slug: string } | null;
-}
-
-export interface Github_Connection {
-  id: string;
-  companyId: string;
-  name: string;
-  accountLogin: string;
-  pollMinutes: number;
-  paused: boolean;
-  syncedAt: string | null;
-  lastError: string | null;
-  canWriteIssues: boolean;
-  createdAt: string;
-  _count: { repositories: number };
-  // Uma chave de antes com vários repositórios: escolher o dela
-  needsChoice: boolean;
-  repositories: Github_Repository[];
-}
-
-export interface Github_Check {
-  account: { login: string; name: string | null; avatarUrl: string | null };
-  repositories: {
-    githubId: number;
-    fullName: string;
-    private: boolean;
-    description: string | null;
-    // Só com um repositório (`null` quando o token vê vários)
-    canWriteIssues: boolean | null;
-  }[];
 }
 
 // Um GET que se refaz quando o endereço ou os parâmetros mudam (e com `reload`)
@@ -466,24 +331,6 @@ export const useSoftwarePayments = (
     { page },
   );
 
-/** As issues e os PRs de um software (os guardados), as primeiras de cada coluna com os filtros. */
-export const useSoftwareIssues = (
-  companyId: string | undefined,
-  slug: string | undefined,
-  filters: Software_Issue_Filters,
-) =>
-  useResource<Software_Issues>(
-    companyId && slug
-      ? `${End_Points.Company_Software_Item_Endpoint(companyId, slug)}/issues`
-      : null,
-    filters as Record<string, unknown>,
-  );
-
-export const useGithubConnections = (companyId: string | undefined) =>
-  useResource<Github_Connection[]>(
-    companyId ? End_Points.Github_Endpoint(companyId, "connections") : null,
-  );
-
 // As escritas: devolvem a resposta ou atiram o erro (o ecrã mostra-o)
 export const softwareApi = {
   create: (companyId: string, body: Software_Payload) =>
@@ -561,99 +408,4 @@ export const softwareApi = {
     http.delete(
       End_Points.Company_Software_Meta_Endpoint(companyId, `labels/${id}`),
     ),
-};
-
-export const githubApi = {
-  check: (companyId: string, token: string) =>
-    http
-      .post<Github_Check>(
-        End_Points.Github_Endpoint(companyId, "connections/check"),
-        { token },
-      )
-      .then((response) => response.data),
-  connect: (
-    companyId: string,
-    body: {
-      token: string;
-      githubId: number;
-      softwareId: string | null;
-      pollMinutes?: number;
-    },
-  ) =>
-    http
-      .post<Github_Connection>(
-        End_Points.Github_Endpoint(companyId, "connections"),
-        body,
-      )
-      .then((response) => response.data),
-  updateConnection: (
-    companyId: string,
-    id: string,
-    body: {
-      name?: string;
-      pollMinutes?: number;
-      paused?: boolean;
-      token?: string;
-    },
-  ) =>
-    http
-      .patch(End_Points.Github_Endpoint(companyId, `connections/${id}`), body)
-      .then((response) => response.data),
-  deleteConnection: (companyId: string, id: string) =>
-    http.delete(End_Points.Github_Endpoint(companyId, `connections/${id}`)),
-  refreshConnection: (companyId: string, id: string) =>
-    http
-      .post(End_Points.Github_Endpoint(companyId, `connections/${id}/refresh`))
-      .then((response) => response.data),
-  keepRepository: (companyId: string, id: string, repositoryId: string) =>
-    http
-      .post<{ moved: number; removed: number }>(
-        End_Points.Github_Endpoint(companyId, `connections/${id}/keep`),
-        {
-          repositoryId,
-        },
-      )
-      .then((response) => response.data),
-  // As seguintes de uma coluna (o «Carregar mais»), com os mesmos filtros
-  moreIssues: (
-    companyId: string,
-    software: string,
-    status: Github_Issue_Status,
-    skip: number,
-    filters: Software_Issue_Filters,
-  ) =>
-    http
-      .get<Software_Issues>(
-        `${End_Points.Company_Software_Item_Endpoint(companyId, software)}/issues`,
-        {
-          params: { ...filters, status, skip, take: ISSUES_PAGE_SIZE },
-        },
-      )
-      .then((response) => response.data.columns[0]),
-  syncIssues: (companyId: string, software: string) =>
-    http
-      .post<{ id: string; count?: number; error?: string }[]>(
-        `${End_Points.Company_Software_Item_Endpoint(companyId, software)}/issues/sync`,
-      )
-      .then((response) => response.data),
-  updateIssue: (companyId: string, id: string, status: Github_Issue_Status) =>
-    http
-      .patch<{
-        // Nulo quando a issue já não existe no GitHub (`missing`: sai do quadro)
-        issue: Github_Issue | null;
-        github: "updated" | "local" | "failed" | "none" | "missing";
-        message: string | null;
-      }>(End_Points.Github_Endpoint(companyId, `issues/${id}`), { status })
-      .then((response) => response.data),
-  updateRepository: (
-    companyId: string,
-    id: string,
-    body: { softwareId?: string | null; watched?: boolean },
-  ) =>
-    http
-      .patch<Github_Repository>(
-        End_Points.Github_Endpoint(companyId, `repositories/${id}`),
-        body,
-      )
-      .then((response) => response.data),
 };

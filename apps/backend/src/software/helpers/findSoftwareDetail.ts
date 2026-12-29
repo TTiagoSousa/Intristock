@@ -10,8 +10,7 @@ const DEFAULT_MONTHS = 12;
 /**
  * A página de um software: ele (com o responsável, as etiquetas e as partes), as contas na
  * moeda da empresa (custos, receitas, líquido, por categoria e por mês — somadas na base, com
- * todos os pagamentos) e os repositórios do GitHub ligados. A lista dos pagamentos vem à parte,
- * às páginas (`findSoftwarePayments`).
+ * todos os pagamentos). A lista dos pagamentos vem à parte, às páginas (`findSoftwarePayments`).
  */
 export async function findSoftwareDetail(
   userId: string,
@@ -28,10 +27,9 @@ export async function findSoftwareDetail(
     'software.view',
   );
   const record = await findSoftwareRecord(companyId, idOrSlug, repository);
-  const [software, sums, repositories, currency] = await Promise.all([
+  const [software, sums, currency] = await Promise.all([
     repository.findDetail(record.id),
     repository.sumPayments(record.id),
-    repository.findRepositories(record.id),
     repository.findCompanyCurrency(companyId),
   ]);
   const summary = summarizeSoftwarePayments(
@@ -50,6 +48,5 @@ export async function findSoftwareDetail(
     software: flattenSoftwareLabels(software),
     currency,
     ...summary,
-    repositories,
   };
 }
