@@ -11,6 +11,7 @@ import { CompanyStockService } from 'src/company-stock/company-stock.service';
 import { TimeTrackingService } from 'src/time-tracking/time-tracking.service';
 import { CompanyMemberService } from 'src/company-member/company-member.service';
 import { AppSettingService } from 'src/app-setting/app-setting.service';
+import { GoogleService } from 'src/google/google.service';
 import { NodeDeps } from '../nodes/nodeTypes';
 import { PrismaWorkflowRepository } from '../repositories/prisma/prisma-workflow-repository';
 import {
@@ -28,7 +29,7 @@ const STOCK_ROWS = 200;
 /**
  * O que os passos usam fora do workflow, montado uma vez com os serviços dos outros
  * módulos: as tarefas dos projetos, os avisos, os pagamentos, as faturas, o stock, o banco
- * de horas, os próximos pagamentos e a IA (a chave da Anthropic de
+ * de horas, os próximos pagamentos, as contas Google (Gmail, Drive, Tasks) e a IA (a chave da Anthropic de
  * Definições → APIs). Os serviços veem as permissões de quem guardou o passo (`actorId`),
  * como se fosse ele a pedir; os nós nunca vão à base diretamente.
  */
@@ -47,6 +48,7 @@ export class WorkflowNodeDepsService {
     timeTracking: TimeTrackingService,
     members: CompanyMemberService,
     appSettings: AppSettingService,
+    google: GoogleService,
   ) {
     this.deps = {
       tasks,
@@ -169,6 +171,13 @@ export class WorkflowNodeDepsService {
             triggerType: triggerOf(graphOf(workflow))?.type ?? null,
           };
         },
+      },
+
+      google: {
+        accessToken: (companyId, connectionId, kind) =>
+          google.accessToken(companyId, connectionId, kind),
+        runRules: (companyId, connectionId, scope, signal) =>
+          google.runRulesOf(companyId, connectionId, scope, signal),
       },
     };
   }

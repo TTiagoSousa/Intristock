@@ -21,7 +21,8 @@ const text = (value: unknown) =>
  * esses passos continuam a correr pelo acesso de quem os guardou (visto outra vez ao
  * correr, `RunGate.authorBlock`). Também: quem guarda tem de ter as permissões que o passo
  * pede (ex. `payments.create` para criar um rascunho); um workflow chamado tem de ser desta empresa e não o próprio; os membros a
- * avisar têm de ser da empresa.
+ * avisar têm de ser da empresa; a conta Google de um passo tem de ser uma das Apps ligadas
+ * da empresa, da app do passo.
  */
 export async function assertActionsAllowed(
   userId: string,
@@ -46,6 +47,7 @@ export async function assertActionsAllowed(
   const checkedProjects = new Set<string>();
   let grants: Awaited<ReturnType<typeof companyPermissionsOf>> | null = null;
   let memberIds: Set<string> | null = null;
+  let googleAccounts: Map<string, string> | null = null;
   for (const node of graph.nodes) {
     const definition = nodeDefinition(node.type);
     if (!definition) continue;
@@ -94,6 +96,23 @@ export async function assertActionsAllowed(
       if (node.config.users.some((id) => typeof id !== 'string' || !known.has(id)))
         throw new BadRequestException(
           `Passo "${node.name}": há pessoas a avisar que já não são da empresa`,
+        );
+    }
+
+    const accountField = fieldsOf(definition).find(
+      (field) => field.kind === 'googleAccount',
+    );
+    const accountId = accountField ? text(node.config[accountField.key]) : null;
+    if (accountField && accountId) {
+      if (!googleAccounts)
+        googleAccounts = new Map(
+          (
+            await deps.workflowRepository.findGoogleAccountOptions(companyId)
+          ).map((account) => [account.id, account.kind]),
+        );
+      if (googleAccounts.get(accountId) !== accountField.googleKind)
+        throw new BadRequestException(
+          `Passo "${node.name}": a conta Google escolhida não é desta empresa (Apps ligadas)`,
         );
     }
 

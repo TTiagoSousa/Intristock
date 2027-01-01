@@ -718,6 +718,22 @@ const Node_Params = ({ node, type, options, workflowId, readOnly, problems, toke
           </div>
         );
       }
+      case 'googleAccount': {
+        const accounts = (options.googleAccounts ?? []).filter((item) => item.kind === field.googleKind);
+        return (
+          <Global_Dropdown
+            id={id}
+            value={textOf(value)}
+            disabled={readOnly}
+            placeholder={accounts.length ? t('workflows.params.pickGoogleAccount') : t('workflows.params.noGoogleAccounts')}
+            onChange={(next) => set(field.key, String(next))}
+            options={accounts.map((item) => ({
+              value: item.id,
+              label: item.status === 'active' ? item.email : `${item.email} (${item.status})`,
+            }))}
+          />
+        );
+      }
       case 'model':
         return field.options?.length ? (
           <Global_Dropdown

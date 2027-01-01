@@ -151,4 +151,19 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
       edge('check', 'notify', 'yes'),
     ],
   },
+  {
+    // As regras do Gmail a correr sozinhas: a conta fica por escolher
+    key: 'gmailRules',
+    nodes: [
+      node('trigger', 'trigger.interval', 'De 15 em 15 minutos', 0, {
+        amount: 15,
+        unit: 'minutes',
+      }),
+      node('rules', 'gmail.run_rules', 'Correr as regras do Gmail', 280, {
+        connectionId: '',
+        scope: 'inbox',
+      }),
+    ],
+    edges: [edge('trigger', 'rules')],
+  },
 ];

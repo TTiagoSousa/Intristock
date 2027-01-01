@@ -18,6 +18,20 @@ import { intervalMs } from '../helpers/schedule/intervalMs';
 import { nextScheduleRun } from '../helpers/schedule/nextScheduleRun';
 import { planScheduleTick } from '../helpers/schedule/planScheduleTick';
 import { graphOf } from '../helpers/workflowView';
+import { GoogleService } from 'src/google/google.service';
+import {
+  getMessageOverview,
+  listMessageRefs,
+  MessageOverview,
+} from 'src/google/clients/gmailClient';
+import {
+  freshGmailState,
+  GMAIL_CHECK_EVERY_MS,
+  gmailTriggerConfig,
+  gmailTriggerQuery,
+  planGmailRuns,
+  readGmailState,
+} from '../helpers/gmailTrigger';
 import { MAX_QUEUED_PER_WORKFLOW, WorkflowNode } from '../workflow.types';
 
 /** De quanto em quanto tempo se veem os gatilhos com horário e os das colunas. */
@@ -27,6 +41,8 @@ const FIRST_CHECK_MIN_MS = 60_000;
 const FIRST_CHECK_JITTER_MS = 30_000;
 /** Quantas entradas numa coluna se leem de cada vez por workflow. */
 const COLUMN_BATCH = 100;
+/** Quantos emails novos se leem de cada vez por workflow. */
+const GMAIL_BATCH = 25;
 
 /**
  * As voltas dos gatilhos que não vêm de fora: «A horas certas» (`trigger.schedule`, dias
@@ -37,7 +53,8 @@ const COLUMN_BATCH = 100;
  * hora — uma volta atrasada mais de 30 min salta-se —, sempre pelo `advanceSchedule`, que
  * só grava se ninguém mexeu entretanto. Os das colunas leem o registo de atividade das
  * tarefas desde o `triggerState` e disparam pelo `startTriggeredRuns` (o `triggerVersion`
- * guarda). Com `MAX_QUEUED_PER_WORKFLOW` em fila não dispara (o horário passa à seguinte,
+ * guarda). «Email novo no Gmail» (`trigger.gmail`) vê a conta de minuto a minuto, pela
+ * pesquisa do passo, depois do `triggerState`. Com `MAX_QUEUED_PER_WORKFLOW` em fila não dispara (o horário passa à seguinte,
  * a coluna espera). Uma volta não começa antes de a anterior acabar.
  */
 @Injectable()
@@ -50,6 +67,7 @@ export class WorkflowSchedulerService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly repository: PrismaWorkflowRepository,
     private readonly companyRepository: PrismaCompanyRepository,
+    private readonly google: GoogleService,
   ) {}
 
   onModuleInit() {
@@ -77,9 +95,12 @@ export class WorkflowSchedulerService implements OnModuleInit, OnModuleDestroy {
         const trigger = triggerOf(graphOf(workflow));
         if (
           !trigger ||
-          !['trigger.schedule', 'trigger.interval', 'trigger.column'].includes(
-            trigger.type,
-          )
+          ![
+            'trigger.schedule',
+            'trigger.interval',
+            'trigger.column',
+            'trigger.gmail',
+          ].includes(trigger.type)
         )
           continue;
         if (!moduleOn.has(workflow.companyId))
@@ -94,6 +115,8 @@ export class WorkflowSchedulerService implements OnModuleInit, OnModuleDestroy {
         try {
           if (trigger.type === 'trigger.column')
             await this.checkColumn(workflow, trigger, now);
+          else if (trigger.type === 'trigger.gmail')
+            await this.checkGmail(workflow, trigger, now);
           else await this.checkSchedule(workflow, trigger, now);
         } catch (error) {
           this.logger.warn(
@@ -220,6 +243,78 @@ export class WorkflowSchedulerService implements OnModuleInit, OnModuleDestroy {
     if (saved && plan.runs.length)
       this.logger.log(
         `Workflow "${workflow.name}": ${plan.runs.length} execução(ões) da coluna`,
+      );
+  }
+
+  private async checkGmail(
+    workflow: CompanyWorkflow,
+    trigger: WorkflowNode,
+    now: Date,
+  ) {
+    const config = gmailTriggerConfig(trigger.config);
+    if (!config) return;
+    const state = readGmailState(workflow.triggerState, config);
+    if (!state) {
+      // Ligado agora (ou mudou de conta ou de pesquisa): começa daqui, sem os emails de antes
+      await this.repository.startTriggeredRuns(
+        workflow.id,
+        workflow.triggerVersion,
+        [],
+        freshGmailState(config, now) as unknown as Prisma.InputJsonObject,
+      );
+      return;
+    }
+    if (now.getTime() - Date.parse(state.checkedAt) < GMAIL_CHECK_EVERY_MS)
+      return;
+    const connection = await this.google.connectionById(config.connectionId);
+    if (
+      !connection ||
+      connection.companyId !== workflow.companyId ||
+      connection.status === 'paused'
+    )
+      return;
+    const token = await this.google.accessToken(
+      workflow.companyId,
+      config.connectionId,
+      'gmail',
+    );
+    const refs = await listMessageRefs(
+      token,
+      gmailTriggerQuery(state),
+      GMAIL_BATCH,
+    );
+    const seen = new Set(state.seen);
+    const emails: MessageOverview[] = [];
+    for (const ref of refs)
+      if (!seen.has(ref.id))
+        emails.push(await getMessageOverview(token, ref.id));
+    const plan = planGmailRuns(
+      workflow,
+      graphOf(workflow),
+      state,
+      emails,
+      { id: connection.id, email: connection.email },
+      now,
+    );
+    if (
+      plan.runs.length &&
+      (await this.repository.countQueued(workflow.id)) + plan.runs.length >
+        MAX_QUEUED_PER_WORKFLOW
+    ) {
+      this.logger.warn(
+        `Workflow "${workflow.name}": a fila está cheia — os emails novos esperam`,
+      );
+      return;
+    }
+    const saved = await this.repository.startTriggeredRuns(
+      workflow.id,
+      workflow.triggerVersion,
+      plan.runs,
+      plan.state as unknown as Prisma.InputJsonObject,
+    );
+    if (saved && plan.runs.length)
+      this.logger.log(
+        `Workflow "${workflow.name}": ${plan.runs.length} execução(ões) de emails novos`,
       );
   }
 }

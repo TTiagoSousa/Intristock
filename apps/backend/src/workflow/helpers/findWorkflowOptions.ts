@@ -27,6 +27,7 @@ export async function findWorkflowOptions(
     softwareOn,
     workflows,
     members,
+    googleAccounts,
   ] = await Promise.all([
       deps.workflowRepository.findProjectOptions(
         companyId,
@@ -38,6 +39,7 @@ export async function findWorkflowOptions(
       deps.companyRepository.isModuleActive(companyId, 'software'),
       deps.workflowRepository.findWorkflowOptions(companyId),
       deps.workflowRepository.findMemberOptions(companyId),
+      deps.workflowRepository.findGoogleAccountOptions(companyId),
     ]);
   return {
     projects: projectsOn ? projects : [],
@@ -56,6 +58,8 @@ export async function findWorkflowOptions(
           edges: [],
         })?.type ?? null,
     })),
+    // As contas Google das Apps ligadas, para os passos do Gmail, do Drive e do Tasks
+    googleAccounts,
     members: members.map((member) => ({
       id: member.id,
       name: member.name || member.user?.fullName || member.user?.email || '',

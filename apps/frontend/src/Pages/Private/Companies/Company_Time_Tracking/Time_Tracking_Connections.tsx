@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAlert } from '../../../../Contexts/Alert_Context';
 import { useCompany } from '../../../../Contexts/Company_Context';
@@ -14,7 +15,7 @@ import Time_Tracking_Shell from './Time_Tracking_Shell';
 
 const INTERVALS = [1, 24, 168] as const;
 
-const Connections_Body = ({ company }: { company: { id: string } }) => {
+const Connections_Body = ({ company }: { company: { id: string; slug: string } }) => {
   const { t, i18n } = useTranslation();
   const groupId = useId();
   const { setAlert } = useAlert();
@@ -104,6 +105,9 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
     <>
       <div className="Page_Head">
         <div>
+          <Link className="Page_Back" to={`/Companies/${company.slug}/definicoes/apps`}>
+            {t('menu.connectedApps')}
+          </Link>
           <h1>{t('timeTracking.connectionsTitle')}</h1>
           <div className="Page_Head_Sub">{t('timeTracking.connectionsSubtitle')}</div>
         </div>
@@ -118,7 +122,7 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
       ) : data.length === 0 ? (
         <div className="Card">
           <div className="Empty_State">
-            <span className="Time_App_Mark" aria-hidden="true">st</span>
+            <span className="Time_App_Mark" aria-hidden="true"><Icon.Solidtime /></span>
             <span className="Empty_State_Title">{t('timeTracking.noConnectionTitle')}</span>
             <span className="Empty_State_Text">{t('timeTracking.solidtimeCardSubtitle')}</span>
             {canManage && <Simple_Button text={t('timeTracking.addConnection')} onClick={() => setAdding(true)} auto />}
@@ -152,7 +156,7 @@ const Connections_Body = ({ company }: { company: { id: string } }) => {
                 aria-controls={bodyId}
                 onClick={() => toggle(connection.id)}
               >
-                <span className="Time_App_Mark" aria-hidden="true">st</span>
+                <span className="Time_App_Mark" aria-hidden="true"><Icon.Solidtime /></span>
                 <div className="Time_App_Title">
                   <span className="Time_App_Name">
                     solidtime <span className="Time_App_Org">· {connection.organizationName}</span>

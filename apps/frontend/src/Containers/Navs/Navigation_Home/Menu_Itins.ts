@@ -340,11 +340,11 @@ export const companyAreas: Company_Area[] = [
     labelKey: 'menu.companySettings',
     icon: Icon.Settings,
     path: (slug) => `/Companies/${slug}/definicoes`,
-    permissions: ['settings.view', 'timesheet.manage', 'audit.view'],
+    permissions: ['settings.view', 'apps.view', 'apps.connect', 'timesheet.manage', 'audit.view'],
     sections: (slug) => [
       { id: 'general', labelKey: 'menu.companySettingsGeneral', path: `/Companies/${slug}/definicoes`, permissions: ['settings.view'] },
-      // O solidtime (banco de horas)
-      { id: 'apps', labelKey: 'menu.connectedApps', path: `/Companies/${slug}/definicoes/apps`, permissions: ['timesheet.manage'] },
+      // O Gmail, o Drive, o Tasks e o solidtime (banco de horas)
+      { id: 'apps', labelKey: 'menu.connectedApps', path: `/Companies/${slug}/definicoes/apps`, permissions: ['apps.view', 'apps.connect', 'timesheet.manage'] },
       // Quem mudou o quê e quando
       { id: 'audit', labelKey: 'menu.companyAudit', path: `/Companies/${slug}/definicoes/registo`, permissions: ['audit.view'] },
     ],

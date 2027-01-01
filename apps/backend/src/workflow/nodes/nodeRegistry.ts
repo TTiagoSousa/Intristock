@@ -33,6 +33,30 @@ import { projectHasMoreInColumn } from './projectHasMoreInColumn';
 import { aiText } from './aiText';
 import { aiClassify } from './aiClassify';
 import { aiExtract } from './aiExtract';
+import { triggerGmail } from './triggerGmail';
+import { gmailSearch } from './gmailSearch';
+import { gmailGet } from './gmailGet';
+import { gmailSend } from './gmailSend';
+import { gmailReply } from './gmailReply';
+import { gmailAddLabel, gmailRemoveLabel } from './gmailLabel';
+import { gmailArchive, gmailMarkRead, gmailTrash } from './gmailModify';
+import { gmailRunRules } from './gmailRunRules';
+import {
+  driveCopy,
+  driveCreateFolder,
+  driveCreateText,
+  driveGet,
+  driveListFolder,
+  driveSearch,
+} from './driveNodes';
+import {
+  tasksComplete,
+  tasksCreate,
+  tasksDelete,
+  tasksList,
+  tasksLists,
+  tasksUpdate,
+} from './tasksNodes';
 
 /**
  * Todos os tipos de nó. Uma app nova junta aqui os seus (cada um num ficheiro, com o
@@ -46,6 +70,7 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
   triggerColumn,
   triggerSubworkflow,
   triggerError,
+  triggerGmail,
   flowIf,
   flowSwitch,
   flowFilter,
@@ -71,6 +96,28 @@ export const NODE_DEFINITIONS: NodeDefinition[] = [
   aiText,
   aiClassify,
   aiExtract,
+  gmailSearch,
+  gmailGet,
+  gmailSend,
+  gmailReply,
+  gmailAddLabel,
+  gmailRemoveLabel,
+  gmailMarkRead,
+  gmailArchive,
+  gmailTrash,
+  gmailRunRules,
+  driveSearch,
+  driveListFolder,
+  driveGet,
+  driveCreateFolder,
+  driveCreateText,
+  driveCopy,
+  tasksLists,
+  tasksList,
+  tasksCreate,
+  tasksComplete,
+  tasksUpdate,
+  tasksDelete,
 ];
 
 const BY_TYPE = new Map(NODE_DEFINITIONS.map((node) => [node.type, node]));

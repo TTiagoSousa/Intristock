@@ -14,7 +14,7 @@ interface Node_Picker_Props {
 }
 
 // As apps (integrações), pela ordem do painel; o `core` é o fluxo e os gatilhos gerais
-const WORKFLOW_APPS: Exclude<Node_App, 'core'>[] = ['company', 'projects', 'ai'];
+const WORKFLOW_APPS: Exclude<Node_App, 'core'>[] = ['company', 'projects', 'gmail', 'drive', 'tasks', 'ai'];
 
 // Sem acentos nem maiúsculas (procurar «ação» acha «acao»)
 const plain = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

@@ -694,6 +694,15 @@
 .Category_ai {
   --category: var(--workflow-category-ai);
 }
+.Category_gmail {
+  --category: var(--workflow-category-gmail);
+}
+.Category_drive {
+  --category: var(--workflow-category-drive);
+}
+.Category_tasks {
+  --category: var(--workflow-category-tasks);
+}
 
 .Workflow_Node {
   &.Simulated {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { CompanyPermission, CompanyPermissionArea } from '../../../../Hooks/Companies/companyPermissions';
 
 // A ordem das colunas; cada área só tem as ações que fazem sentido nela
-const ACTION_ORDER = ['view', 'create', 'edit', 'delete', 'manage'];
+const ACTION_ORDER = ['view', 'create', 'edit', 'delete', 'run', 'connect', 'use', 'manage'];
 
 interface Permission_Grid_Props {
   catalog: CompanyPermissionArea[];

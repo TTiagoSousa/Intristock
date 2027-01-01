@@ -9,6 +9,7 @@ export const End_Points = {
     Setup_Status_Endpoint:        () => '/setup/status',
     Setup_Apis_Endpoint:          () => '/setup/apis',
     Setup_Apis_Health_Endpoint:   () => '/setup/apis/health',
+    Setup_Google_Endpoint:        () => '/setup/google',
     Setup_Api_Keys_Endpoint:      () => '/setup/api-keys',
     Setup_Api_Key_Endpoint:       (id: string) => '/setup/api-keys/' + id,
     Setup_Api_Keys_Refresh_Endpoint: () => '/setup/api-keys/refresh',
@@ -207,6 +208,8 @@ export const End_Points = {
     Live_Test_Stream_Endpoint:    (id: string) => `/live-tests/${id}/stream`,
     // O banco de horas de uma empresa
     Time_Tracking_Endpoint:       (companyId: string, path: string) => `/company/${companyId}/time-tracking/${path}`,
+    Google_Endpoint:              (companyId: string, path: string) => `/company/${companyId}/google/${path}`,
+    Google_Callback_Endpoint:     () => '/google/oauth/callback',
     // Os projetos de uma empresa (módulo `projects`): `path` vazio é a lista
     Company_Projects_Endpoint:    (companyId: string, path = '') => `/company/${companyId}/projects${path ? `/${path}` : ''}`,
     Pinned_Projects_Endpoint:     () => '/projects/pinned',

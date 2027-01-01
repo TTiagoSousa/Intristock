@@ -8,6 +8,9 @@ const APP_ICONS: Record<Node_App, ComponentType> = {
   company: Icon.Company,
   projects: Icon.Board,
   ai: Icon.Sparkles,
+  gmail: Icon.Gmail,
+  drive: Icon.GoogleDrive,
+  tasks: Icon.GoogleTasks,
 };
 
 const TYPE_ICONS: { match: RegExp; icon: ComponentType }[] = [

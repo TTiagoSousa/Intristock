@@ -54,6 +54,8 @@ const summarize = (
     }
     case 'workflow':
       return options.workflows?.find((item) => item.id === value)?.name ?? '';
+    case 'googleAccount':
+      return options.googleAccounts?.find((item) => item.id === value)?.email ?? '';
     case 'duration': {
       const duration = readDuration(value);
       return duration.amount === null ? '' : `${duration.amount} ${t(`workflows.params.units.${duration.unit}`)}`;

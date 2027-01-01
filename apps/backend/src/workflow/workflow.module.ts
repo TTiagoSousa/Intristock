@@ -8,6 +8,7 @@ import { CompanyInvoiceModule } from 'src/company-invoice/company-invoice.module
 import { CompanyStockModule } from 'src/company-stock/company-stock.module';
 import { TimeTrackingModule } from 'src/time-tracking/time-tracking.module';
 import { CompanyMemberModule } from 'src/company-member/company-member.module';
+import { GoogleModule } from 'src/google/google.module';
 import { PrismaCompanyProjectRepository } from 'src/company-project/repositories/prisma/prisma-company-project-repository';
 import { WorkflowController } from './workflow.controller';
 import { WorkflowService } from './workflow.service';
@@ -34,6 +35,7 @@ import { WorkflowNodeDepsService } from './engine/workflow-node-deps.service';
     CompanyStockModule,
     TimeTrackingModule,
     CompanyMemberModule,
+    GoogleModule,
   ],
   controllers: [WorkflowController],
   providers: [

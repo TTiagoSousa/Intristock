@@ -69,7 +69,7 @@ const Overview_Body = ({ company }: { company: { id: string; slug: string } }) =
             <span className="Empty_State_Title">{t('timeTracking.noConnectionTitle')}</span>
             <span className="Empty_State_Text">{t('timeTracking.noConnectionText')}</span>
             {canManage && (
-              <Simple_Button text={t('timeTracking.addConnection')} onClick={() => navigate(`/Companies/${company.slug}/definicoes/apps`)} auto />
+              <Simple_Button text={t('timeTracking.addConnection')} onClick={() => navigate(`/Companies/${company.slug}/definicoes/apps/solidtime`)} auto />
             )}
           </div>
         </div>

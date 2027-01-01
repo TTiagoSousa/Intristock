@@ -9,6 +9,8 @@
  */
 export const COMPANY_PERMISSION_AREAS = {
   settings: ['view', 'edit'],
+  // As apps ligadas (Gmail, Drive, Tasks): ver; ligar e desligar contas e gerir as regras do Gmail; usá-las nos workflows
+  apps: ['view', 'connect', 'use'],
   members: ['view', 'manage'],
   // Os salários, os recibos verdes, os contratos e os documentos dos membros
   salaries: ['view', 'manage'],

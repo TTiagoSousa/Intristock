@@ -807,6 +807,15 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
   }
 
   // Os membros da empresa (o campo `users`): os ativos
+  /** As contas Google da empresa (Apps ligadas) para os passos, sem os tokens. */
+  async findGoogleAccountOptions(companyId: string) {
+    return this.prisma.companyGoogleConnection.findMany({
+      where: { companyId },
+      orderBy: [{ kind: 'asc' }, { email: 'asc' }],
+      select: { id: true, kind: true, email: true, status: true },
+    });
+  }
+
   async findMemberOptions(companyId: string) {
     return this.prisma.companyMember.findMany({
       where: { companyId, status: 'active' },

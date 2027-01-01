@@ -10,6 +10,10 @@ export { default as Simulations } from '../Assets/Icons/Simulations/Simulations'
 export { default as Favorite } from '../Assets/Icons/Favorite/Favorite';
 export { default as Home } from '../Assets/Icons/Home/Home';
 export { default as Google } from '../Assets/Icons/Google/Google';
+export { default as Gmail } from '../Assets/Icons/Gmail/Gmail';
+export { default as GoogleDrive } from '../Assets/Icons/GoogleDrive/GoogleDrive';
+export { default as GoogleTasks } from '../Assets/Icons/GoogleTasks/GoogleTasks';
+export { default as Solidtime } from '../Assets/Icons/Solidtime/Solidtime';
 export { default as Wallet } from '../Assets/Icons/Wallet/Wallet';
 export { default as Chevron_Down } from '../Assets/Icons/Chevron_Down/Chevron_Down';
 export { default as Chevron_Left } from '../Assets/Icons/Chevron_Left/Chevron_Left';

@@ -37,7 +37,9 @@ export type ConfigFieldKind =
   /** O modelo da IA. */
   | 'model'
   /** Lista de textos (as categorias de uma classificação). */
-  | 'categories';
+  | 'categories'
+  /** Uma conta Google da empresa (Apps ligadas), da app `googleKind`. */
+  | 'googleAccount';
 
 export interface ConfigField {
   key: string;
@@ -58,13 +60,30 @@ export interface ConfigField {
   max?: number;
   /** Só se mostra (e só se valida) quando o campo `key` tem um destes valores. */
   showIf?: { key: string; equals: unknown[] };
+  /** Num `googleAccount`: a app das contas que se escolhem. */
+  googleKind?: 'gmail' | 'drive' | 'tasks';
 }
 
 /** Os grupos da paleta. */
-export type NodeCategory = 'trigger' | 'flow' | 'company' | 'projects' | 'ai';
+export type NodeCategory =
+  | 'trigger'
+  | 'flow'
+  | 'company'
+  | 'projects'
+  | 'ai'
+  | 'gmail'
+  | 'drive'
+  | 'tasks';
 
 /** A app de onde vem um nó (o ícone na paleta). */
-export type NodeApp = 'core' | 'company' | 'projects' | 'ai';
+export type NodeApp =
+  | 'core'
+  | 'company'
+  | 'projects'
+  | 'ai'
+  | 'gmail'
+  | 'drive'
+  | 'tasks';
 
 /**
  * O que um gatilho espera: à mão, um horário, um intervalo, uma
@@ -76,7 +95,9 @@ export type TriggerKind =
   | 'interval'
   | 'column'
   | 'subworkflow'
-  | 'error';
+  | 'error'
+  /** Um email novo numa conta Gmail da empresa. */
+  | 'gmail';
 
 /** O que as ações dos projetos usam (o `ProjectTaskService`, sem pessoa nem pedido HTTP). */
 export interface ProjectTasks {
@@ -179,6 +200,21 @@ export interface WorkflowLookup {
   } | null>;
 }
 
+/** As contas Google da empresa (Apps ligadas): um token válido e as regras do Gmail. */
+export interface GoogleActions {
+  accessToken(
+    companyId: string,
+    connectionId: string,
+    kind: 'gmail' | 'drive' | 'tasks',
+  ): Promise<string>;
+  runRules(
+    companyId: string,
+    connectionId: string,
+    scope: 'inbox' | 'all',
+    signal: AbortSignal,
+  ): Promise<unknown>;
+}
+
 export interface NodeDeps {
   tasks: ProjectTasks;
   /** A empresa e o arquivo de um projeto (para não escrever fora da empresa do workflow). */
@@ -203,6 +239,7 @@ export interface NodeDeps {
   company?: CompanyActions;
   ai?: AiClient;
   workflows?: WorkflowLookup;
+  google?: GoogleActions;
 }
 
 /** O que um nó recebe ao correr. */

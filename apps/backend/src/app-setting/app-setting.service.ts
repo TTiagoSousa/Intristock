@@ -9,6 +9,10 @@ import { ApiKind } from './helpers/apiProviders';
 import { SaveApiSettingsDto } from './dto/save-api-settings.dto';
 import { findJobLastRun } from './helpers/findJobLastRun';
 import { saveJobLastRun } from './helpers/saveJobLastRun';
+import { getGoogleSettings } from './helpers/getGoogleSettings';
+import { saveGoogleSettings } from './helpers/saveGoogleSettings';
+import { readGoogleOAuthConfig } from './helpers/readGoogleOAuthConfig';
+import { SaveGoogleSettingsDto } from './dto/save-google-settings.dto';
 
 @Injectable()
 export class AppSettingService {
@@ -29,6 +33,19 @@ export class AppSettingService {
 
   apisHealth() {
     return getApisHealth(this.settingRepository);
+  }
+
+  googleSettings() {
+    return getGoogleSettings(this.settingRepository);
+  }
+
+  saveGoogleSettings(dto: SaveGoogleSettingsDto) {
+    return saveGoogleSettings(dto, this.settingRepository);
+  }
+
+  /** O cliente OAuth do Google (com o segredo), para ligar e renovar as contas das empresas. */
+  googleOAuthConfig() {
+    return readGoogleOAuthConfig(this.settingRepository);
   }
 
   status() {

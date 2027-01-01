@@ -46,6 +46,7 @@ import { SimulationModule } from './simulation/simulation.module';
 import { LiveTestModule } from './live-test/live-test.module';
 import { NotificationModule } from './notification/notification.module';
 import { TimeTrackingModule } from './time-tracking/time-tracking.module';
+import { GoogleModule } from './google/google.module';
 import { SoftwareModule } from './software/software.module';
 import { CompanyInvitationModule } from './company-invitation/company-invitation.module';
 import { RetentionModule } from './retention/retention.module';
@@ -111,6 +112,7 @@ import { CompanyGroupModule } from './company-group/company-group.module';
     LiveTestModule,
     NotificationModule,
     TimeTrackingModule,
+    GoogleModule,
     SoftwareModule,
     CompanyInvitationModule,
     RetentionModule,

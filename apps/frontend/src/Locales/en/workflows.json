@@ -10,7 +10,10 @@
     "flow": "Flow",
     "company": "Company",
     "projects": "Projects",
-    "ai": "Quick AI"
+    "ai": "Quick AI",
+    "gmail": "Gmail",
+    "drive": "Google Drive",
+    "tasks": "Google Tasks"
   },
   "nodes": {
     "trigger_manual": {
@@ -453,6 +456,414 @@
           "hint": "The field name and what it is, like \"total: the amount to pay\"."
         }
       }
+    },
+    "trigger_gmail": {
+      "title": "New Gmail email",
+      "description": "Runs when a new email reaches the account (checked every minute).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "query": {
+          "label": "Gmail search",
+          "hint": "Optional, like from:invoices@shop.com has:attachment."
+        },
+        "inboxOnly": {
+          "label": "Only in the inbox"
+        }
+      }
+    },
+    "gmail_search": {
+      "title": "Search emails",
+      "description": "The emails of a Gmail search, without the body.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "query": {
+          "label": "Gmail search"
+        },
+        "limit": {
+          "label": "How many"
+        }
+      }
+    },
+    "gmail_get": {
+      "title": "Read email",
+      "description": "A whole email: the body as text and the attachments.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        }
+      }
+    },
+    "gmail_send": {
+      "title": "Send email",
+      "description": "Sends a text email from the account.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "to": {
+          "label": "To"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "subject": {
+          "label": "Subject"
+        },
+        "body": {
+          "label": "Text"
+        }
+      }
+    },
+    "gmail_reply": {
+      "title": "Reply",
+      "description": "Replies in the same thread to whoever sent the email.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        },
+        "body": {
+          "label": "Text"
+        }
+      }
+    },
+    "gmail_add_label": {
+      "title": "Add label",
+      "description": "Adds a label to an email (creates it if missing).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        },
+        "label": {
+          "label": "Label",
+          "hint": "Banks/Revolut creates the path."
+        }
+      }
+    },
+    "gmail_remove_label": {
+      "title": "Remove label",
+      "description": "Removes a label from an email.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        },
+        "label": {
+          "label": "Label"
+        }
+      }
+    },
+    "gmail_mark_read": {
+      "title": "Mark as read",
+      "description": "Marks an email as read (or unread).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        },
+        "unread": {
+          "label": "Mark as unread"
+        }
+      }
+    },
+    "gmail_archive": {
+      "title": "Archive",
+      "description": "Takes an email out of the inbox.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        }
+      }
+    },
+    "gmail_trash": {
+      "title": "Move to trash",
+      "description": "Moves an email to the trash (Gmail keeps it 30 days).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "The email id, for example {{email.id}}."
+        }
+      }
+    },
+    "gmail_run_rules": {
+      "title": "Run the Gmail rules",
+      "description": "Runs the account's email rules, in their order.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "scope": {
+          "label": "Where"
+        }
+      },
+      "options": {
+        "scope": {
+          "inbox": "Inbox",
+          "all": "All mail"
+        }
+      }
+    },
+    "drive_search": {
+      "title": "Search files",
+      "description": "The Drive files with these words in the name or the text.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "text": {
+          "label": "Words"
+        },
+        "fullText": {
+          "label": "Search the text too"
+        },
+        "limit": {
+          "label": "How many"
+        }
+      }
+    },
+    "drive_list_folder": {
+      "title": "List a folder",
+      "description": "What is inside a Drive folder.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "folderId": {
+          "label": "Folder (id)"
+        },
+        "limit": {
+          "label": "How many"
+        }
+      }
+    },
+    "drive_get": {
+      "title": "Read file",
+      "description": "A file and its text (Docs, Sheets as CSV, text).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "fileId": {
+          "label": "File (id)"
+        },
+        "withText": {
+          "label": "With the text"
+        }
+      }
+    },
+    "drive_create_folder": {
+      "title": "Create folder",
+      "description": "A new folder in Drive.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "name": {
+          "label": "Name"
+        },
+        "parentId": {
+          "label": "Inside folder (id)",
+          "hint": "Empty: at the root."
+        }
+      }
+    },
+    "drive_create_text": {
+      "title": "Create text file",
+      "description": "A text file or a Google Doc.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "name": {
+          "label": "Name"
+        },
+        "content": {
+          "label": "Text"
+        },
+        "parentId": {
+          "label": "Inside folder (id)",
+          "hint": "Empty: at the root."
+        },
+        "asGoogleDoc": {
+          "label": "As a Google Doc"
+        }
+      }
+    },
+    "drive_copy": {
+      "title": "Copy file",
+      "description": "A copy of a file, with another name or in another folder.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "fileId": {
+          "label": "File (id)"
+        },
+        "name": {
+          "label": "Name of the copy"
+        },
+        "parentId": {
+          "label": "To folder (id)"
+        }
+      }
+    },
+    "tasks_lists": {
+      "title": "Task lists",
+      "description": "The account's task lists.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        }
+      }
+    },
+    "tasks_list": {
+      "title": "Read tasks",
+      "description": "The tasks of a list.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "listId": {
+          "label": "List (id)"
+        },
+        "showCompleted": {
+          "label": "With completed ones"
+        },
+        "limit": {
+          "label": "How many"
+        }
+      }
+    },
+    "tasks_create": {
+      "title": "Create task",
+      "description": "A new task in a list.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "listId": {
+          "label": "List (id)"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "notes": {
+          "label": "Notes"
+        },
+        "due": {
+          "label": "Due date",
+          "hint": "YYYY-MM-DD or a token."
+        }
+      }
+    },
+    "tasks_complete": {
+      "title": "Complete task",
+      "description": "Marks a task as completed (or to do).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "listId": {
+          "label": "List (id)"
+        },
+        "taskId": {
+          "label": "Task (id)"
+        },
+        "reopen": {
+          "label": "Reopen"
+        }
+      }
+    },
+    "tasks_update": {
+      "title": "Change task",
+      "description": "Changes the title, the notes or the date (empty ones stay).",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "listId": {
+          "label": "List (id)"
+        },
+        "taskId": {
+          "label": "Task (id)"
+        },
+        "title": {
+          "label": "Title"
+        },
+        "notes": {
+          "label": "Notes"
+        },
+        "due": {
+          "label": "Due date",
+          "hint": "YYYY-MM-DD or a token."
+        }
+      }
+    },
+    "tasks_delete": {
+      "title": "Delete task",
+      "description": "Deletes a task from a list.",
+      "fields": {
+        "connectionId": {
+          "label": "Account",
+          "hint": "An account from the company's connected apps."
+        },
+        "listId": {
+          "label": "List (id)"
+        },
+        "taskId": {
+          "label": "Task (id)"
+        }
+      }
     }
   },
   "ports": {
@@ -503,7 +914,8 @@
     "restart": "Restart",
     "restartBy": "Restart · {{name}}",
     "for_each": "For each",
-    "for_eachBy": "For each · {{name}}"
+    "for_eachBy": "For each · {{name}}",
+    "gmail": "New email"
   },
   "roles": {
     "owner": "Owner",
@@ -985,7 +1397,9 @@
       "monthly": "The 1st at 9am"
     },
     "any": "Any",
-    "advanced": "Retries and limits"
+    "advanced": "Retries and limits",
+    "pickGoogleAccount": "Pick an account",
+    "noGoogleAccounts": "No accounts: connect one in Settings → Connected apps"
   },
   "models": {
     "claude-sonnet-5-5": "Claude Sonnet (balanced)",
@@ -1015,6 +1429,10 @@
     "timeTrackingPending": {
       "name": "Time tracking to settle",
       "description": "On Fridays at 17:00, warns about hours to collect from clients or to pay people."
+    },
+    "gmailRules": {
+      "name": "Run the Gmail rules",
+      "description": "Every 15 minutes, runs the chosen account's email rules on the inbox."
     }
   },
   "agenda": {
@@ -1051,6 +1469,18 @@
     "core": {
       "name": "Flow",
       "keywords": ""
+    },
+    "gmail": {
+      "name": "Gmail",
+      "keywords": "gmail email mail labels rules google"
+    },
+    "drive": {
+      "name": "Google Drive",
+      "keywords": "drive files folders documents google"
+    },
+    "tasks": {
+      "name": "Google Tasks",
+      "keywords": "tasks lists to do google"
     }
   }
 }

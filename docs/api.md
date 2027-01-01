@@ -53,6 +53,8 @@ Grouped by backend module (`apps/backend/src/<module>`). `scripts/check-api-docs
 | POST | `/setup/api-keys/reorder` | reorder | admin |
 | PATCH | `/setup/api-keys/:id` | update | admin |
 | DELETE | `/setup/api-keys/:id` | remove | admin |
+| GET | `/setup/google` | googleSettings (the Google OAuth client: Client ID, `hasSecret`, the redirect URI) | admin |
+| PUT | `/setup/google` | saveGoogleSettings (the secret is stored encrypted; blank keeps it for the same Client ID) | admin |
 
 ### auth-user
 
@@ -705,6 +707,26 @@ The company's software (module `software`, permissions `software.view|create|edi
 |---|---|---|---|
 | POST | `/tax` | create | admin |
 | GET | `/tax` | findAll | user |
+
+### google
+
+The company's connected Google accounts (Gmail, Drive, Tasks), through the OAuth client set in `/setup/google`. Tokens are stored encrypted and never returned. Reads need `apps.view` or `apps.connect`, writes `apps.connect`.
+
+| Method | Path | Handler | Access |
+|---|---|---|---|
+| POST | `/google/oauth/callback` | callback (the code from the consent screen, with the signed `state`; returns the company slug, the kind and an error code) | user |
+| GET | `/company/:companyId/google/connections?kind` | connections | user |
+| POST | `/company/:companyId/google/connections/connect` | connect (the Google consent URL) | user |
+| GET | `/company/:companyId/google/connections/:id` | connection (with the account stats) | user |
+| PATCH | `/company/:companyId/google/connections/:id` | updateConnection (pause or resume) | user |
+| DELETE | `/company/:companyId/google/connections/:id` | deleteConnection (revokes at Google) | user |
+| GET | `/company/:companyId/google/connections/:id/rules` | rules (the Gmail rules) | user |
+| POST | `/company/:companyId/google/connections/:id/rules` | createRule | user |
+| POST | `/company/:companyId/google/connections/:id/rules/preview` | previewRule (the last 90 days, without changes) | user |
+| POST | `/company/:companyId/google/connections/:id/rules/run` | runRules (`scope` inbox or all) | user |
+| PUT | `/company/:companyId/google/connections/:id/rules/order` | reorderRules | user |
+| PATCH | `/company/:companyId/google/connections/:id/rules/:ruleId` | updateRule | user |
+| DELETE | `/company/:companyId/google/connections/:id/rules/:ruleId` | deleteRule | user |
 
 ### time-tracking
 

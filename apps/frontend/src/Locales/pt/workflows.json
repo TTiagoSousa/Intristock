@@ -10,7 +10,10 @@
     "flow": "Fluxo",
     "company": "Empresa",
     "projects": "Projetos",
-    "ai": "IA rápida"
+    "ai": "IA rápida",
+    "gmail": "Gmail",
+    "drive": "Google Drive",
+    "tasks": "Google Tasks"
   },
   "nodes": {
     "trigger_manual": {
@@ -453,6 +456,414 @@
           "hint": "O nome do campo e o que é, como «total: o valor a pagar»."
         }
       }
+    },
+    "trigger_gmail": {
+      "title": "Email novo no Gmail",
+      "description": "Corre quando chega um email novo à conta (visto de minuto a minuto).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "query": {
+          "label": "Pesquisa do Gmail",
+          "hint": "Opcional, como from:faturas@loja.pt has:attachment."
+        },
+        "inboxOnly": {
+          "label": "Só na caixa de entrada"
+        }
+      }
+    },
+    "gmail_search": {
+      "title": "Procurar emails",
+      "description": "Os emails de uma pesquisa do Gmail, sem o corpo.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "query": {
+          "label": "Pesquisa do Gmail"
+        },
+        "limit": {
+          "label": "Quantos"
+        }
+      }
+    },
+    "gmail_get": {
+      "title": "Ler email",
+      "description": "Um email inteiro: o corpo em texto e os anexos.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        }
+      }
+    },
+    "gmail_send": {
+      "title": "Enviar email",
+      "description": "Envia um email de texto pela conta.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "to": {
+          "label": "Para"
+        },
+        "cc": {
+          "label": "Cc"
+        },
+        "subject": {
+          "label": "Assunto"
+        },
+        "body": {
+          "label": "Texto"
+        }
+      }
+    },
+    "gmail_reply": {
+      "title": "Responder",
+      "description": "Responde na mesma conversa a quem enviou o email.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        },
+        "body": {
+          "label": "Texto"
+        }
+      }
+    },
+    "gmail_add_label": {
+      "title": "Pôr etiqueta",
+      "description": "Põe uma etiqueta num email (cria-a se não existe).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        },
+        "label": {
+          "label": "Etiqueta",
+          "hint": "Bancos/Revolut cria o caminho."
+        }
+      }
+    },
+    "gmail_remove_label": {
+      "title": "Tirar etiqueta",
+      "description": "Tira uma etiqueta de um email.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        },
+        "label": {
+          "label": "Etiqueta"
+        }
+      }
+    },
+    "gmail_mark_read": {
+      "title": "Marcar como lido",
+      "description": "Marca um email como lido (ou por ler).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        },
+        "unread": {
+          "label": "Marcar como por ler"
+        }
+      }
+    },
+    "gmail_archive": {
+      "title": "Arquivar",
+      "description": "Tira um email da caixa de entrada.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        }
+      }
+    },
+    "gmail_trash": {
+      "title": "Pôr no lixo",
+      "description": "Põe um email no lixo (o Gmail guarda-o 30 dias).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "messageId": {
+          "label": "Email (id)",
+          "hint": "O id do email, por exemplo {{email.id}}."
+        }
+      }
+    },
+    "gmail_run_rules": {
+      "title": "Correr as regras do Gmail",
+      "description": "Corre as regras de email da conta, pela ordem delas.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "scope": {
+          "label": "Onde"
+        }
+      },
+      "options": {
+        "scope": {
+          "inbox": "Caixa de entrada",
+          "all": "Todo o email"
+        }
+      }
+    },
+    "drive_search": {
+      "title": "Procurar ficheiros",
+      "description": "Os ficheiros do Drive com estas palavras no nome ou no texto.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "text": {
+          "label": "Palavras"
+        },
+        "fullText": {
+          "label": "Procurar também no texto"
+        },
+        "limit": {
+          "label": "Quantos"
+        }
+      }
+    },
+    "drive_list_folder": {
+      "title": "Ver uma pasta",
+      "description": "O que está numa pasta do Drive.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "folderId": {
+          "label": "Pasta (id)"
+        },
+        "limit": {
+          "label": "Quantos"
+        }
+      }
+    },
+    "drive_get": {
+      "title": "Ler ficheiro",
+      "description": "Um ficheiro e o texto dele (Documentos, Folhas em CSV, texto).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "fileId": {
+          "label": "Ficheiro (id)"
+        },
+        "withText": {
+          "label": "Com o texto"
+        }
+      }
+    },
+    "drive_create_folder": {
+      "title": "Criar pasta",
+      "description": "Uma pasta nova no Drive.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "name": {
+          "label": "Nome"
+        },
+        "parentId": {
+          "label": "Dentro da pasta (id)",
+          "hint": "Vazio: na raiz."
+        }
+      }
+    },
+    "drive_create_text": {
+      "title": "Criar ficheiro de texto",
+      "description": "Um ficheiro de texto ou um Documento do Google.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "name": {
+          "label": "Nome"
+        },
+        "content": {
+          "label": "Texto"
+        },
+        "parentId": {
+          "label": "Dentro da pasta (id)",
+          "hint": "Vazio: na raiz."
+        },
+        "asGoogleDoc": {
+          "label": "Como Documento do Google"
+        }
+      }
+    },
+    "drive_copy": {
+      "title": "Copiar ficheiro",
+      "description": "Uma cópia de um ficheiro, com outro nome ou noutra pasta.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "fileId": {
+          "label": "Ficheiro (id)"
+        },
+        "name": {
+          "label": "Nome da cópia"
+        },
+        "parentId": {
+          "label": "Para a pasta (id)"
+        }
+      }
+    },
+    "tasks_lists": {
+      "title": "Listas de tarefas",
+      "description": "As listas de tarefas da conta.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        }
+      }
+    },
+    "tasks_list": {
+      "title": "Ler tarefas",
+      "description": "As tarefas de uma lista.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "listId": {
+          "label": "Lista (id)"
+        },
+        "showCompleted": {
+          "label": "Com as concluídas"
+        },
+        "limit": {
+          "label": "Quantas"
+        }
+      }
+    },
+    "tasks_create": {
+      "title": "Criar tarefa",
+      "description": "Uma tarefa nova numa lista.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "listId": {
+          "label": "Lista (id)"
+        },
+        "title": {
+          "label": "Título"
+        },
+        "notes": {
+          "label": "Notas"
+        },
+        "due": {
+          "label": "Data limite",
+          "hint": "AAAA-MM-DD ou uma ficha."
+        }
+      }
+    },
+    "tasks_complete": {
+      "title": "Concluir tarefa",
+      "description": "Marca uma tarefa como concluída (ou por fazer).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "listId": {
+          "label": "Lista (id)"
+        },
+        "taskId": {
+          "label": "Tarefa (id)"
+        },
+        "reopen": {
+          "label": "Reabrir"
+        }
+      }
+    },
+    "tasks_update": {
+      "title": "Mudar tarefa",
+      "description": "Muda o título, as notas ou a data (o vazio não muda).",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "listId": {
+          "label": "Lista (id)"
+        },
+        "taskId": {
+          "label": "Tarefa (id)"
+        },
+        "title": {
+          "label": "Título"
+        },
+        "notes": {
+          "label": "Notas"
+        },
+        "due": {
+          "label": "Data limite",
+          "hint": "AAAA-MM-DD ou uma ficha."
+        }
+      }
+    },
+    "tasks_delete": {
+      "title": "Apagar tarefa",
+      "description": "Apaga uma tarefa de uma lista.",
+      "fields": {
+        "connectionId": {
+          "label": "Conta",
+          "hint": "Uma conta das Apps ligadas da empresa."
+        },
+        "listId": {
+          "label": "Lista (id)"
+        },
+        "taskId": {
+          "label": "Tarefa (id)"
+        }
+      }
     }
   },
   "ports": {
@@ -503,7 +914,8 @@
     "restart": "Recomeço",
     "restartBy": "Recomeço · {{name}}",
     "for_each": "Para cada",
-    "for_eachBy": "Para cada · {{name}}"
+    "for_eachBy": "Para cada · {{name}}",
+    "gmail": "Email novo"
   },
   "roles": {
     "owner": "Owner",
@@ -985,7 +1397,9 @@
       "monthly": "Dia 1 às 9h"
     },
     "any": "Qualquer",
-    "advanced": "Tentativas e limites"
+    "advanced": "Tentativas e limites",
+    "pickGoogleAccount": "Escolhe uma conta",
+    "noGoogleAccounts": "Sem contas: liga uma em Definições → Apps ligadas"
   },
   "models": {
     "claude-sonnet-5-5": "Claude Sonnet (equilibrado)",
@@ -1015,6 +1429,10 @@
     "timeTrackingPending": {
       "name": "Banco de horas por acertar",
       "description": "À sexta às 17:00, avisa se há horas por receber dos clientes ou por pagar às pessoas."
+    },
+    "gmailRules": {
+      "name": "Correr as regras do Gmail",
+      "description": "De 15 em 15 minutos, corre as regras de email da conta escolhida na caixa de entrada."
     }
   },
   "agenda": {
@@ -1051,6 +1469,18 @@
     "core": {
       "name": "Fluxo",
       "keywords": ""
+    },
+    "gmail": {
+      "name": "Gmail",
+      "keywords": "gmail email correio etiquetas regras google"
+    },
+    "drive": {
+      "name": "Google Drive",
+      "keywords": "drive ficheiros pastas documentos google"
+    },
+    "tasks": {
+      "name": "Google Tasks",
+      "keywords": "tasks tarefas listas google"
     }
   }
 }

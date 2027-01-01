@@ -99,7 +99,8 @@ export type RunTrigger =
   | 'subworkflow'
   | 'error'
   | 'restart'
-  | 'for_each';
+  | 'for_each'
+  | 'gmail';
 
 /** Quantos workflows uns dentro dos outros (um subworkflow que chama outro…). */
 export const MAX_CALL_DEPTH = 3;

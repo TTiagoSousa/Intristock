@@ -115,7 +115,9 @@ export type Config_Field_Kind =
   | 'workflow'
   | 'users'
   | 'model'
-  | 'categories';
+  | 'categories'
+  /** Uma conta Google das Apps ligadas (da app `googleKind`). */
+  | 'googleAccount';
 
 export interface Config_Field {
   key: string;
@@ -131,13 +133,15 @@ export interface Config_Field {
   max?: number;
   /** Só se mostra quando o campo `key` tem um destes valores. */
   showIf?: { key: string; equals: unknown[] };
+  /** Num `googleAccount`: a app das contas. */
+  googleKind?: 'gmail' | 'drive' | 'tasks';
 }
 
 /** Os grupos da paleta, por esta ordem. */
-export type Node_Category = 'trigger' | 'flow' | 'company' | 'projects' | 'ai';
-export const NODE_CATEGORIES: Node_Category[] = ['trigger', 'flow', 'company', 'projects', 'ai'];
+export type Node_Category = 'trigger' | 'flow' | 'company' | 'projects' | 'ai' | 'gmail' | 'drive' | 'tasks';
+export const NODE_CATEGORIES: Node_Category[] = ['trigger', 'flow', 'company', 'projects', 'ai', 'gmail', 'drive', 'tasks'];
 
-export type Node_App = 'core' | 'company' | 'projects' | 'ai';
+export type Node_App = 'core' | 'company' | 'projects' | 'ai' | 'gmail' | 'drive' | 'tasks';
 
 export interface Node_Type {
   type: string;
@@ -176,6 +180,8 @@ export interface Workflow_Options {
   workflows?: { id: string; name: string }[];
   /** Os membros da empresa (o campo `users`). */
   members?: { id: string; name?: string; fullName?: string; email?: string | null }[];
+  /** As contas Google das Apps ligadas (o campo `googleAccount`). */
+  googleAccounts?: { id: string; kind: 'gmail' | 'drive' | 'tasks'; email: string; status: string }[];
 }
 
 export interface Run_Summary {

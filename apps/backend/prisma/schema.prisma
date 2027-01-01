@@ -360,6 +360,7 @@ model Company {
   productions             CompanyProduction[]
   projects                CompanyProject[]
   githubConnections       GithubConnection[]
+  googleConnections       CompanyGoogleConnection[]
   workflows               CompanyWorkflow[]
 
   @@index([createdById])
@@ -2211,6 +2212,86 @@ model PersonalSavingsPeriod {
 }
 
 // --- Empresas: banco de horas (ligações a apps de horas, por agora o solidtime) ---
+
+/// Uma conta Google ligada a uma empresa para uma app (Gmail, Drive ou Tasks): cada app a sua
+/// ligação e os seus scopes. É da empresa, não de quem a ligou.
+model CompanyGoogleConnection {
+  id             String             @id @default(uuid())
+  companyId      String
+  company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// gmail | drive | tasks
+  kind           String
+  email          String
+  /// Cifrados (secret-box); nunca saem para o browser
+  accessToken    String?
+  refreshToken   String
+  tokenExpiresAt DateTime?
+  scopes         String[]
+  /// active | error | paused
+  status         String             @default("active")
+  lastError      String?
+  /// A última volta das regras (Gmail)
+  rulesRunAt     DateTime?
+  createdById    String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  emailRules     CompanyEmailRule[]
+
+  @@unique([companyId, kind, email])
+}
+
+/// Uma regra do Gmail de uma ligação: as condições (uma pesquisa do Gmail, mais o filtro fino
+/// do remetente/assunto exato ou por regex e do tipo de envio) e o que faz aos emails que apanha.
+model CompanyEmailRule {
+  id                          String                      @id @default(uuid())
+  connectionId                String
+  connection                  CompanyGoogleConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  name                        String
+  isActive                    Boolean                     @default(true)
+  order                       Int                         @default(0)
+  /// all | any
+  conditionLogic              String                      @default("all")
+  fromContains                String[]
+  subjectContains             String[]
+  keywords                    String[]
+  excludeKeywords             String[]
+  /// contains | exact | regex
+  matchType                   String                      @default("contains")
+  hasAttachment               Boolean?
+  /// any | direct | bulk
+  mailKind                    String                      @default("any")
+  markAsRead                  Boolean                     @default(false)
+  markAsImportant             Boolean                     @default(false)
+  markAsStarred               Boolean                     @default(false)
+  stopProcessing              Boolean                     @default(false)
+  removeFromInbox             Boolean                     @default(false)
+  removeFromInboxAfterDays    Int?
+  /// Arquivar só quando o email já tem estes minutos (30, 60, 240 ou 360); ganha aos dias
+  removeFromInboxAfterMinutes Int?
+  removeOnlyIfRead            Boolean                     @default(false)
+  markAsReadOnRemove          Boolean                     @default(false)
+  starredExpiresAfterDays     Int?
+  importantExpiresAfterDays   Int?
+  importantExpiresOnStar      Boolean                     @default(false)
+  createdAt                   DateTime                    @default(now())
+  updatedAt                   DateTime                    @updatedAt
+  labelPaths                  CompanyEmailRuleLabelPath[]
+
+  @@index([connectionId, order])
+}
+
+/// Um caminho de etiquetas de uma regra (`Bancos/Revolut/Saídas`): todas as do percurso ou só a última.
+model CompanyEmailRuleLabelPath {
+  id        String           @id @default(uuid())
+  ruleId    String
+  rule      CompanyEmailRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  path      String
+  /// all_levels | last_only
+  labelMode String           @default("all_levels")
+  order     Int              @default(0)
+
+  @@index([ruleId, order])
+}
 
 /// Uma ligação de uma empresa a uma app de horas (por agora o solidtime), numa organização dela.
 /// É da empresa, não de quem a criou.

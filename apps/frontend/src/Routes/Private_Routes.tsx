@@ -64,6 +64,8 @@ const Private_Routes = () => {
       <Route path='Settings/Admin/Versions' element={ <Navigate to='/Versoes/atualizar' replace /> } />
       <Route path='Versoes' element={ <Private_Page.Versions_News /> } />
       <Route path='Convites' element={ <Private_Page.Invitations /> } />
+      {/* O regresso do consentimento do Google (Apps ligadas) */}
+      <Route path='Google/callback' element={ <Private_Page.Google_Callback /> } />
       <Route path='Versoes/atualizar' element={ <Admin_Only><Private_Page.Admin_Versions /></Admin_Only> } />
       <Route path='Companies' element={ <Private_Page.Companies /> } />
       {/* As páginas de uma empresa pedem a permissão da área do menu */}
@@ -108,7 +110,11 @@ const Private_Routes = () => {
         <Route path='horas' element={ <Private_Page.Time_Tracking_Overview /> } />
         <Route path='horas/registo' element={ <Private_Page.Time_Tracking_Hours /> } />
         <Route path='horas/clientes' element={ <Private_Page.Time_Tracking_Clients /> } />
-        <Route path='definicoes/apps' element={ <Private_Page.Time_Tracking_Connections /> } />
+        <Route path='definicoes/apps' element={ <Private_Page.Connected_Apps /> } />
+        <Route path='definicoes/apps/solidtime' element={ <Private_Page.Time_Tracking_Connections /> } />
+        <Route path='definicoes/apps/gmail/regras' element={ <Private_Page.Gmail_Rules /> } />
+        <Route path='definicoes/apps/:kind' element={ <Private_Page.Google_Accounts /> } />
+        <Route path='definicoes/apps/:kind/:connectionId' element={ <Private_Page.Google_Account /> } />
         <Route path='membros' element={ <Private_Page.Company_Members /> } />
         <Route path='membros/cargos' element={ <Private_Page.Company_Roles /> } />
         <Route path='membros/pessoa/:memberId' element={ <Private_Page.Company_Member /> } />
