@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [3.6.0] - 2027-01-01
+
+### Added
+- **connected-apps**: Gmail, Drive and Tasks per company with Gmail rules, workflow steps and app permissions
+
 ## [3.5.1] - 2026-12-29
 
 ### Changed
@@ -66,7 +71,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Notes
 - The repository history restarts at this version: v2.0.0 is no longer published. An install on v2.0.0 updates to this one with nothing to do by hand.
 
-[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v3.5.1...HEAD
+[Unreleased]: https://github.com/TTiagoSousa/Intristock/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/TTiagoSousa/Intristock/compare/v3.5.1...v3.6.0
 [3.5.1]: https://github.com/TTiagoSousa/Intristock/compare/v3.5.0...v3.5.1
 [3.5.0]: https://github.com/TTiagoSousa/Intristock/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/TTiagoSousa/Intristock/compare/v3.3.0...v3.4.0
