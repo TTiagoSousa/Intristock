@@ -8,6 +8,7 @@ import { usePagedList } from '../../../../../Hooks/usePagedList';
 import { savingsApi, useSavingsPlan, type Savings_Period, type Savings_Plan } from '../../../../../Hooks/Finances/usePersonalSavings';
 import { formatDay, localeOf } from '../../Earnings/earningsLabels';
 import Savings_Plan_Popover from './Savings_Plan_Popover';
+import Savings_Receive_Popover from './Savings_Receive_Popover';
 import '../Portfolio.scss';
 
 const pctFormat = (locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
@@ -51,6 +52,8 @@ const Savings_Card = ({ portfolioId }: { portfolioId: string }) => {
   const { data, error } = useSavingsPlan(portfolioId);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // O pagamento de juros que se está a confirmar (ou a corrigir, se já confirmado)
+  const [receiving, setReceiving] = useState<Savings_Period | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const periods = usePagedList(data?.periods ?? null, 10);
@@ -98,13 +101,16 @@ const Savings_Card = ({ portfolioId }: { portfolioId: string }) => {
 
   const summary = data.summary!;
   const money = (value: number) => formatIn(value, plan.currency);
-  const net = (value: { gross: number; tax: number }) => value.gross - value.tax;
+  const net = (value: { gross: number; tax: number; fee?: number }) => value.gross - value.tax - (value.fee ?? 0);
+  const toConfirm = (data.periods ?? []).filter((period) => period.status === 'proposed').length;
 
   const statusPill = (period: Savings_Period) => {
     if (period.before) return <span className="Pill">{t('savings.status_before')}</span>;
     if (period.status === 'edited') return <span className="Pill Warn">{t('savings.status_edited')}</span>;
     if (period.status === 'skipped') return <span className="Pill Bad">{t('savings.status_skipped')}</span>;
     if (period.status === 'auto') return <span className="Pill Ok">{t('savings.status_auto')}</span>;
+    if (period.status === 'proposed') return <span className="Pill Warn">{t('savings.status_proposed')}</span>;
+    if (period.status === 'confirmed') return <span className="Pill Ok">{t('savings.status_confirmed')}</span>;
     return <span className="Pill">{t('savings.status_pending')}</span>;
   };
 
@@ -131,6 +137,7 @@ const Savings_Card = ({ portfolioId }: { portfolioId: string }) => {
         <div className="Earnings_Body">
           {plan.lastError && <span className="Field_Hint Portfolio_Error">{t('savings.lastError', { message: plan.lastError })}</span>}
           {actionError && <span className="Field_Hint Portfolio_Error">{actionError}</span>}
+          {toConfirm > 0 && <span className="Field_Hint Savings_To_Confirm">{t('savings.toConfirm', { count: toConfirm })}</span>}
 
           <div className="Savings_Figures">
             <div className="Savings_Figure">
@@ -214,7 +221,12 @@ const Savings_Card = ({ portfolioId }: { portfolioId: string }) => {
                           </td>
                           <td>{statusPill(period)}</td>
                           <td className="Right">
-                            {period.periodId && (period.status === 'edited' || period.status === 'skipped') && (
+                            {period.periodId && (period.status === 'proposed' || period.status === 'confirmed') && (
+                              <button type="button" className="Earnings_Clear" disabled={busy} onClick={() => setReceiving(period)}>
+                                {t(period.status === 'proposed' ? 'savings.receive' : 'savings.receiveEdit')}
+                              </button>
+                            )}
+                            {period.periodId && (period.status === 'edited' || period.status === 'skipped' || period.status === 'confirmed') && (
                               <button
                                 type="button"
                                 className="Earnings_Clear"
@@ -259,6 +271,15 @@ const Savings_Card = ({ portfolioId }: { portfolioId: string }) => {
         </div>
       </div>
 
+      {receiving && (
+        <Savings_Receive_Popover
+          portfolioId={portfolioId}
+          period={receiving}
+          taxPct={plan.taxPct}
+          currency={plan.currency}
+          onClose={() => setReceiving(null)}
+        />
+      )}
       {editing && <Savings_Plan_Popover portfolioId={portfolioId} plan={plan} onClose={() => setEditing(false)} />}
       {removing && (
         <Confirm_Popover

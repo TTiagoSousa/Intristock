@@ -56,6 +56,8 @@ export type SavingsPeriodWrite = {
   computedGross: number;
   computedTax: number;
   ratePct: number | null;
+  /** Vazio: o estado fica (um período novo entra `auto`). */
+  status?: string;
   /** Nulo: só atualiza o calculado (corrigido ou apagado à mão, as transações não se mexem). */
   transactions: Omit<PortfolioTransactionData, 'savingsPeriodId'>[] | null;
 };
@@ -206,15 +208,27 @@ export class PrismaPersonalSavingsRepository {
     await this.prisma.personalSavingsPlan.update({ where: { portfolioId: planId }, data: { lastError: message.slice(0, 500) } });
   }
 
+  /** Um recebimento de juros confirmado: as linhas do período trocam-se pelas que a pessoa disse. */
+  async confirmPeriod(periodId: string, rows: Omit<PortfolioTransactionData, 'savingsPeriodId'>[]) {
+    const rateHour = rows.length ? await rateHourForDate(this.prisma, rows[0].date) : null;
+    await this.prisma.$transaction([
+      this.prisma.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: periodId } }),
+      this.prisma.personalPortfolioTransaction.createMany({
+        data: rows.map((row) => ({ ...row, valuationReport: undefined, savingsPeriodId: periodId, rateHour })),
+      }),
+      this.prisma.personalSavingsPeriod.update({ where: { id: periodId }, data: { status: 'confirmed' } }),
+    ]);
+  }
+
   async setPeriodStatus(periodId: string, status: 'auto' | 'edited' | 'skipped') {
     await this.prisma.personalSavingsPeriod.update({ where: { id: periodId }, data: { status } });
   }
 
   /** Volta o período ao motor: as transações saem e a próxima volta grava-as outra vez. */
-  async resetPeriod(periodId: string) {
+  async resetPeriod(periodId: string, status: 'auto' | 'proposed' = 'auto') {
     await this.prisma.$transaction([
       this.prisma.personalPortfolioTransaction.deleteMany({ where: { savingsPeriodId: periodId } }),
-      this.prisma.personalSavingsPeriod.update({ where: { id: periodId }, data: { status: 'auto' } }),
+      this.prisma.personalSavingsPeriod.update({ where: { id: periodId }, data: { status } }),
     ]);
   }
 

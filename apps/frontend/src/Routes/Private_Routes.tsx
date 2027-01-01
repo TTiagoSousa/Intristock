@@ -28,6 +28,7 @@ const Private_Routes = () => {
       <Route path='Finances/despesas/itens' element={ <Private_Page.Expenses_Items /> } />
       <Route path='Finances/dividas' element={ <Private_Page.Debts_Dashboard /> } />
       <Route path='Finances/dividas/registo' element={ <Private_Page.Debts_Register /> } />
+      <Route path='Finances/contas' element={ <Private_Page.Bank_Accounts /> } />
       <Route path='Portefolio' element={ <Private_Page.Portfolio_Dashboard /> } />
       <Route path='Portefolio/transacoes' element={ <Private_Page.Portfolio_Transactions /> } />
       <Route path='Portefolio/corretoras' element={ <Private_Page.Portfolio_Connections /> } />

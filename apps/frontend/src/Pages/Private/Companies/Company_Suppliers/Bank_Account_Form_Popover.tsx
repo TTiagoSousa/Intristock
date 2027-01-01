@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCreateCompanyBankAccount } from '../../../../Hooks/Companies/useCreateCompanyBankAccount';
+import {
+  useCreateCompanyBankAccount,
+  type CreateCompanyBankAccountPayload,
+} from '../../../../Hooks/Companies/useCreateCompanyBankAccount';
 import { usePlatforms } from '../../../../Hooks/usePlatforms';
 import type { Platform } from '../../../../Hooks/usePlatforms';
 
@@ -15,8 +18,10 @@ import Simple_Button from '../../../../Components/Buttons/Simple_Button/Simple_B
 import Popover_Shell from '../../../../Components/Popover_Shell/Popover_Shell';
 
 interface Bank_Account_Form_Popover_Props {
-  companyId: string;
+  // Sem empresa, a conta é da pessoa: quem abre passa o `onCreate` dela
+  companyId?: string;
   companyName: string;
+  onCreate?: (payload: CreateCompanyBankAccountPayload) => Promise<{ id: string } | undefined>;
   onClose: () => void;
   onCreated: (bankAccountId: string) => void;
 }
@@ -24,6 +29,7 @@ interface Bank_Account_Form_Popover_Props {
 const Bank_Account_Form_Popover = ({
   companyId,
   companyName,
+  onCreate,
   onClose,
   onCreated,
 }: Bank_Account_Form_Popover_Props) => {
@@ -33,7 +39,18 @@ const Bank_Account_Form_Popover = ({
   // Só os bancos (o catálogo traz centenas de exchanges e prop firms)
   const { platforms, loading: loadingPlatforms } = usePlatforms(BANK_TYPES);
   const { currencies, loading: loadingCurrencies } = useCurrency();
-  const { createBankAccount, loading: saving } = useCreateCompanyBankAccount(companyId);
+  const company = useCreateCompanyBankAccount(companyId);
+  const [creating, setCreating] = useState(false);
+  const saving = company.loading || creating;
+  const createBankAccount = async (payload: CreateCompanyBankAccountPayload) => {
+    if (!onCreate) return company.createBankAccount(payload);
+    setCreating(true);
+    try {
+      return await onCreate(payload);
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const [name, setName] = useState('');
   const [platformId, setPlatformId] = useState('');

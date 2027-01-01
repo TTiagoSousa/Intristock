@@ -100,6 +100,7 @@ type Form = {
   payoutPortfolioId: string;
   dayCount: Savings_Plan_Body['dayCount'];
   taxPct: string;
+  confirmPayments: boolean;
   generateFrom: string;
   rates: Rate_Row[];
   contributions: Contribution_Row[];
@@ -151,6 +152,7 @@ function initialForm(plan: Savings_Plan | null, currencyId: string): Form {
       payoutPortfolioId: NONE,
       dayCount: 'act_360',
       taxPct: '28',
+      confirmPayments: false,
       generateFrom: today,
       rates: [emptyRate(today)],
       contributions: [],
@@ -186,6 +188,7 @@ function initialForm(plan: Savings_Plan | null, currencyId: string): Form {
     payoutPortfolioId: plan.payoutPortfolioId ?? NONE,
     dayCount: plan.dayCount,
     taxPct: text(plan.taxPct),
+    confirmPayments: plan.confirmPayments,
     generateFrom: plan.generateFrom,
     rates: plan.rates.map((rate) => ({
       key: draftKey(),
@@ -295,6 +298,7 @@ function toBody(form: Form): { body: Savings_Plan_Body } | { invalid: string } {
       payoutPortfolioId: form.payoutTarget === 'portfolio' ? orNull(form.payoutPortfolioId) : null,
       dayCount: form.dayCount,
       taxPct: numbers.taxPct,
+      confirmPayments: form.confirmPayments,
       generateFrom: form.generateFrom || null,
       rates,
       contributions,
@@ -601,6 +605,11 @@ const Savings_Plan_Popover = ({
               )}
               {field('savings-tax', t('savings.taxPct'), textInput('savings-tax', 'taxPct'), t('savings.taxHint'))}
             </div>
+            <label className="Savings_Check">
+              <input type="checkbox" checked={form.confirmPayments} onChange={(e) => set('confirmPayments', e.target.checked)} />
+              <span>{t('savings.confirmPayments')}</span>
+            </label>
+            <span className="Field_Hint">{t('savings.confirmPaymentsHint')}</span>
             <label className="Savings_Check">
               <input type="checkbox" checked={form.capitalize} onChange={(e) => set('capitalize', e.target.checked)} />
               <span>{t('savings.capitalize')}</span>

@@ -7,3 +7,4 @@ export { default as Expenses_Register } from '../../Pages/Private/Finances/Expen
 export { default as Expenses_Items } from '../../Pages/Private/Finances/Expenses/Expenses_Items';
 export { default as Debts_Dashboard } from '../../Pages/Private/Finances/Debts/Debts_Dashboard';
 export { default as Debts_Register } from '../../Pages/Private/Finances/Debts/Debts_Register';
+export { default as Bank_Accounts } from '../../Pages/Private/Finances/Bank_Accounts/Bank_Accounts';

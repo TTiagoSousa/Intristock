@@ -35,4 +35,7 @@ export interface BankAccountRepository {
   // Guardas de quem depende desta conta antes de a apagar ou lhe trocar a moeda
   countPayments(bankAccountId: string): Promise<number>;
   countSuppliers(bankAccountId: string): Promise<number>;
+  // Os registos pessoais que apontam para a conta (ganhos, despesas, subscrições,
+  // dívidas, transações dos portefólios, poupanças)
+  countPersonalUsage(bankAccountId: string): Promise<number>;
 }

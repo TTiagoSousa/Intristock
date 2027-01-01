@@ -59,6 +59,7 @@ export const Expenses_Register = finances('Expenses_Register');
 export const Expenses_Items = finances('Expenses_Items');
 export const Debts_Dashboard = finances('Debts_Dashboard');
 export const Debts_Register = finances('Debts_Register');
+export const Bank_Accounts = finances('Bank_Accounts');
 export const Portfolio_Dashboard = portfolio('Portfolio_Dashboard');
 export const Portfolio_Transactions = portfolio('Portfolio_Transactions');
 export const Portfolio_Connections = portfolio('Portfolio_Connections');

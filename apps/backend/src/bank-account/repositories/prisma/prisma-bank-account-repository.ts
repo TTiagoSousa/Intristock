@@ -119,4 +119,19 @@ export class PrismaBankAccountRepository implements BankAccountRepository {
   async countSuppliers(bankAccountId: string): Promise<number> {
     return this.prisma.companySupplier.count({ where: { bankAccountId } });
   }
+
+  async countPersonalUsage(bankAccountId: string): Promise<number> {
+    const where = { bankAccountId };
+    const counts = await this.prisma.$transaction([
+      this.prisma.personalIncome.count({ where }),
+      this.prisma.personalExpense.count({ where }),
+      this.prisma.personalSubscription.count({ where }),
+      this.prisma.personalDebt.count({ where }),
+      this.prisma.personalDebtMovement.count({ where }),
+      this.prisma.personalPortfolioTransaction.count({ where }),
+      this.prisma.personalSavingsContribution.count({ where }),
+      this.prisma.personalSavingsPlan.count({ where }),
+    ]);
+    return counts.reduce((sum, count) => sum + count, 0);
+  }
 }

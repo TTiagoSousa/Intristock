@@ -2120,6 +2120,8 @@ model PersonalSavingsPlan {
   dayCount            String             @default("act_360")
   /// A retenção de IRS sobre os juros (0 = isenta)
   taxPct              Decimal            @default(28)
+  /// Os juros ficam propostos no dia (`proposed`) e só se gravam quando a pessoa confirma o que recebeu
+  confirmPayments     Boolean            @default(false)
   /// Daqui em diante grava-se (o de antes já está registado à mão)
   generateFrom        DateTime           @db.Date
   /// A última volta da tarefa e o erro dela
@@ -2200,7 +2202,7 @@ model PersonalSavingsPeriod {
   computedTax   Decimal             @default(0)
   /// A taxa média anual do período (nos juros)
   ratePct       Decimal?
-  /// auto | edited | skipped
+  /// auto | edited | skipped | proposed (à espera de confirmação) | confirmed
   status        String              @default("auto")
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt

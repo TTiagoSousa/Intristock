@@ -24,6 +24,8 @@ export const SAVINGS_CONTRIBUTION = 'savings_contribution';
 export const SAVINGS_MATURITY = 'savings_maturity';
 export const SAVINGS_MATURITY_IN = 'savings_maturity_in';
 export const SAVINGS_PENALTY = 'savings_penalty';
+/** As despesas de um recebimento de juros confirmado (uma comissão do banco). */
+export const SAVINGS_FEE = 'savings_fee';
 /** A linha principal de cada período: apagá-la apaga o período (não volta). */
 export const SAVINGS_MAIN_ROLES = [SAVINGS_GROSS, SAVINGS_CONTRIBUTION, SAVINGS_MATURITY];
 
@@ -93,6 +95,7 @@ export function toStoredPeriods(planId: string, periods: SavingsPeriodRecord[]):
         status: period.status as StoredSavingsPeriod['status'],
         gross,
         tax: period.kind === 'interest' ? sum(SAVINGS_TAX) : 0,
+        fee: period.kind === 'interest' ? sum(SAVINGS_FEE) : 0,
       };
     });
 }

@@ -181,7 +181,8 @@
     "invoiceNew": "New invoice",
     "recurringPayments": "Recurring",
     "budgets": "Budgets",
-    "workflowsAgenda": "Schedule"
+    "workflowsAgenda": "Schedule",
+    "bankAccounts": "Bank accounts"
   },
   "purchasesSetup": {
     "title": "Purchases setup",
@@ -752,7 +753,12 @@
     "deleted": "Bank account deleted",
     "addAccount": "New account",
     "deleteTitle": "Delete bank account",
-    "deleteMessage": "Delete the account “{{name}}”? It can only be deleted without payments; with them, close it instead."
+    "deleteMessage": "Delete the account “{{name}}”? It can only be deleted without payments; with them, close it instead.",
+    "personalHint": "Your accounts: earnings, expenses, debts and portfolios pick them",
+    "personalEmpty": "You have no accounts yet",
+    "personalEmptyHint": "Create one to pick it in earnings, expenses and portfolios",
+    "personalSubtitle": "Personal account",
+    "personalDeleteMessage": "Delete the account «{{name}}»? It can only be deleted without records; with them, close it."
   },
   "alerts": {
     "success": "Success",
@@ -2693,7 +2699,26 @@
     "deleteMessage": "The transaction leaves the portfolio.",
     "deleteMainMessage": "The whole period leaves (interest, tax and payout) and is not recorded again. Reset it in the savings account.",
     "deletePartMessage": "Only this line leaves and the period becomes corrected.",
-    "deletePenaltyMessage": "The penalty leaves and does not come back."
+    "deletePenaltyMessage": "The penalty leaves and does not come back.",
+    "confirmPayments": "Ask to confirm each interest payment",
+    "confirmPaymentsHint": "On the payment day it is proposed with the computed value; it is only recorded once you say what you received",
+    "status_proposed": "To confirm",
+    "status_confirmed": "Received",
+    "toConfirm_one": "1 interest payment to confirm",
+    "toConfirm_other": "{{count}} interest payments to confirm",
+    "receive": "Received",
+    "receiveEdit": "Correct",
+    "receiveTitle": "Interest payment received",
+    "receiveHint": "The rules computed {{amount}} gross. Change what is different: the rate may have changed",
+    "receiveDate": "Day it came in",
+    "receiveGross": "Gross interest",
+    "receiveWithTax": "Withholding tax ({{pct}}%)",
+    "receiveTax": "Withholding",
+    "receiveFee": "Expenses",
+    "receiveFeeHint": "Fees or other costs of this payment",
+    "receiveNet": "Net",
+    "receiveNegative": "The withholding and expenses exceed the interest",
+    "receiveSave": "Confirm"
   },
   "goods": {
     "sectionBike": "The motorcycle",

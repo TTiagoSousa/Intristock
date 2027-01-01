@@ -288,6 +288,11 @@ export class SavingsPlanDto {
   @Max(100)
   taxPct?: number;
 
+  // Os juros ficam propostos no dia e só se gravam quando a pessoa confirma o que recebeu
+  @IsOptional()
+  @IsBoolean()
+  confirmPayments?: boolean;
+
   // Daqui em diante grava-se (o de antes já está registado à mão); sem ele, o início
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -343,4 +348,31 @@ export class UpdateCashTransactionDto {
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   bankAccountId?: string | null;
+}
+
+/** O que se recebeu num pagamento de juros (confirmar um proposto, ou corrigir um confirmado). */
+export class ConfirmSavingsPeriodDto {
+  // O bruto que o banco pagou (a taxa pode ter mudado)
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  gross: number;
+
+  // A retenção (os 28% do Estado), 0 sem ela
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  tax: number;
+
+  // As despesas do recebimento (uma comissão)
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  fee?: number;
+
+  // O dia em que entrou (sem ele, o do pagamento)
+  @IsOptional()
+  @IsDateString()
+  date?: string;
 }

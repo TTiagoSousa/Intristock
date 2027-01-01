@@ -47,6 +47,7 @@ export function savingsPlanView(plan: SavingsPlanRecord) {
     payoutPortfolioId: plan.payoutPortfolioId,
     dayCount: plan.dayCount,
     taxPct: Number(plan.taxPct),
+    confirmPayments: plan.confirmPayments,
     generateFrom: isoDay(plan.generateFrom),
     syncedAt: plan.syncedAt,
     lastError: plan.lastError,
@@ -108,7 +109,8 @@ export async function findSavingsPlan(
       ratePct: event.ratePct,
       capitalized: event.capitalized,
       computed: { gross: event.gross, tax: event.tax },
-      recorded: period && kept ? { gross: kept.gross, tax: kept.tax } : null,
+      // Um proposto ainda não tem nada gravado
+      recorded: period && kept && period.status !== 'proposed' ? { gross: kept.gross, tax: kept.tax, fee: kept.fee ?? 0 } : null,
       periodId: period?.id ?? null,
       status: period?.status ?? null,
       before: event.before,

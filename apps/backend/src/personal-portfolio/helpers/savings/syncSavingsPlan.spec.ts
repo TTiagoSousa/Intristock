@@ -1,5 +1,5 @@
 import type { SavingsPeriodRecord, SavingsPlanRecord } from '../../repositories/prisma/prisma-personal-savings-repository';
-import { planSavingsChanges, savingsRows } from './syncSavingsPlan';
+import { confirmedInterestRows, planSavingsChanges, savingsRows } from './syncSavingsPlan';
 import type { SavingsEvent } from './savingsSchedule';
 
 const plan = (over: Partial<SavingsPlanRecord> = {}) =>
@@ -97,5 +97,39 @@ describe('syncSavingsPlan', () => {
       'cash',
     );
     expect(removeIds).toEqual(['a']);
+  });
+
+  it('proposes interest without transactions when the account asks for confirmation', () => {
+    const { writes } = planSavingsChanges(plan({ confirmPayments: true }), [interest()], [], 'cash');
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ status: 'proposed', transactions: null, computedGross: 25 });
+  });
+
+  it('keeps a proposed period proposed and records it once confirmation is turned off', () => {
+    const proposed = stored({ status: 'proposed' });
+    expect(planSavingsChanges(plan({ confirmPayments: true }), [interest()], [proposed], 'cash').writes).toEqual([]);
+    const { writes } = planSavingsChanges(plan({ confirmPayments: false }), [interest()], [proposed], 'cash');
+    expect(writes[0].status).toBe('auto');
+    expect(writes[0].transactions?.map((r) => r.kind)).toEqual(['interest', 'tax', 'withdrawal']);
+  });
+
+  it('keeps a confirmed period when the engine no longer gives it', () => {
+    const { removeIds } = planSavingsChanges(plan(), [], [stored({ status: 'confirmed' })], 'cash');
+    expect(removeIds).toEqual([]);
+  });
+
+  it('records what was received: gross, tax, fee and the net payout', () => {
+    const rows = confirmedInterestRows(plan(), interest(), { gross: 30, tax: 8.4, fee: 1.5 }, 'cash');
+    expect(rows.map((r) => [r.kind, r.amount, r.externalType])).toEqual([
+      ['interest', 30, 'savings_gross'],
+      ['tax', 8.4, 'savings_tax'],
+      ['fee', 1.5, 'savings_fee'],
+      ['withdrawal', 20.1, 'savings_payout'],
+    ]);
+  });
+
+  it('records received interest without tax and keeps capitalized interest in the account', () => {
+    const rows = confirmedInterestRows(plan(), interest({ capitalized: true }), { gross: 30, tax: 0, fee: 0 }, 'cash');
+    expect(rows.map((r) => [r.kind, r.amount])).toEqual([['interest', 30]]);
   });
 });

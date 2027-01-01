@@ -181,7 +181,8 @@
     "invoiceNew": "Nova fatura",
     "recurringPayments": "Recorrentes",
     "budgets": "Orçamentos",
-    "workflowsAgenda": "Agenda"
+    "workflowsAgenda": "Agenda",
+    "bankAccounts": "Contas bancárias"
   },
   "purchasesSetup": {
     "title": "Configuração de compras",
@@ -752,7 +753,12 @@
     "deleted": "Conta bancária apagada",
     "addAccount": "Nova conta",
     "deleteTitle": "Apagar conta bancária",
-    "deleteMessage": "Apagar a conta «{{name}}»? Só se apaga sem pagamentos; com eles, fecha-se."
+    "deleteMessage": "Apagar a conta «{{name}}»? Só se apaga sem pagamentos; com eles, fecha-se.",
+    "personalHint": "As tuas contas: os ganhos, as despesas, as dívidas e os portefólios escolhem-nas",
+    "personalEmpty": "Ainda não tens contas",
+    "personalEmptyHint": "Cria uma para a escolheres nos ganhos, nas despesas e nos portefólios",
+    "personalSubtitle": "Conta pessoal",
+    "personalDeleteMessage": "Apagar a conta «{{name}}»? Só se apaga sem registos; com eles, fecha-se."
   },
   "alerts": {
     "success": "Sucesso",
@@ -2693,7 +2699,26 @@
     "deleteMessage": "A transação sai do portefólio.",
     "deleteMainMessage": "Sai o período todo (juros, retenção e pagamento) e não volta a ser gravado. Repõe-se na conta poupança.",
     "deletePartMessage": "Sai só esta linha e o período fica corrigido.",
-    "deletePenaltyMessage": "A penalização sai e não volta."
+    "deletePenaltyMessage": "A penalização sai e não volta.",
+    "confirmPayments": "Pedir confirmação de cada pagamento de juros",
+    "confirmPaymentsHint": "No dia do pagamento fica proposto com o valor calculado; só se grava quando disseres o que recebeste",
+    "status_proposed": "Por confirmar",
+    "status_confirmed": "Recebido",
+    "toConfirm_one": "1 pagamento de juros por confirmar",
+    "toConfirm_other": "{{count}} pagamentos de juros por confirmar",
+    "receive": "Recebi",
+    "receiveEdit": "Corrigir",
+    "receiveTitle": "Pagamento de juros recebido",
+    "receiveHint": "O calculado pelas regras era {{amount}} bruto. Muda o que for diferente: a taxa pode ter mudado",
+    "receiveDate": "Dia em que entrou",
+    "receiveGross": "Juros brutos",
+    "receiveWithTax": "Retenção na fonte ({{pct}}%)",
+    "receiveTax": "Retenção",
+    "receiveFee": "Despesas",
+    "receiveFeeHint": "Comissões ou outros custos deste recebimento",
+    "receiveNet": "Líquido",
+    "receiveNegative": "A retenção e as despesas passam os juros",
+    "receiveSave": "Confirmar"
   },
   "goods": {
     "sectionBike": "A mota",

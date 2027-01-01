@@ -126,6 +126,7 @@ async function validatePlan(
     payoutPortfolioId: capitalize && !dto.capitalizeFrom ? null : await targetPortfolio(dto.payoutTarget, dto.payoutPortfolioId, 'os juros'),
     dayCount: dto.dayCount ?? 'act_360',
     taxPct: dto.taxPct ?? 28,
+    confirmPayments: dto.confirmPayments ?? false,
     generateFrom: date(generateFrom),
   };
   return { plan, rates, contributions, currency };

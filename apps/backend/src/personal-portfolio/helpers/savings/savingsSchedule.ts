@@ -72,10 +72,13 @@ export type SavingsMove = { date: string; amount: number };
 /** Um período já gravado: o estado e, corrigido, o valor que ficou. */
 export type StoredSavingsPeriod = {
   key: string;
-  status: 'auto' | 'edited' | 'skipped';
+  /** `proposed`: à espera de confirmação (conta o calculado); `confirmed`: o que a pessoa disse que recebeu. */
+  status: 'auto' | 'edited' | 'skipped' | 'proposed' | 'confirmed';
   /** Nos juros, o bruto e o imposto que ficaram; nos reforços e no fim do prazo, o valor. */
   gross: number;
   tax: number;
+  /** Nos juros confirmados, as despesas do recebimento (uma comissão): também saem do saldo. */
+  fee?: number;
 };
 
 export type SavingsEvent = {
@@ -265,9 +268,9 @@ export function buildSavingsSchedule(input: {
   const events: SavingsEvent[] = [];
   const effective = (key: string, gross: number, tax: number) => {
     const saved = stored.get(key);
-    if (!saved || saved.status === 'auto') return { gross, tax };
-    if (saved.status === 'skipped') return { gross: 0, tax: 0 };
-    return { gross: saved.gross, tax: saved.tax };
+    if (!saved || saved.status === 'auto' || saved.status === 'proposed') return { gross, tax, fee: 0 };
+    if (saved.status === 'skipped') return { gross: 0, tax: 0, fee: 0 };
+    return { gross: saved.gross, tax: saved.tax, fee: saved.fee ?? 0 };
   };
   const flags = (date: string) => ({ before: date < terms.generateFrom, future: date > today });
 
@@ -311,7 +314,7 @@ export function buildSavingsSchedule(input: {
         ...flags(dateIso),
       });
       // Antes do `generateFrom` os juros já estão nos movimentos à mão; sem capitalização saem no mesmo dia
-      if (dateIso >= terms.generateFrom && capitalized) balance += eff.gross - eff.tax;
+      if (dateIso >= terms.generateFrom && capitalized) balance += eff.gross - eff.tax - eff.fee;
     }
     periodStart = dateIso;
     accrued = 0;

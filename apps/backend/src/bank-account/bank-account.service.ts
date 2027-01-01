@@ -8,6 +8,8 @@ import { findUserBankAccounts } from './helpers/findUserBankAccounts';
 import { findCompanyBankAccounts } from './helpers/findCompanyBankAccounts';
 import { updateBankAccount } from './helpers/updateBankAccount';
 import { deleteBankAccount } from './helpers/deleteBankAccount';
+import { updateUserBankAccount } from './helpers/updateUserBankAccount';
+import { deleteUserBankAccount } from './helpers/deleteUserBankAccount';
 import { CreateBankAccountDto } from './dto/create-bank-account.dto';
 import { UpdateBankAccountDto } from './dto/update-bank-account.dto';
 import { CreateCompanyBankAccountDto } from 'src/company/dto/create-company-bank-account.dto';
@@ -34,6 +36,21 @@ export class BankAccountService {
 
   async findAll(userId: string) {
     return findUserBankAccounts(userId, this.bankAccountRepository);
+  }
+
+  async update(userId: string, bankAccountId: string, dto: UpdateBankAccountDto) {
+    return updateUserBankAccount(
+      userId,
+      bankAccountId,
+      dto,
+      this.bankAccountRepository,
+      this.currencyRepository,
+      this.platformRepository,
+    );
+  }
+
+  async remove(userId: string, bankAccountId: string) {
+    return deleteUserBankAccount(userId, bankAccountId, this.bankAccountRepository);
   }
 
   async findAllByCompany(userId: string, companyId: string) {

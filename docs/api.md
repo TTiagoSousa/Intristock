@@ -70,6 +70,8 @@ Grouped by backend module (`apps/backend/src/<module>`). `scripts/check-api-docs
 |---|---|---|---|
 | POST | `/bank-account` | create | user |
 | GET | `/bank-account` | findAll | user |
+| PATCH | `/bank-account/:id` | update | user |
+| DELETE | `/bank-account/:id` | remove | user |
 | GET | `/company/:companyId/bank-accounts` | findAll | user |
 | POST | `/company/:companyId/bank-accounts` | create | user |
 | PATCH | `/company/:companyId/bank-accounts/:id` | update | user |
@@ -537,6 +539,7 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | PUT | `/personal-portfolio/savings/:portfolioId?dryRun` | save | user |
 | DELETE | `/personal-portfolio/savings/:portfolioId` | remove | user |
 | POST | `/personal-portfolio/savings/:portfolioId/periods/:periodId/reset` | resetPeriod | user |
+| POST | `/personal-portfolio/savings/:portfolioId/periods/:periodId/confirm` | confirmPeriod | user |
 | POST | `/personal-portfolio/savings/:portfolioId/sync` | sync | user |
 | GET | `/personal-portfolio/markets/search` | searchMarkets | user |
 | GET | `/personal-portfolio/markets/price` | marketPrice | user |

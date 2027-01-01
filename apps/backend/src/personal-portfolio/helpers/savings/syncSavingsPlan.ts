@@ -9,6 +9,7 @@ import type {
 import {
   planSchedule,
   SAVINGS_CONTRIBUTION,
+  SAVINGS_FEE,
   SAVINGS_GROSS,
   SAVINGS_MATURITY,
   SAVINGS_MATURITY_IN,
@@ -63,6 +64,28 @@ export function savingsRows(plan: SavingsPlanRecord, event: SavingsEvent, cashAs
   return rows;
 }
 
+/**
+ * As linhas de um recebimento de juros confirmado: o bruto, a retenção e as despesas que a pessoa disse, e, sem
+ * capitalização, o líquido (bruto − retenção − despesas) a sair como as regras mandam.
+ */
+export function confirmedInterestRows(
+  plan: SavingsPlanRecord,
+  event: SavingsEvent,
+  received: { gross: number; tax: number; fee: number },
+  cashAssetId: string,
+): Row[] {
+  const rows = savingsRows(plan, { ...event, gross: received.gross, tax: received.tax, capitalized: true }, cashAssetId);
+  const [gross] = rows;
+  if (received.fee > 0) rows.push({ ...gross, kind: 'fee', quantity: received.fee, amount: received.fee, externalType: SAVINGS_FEE });
+  const net = round2(received.gross - received.tax - received.fee);
+  if (!event.capitalized && net > 0) {
+    // O mesmo destino do líquido que o motor usa (outro portefólio ou para fora)
+    const payout = savingsRows(plan, { ...event, gross: net, tax: 0, capitalized: false }, cashAssetId).slice(1);
+    rows.push(...payout);
+  }
+  return rows;
+}
+
 // O que identifica as linhas de um período, para saber se mudou
 const fingerprint = (rows: { portfolioId: string; kind: string; amount: unknown; externalType?: string | null; date: Date }[]) =>
   rows
@@ -97,7 +120,8 @@ export function planSavingsChanges(
       !sameNumber(stored.computedGross, event.gross) ||
       !sameNumber(stored.computedTax, event.tax) ||
       !sameNumber(stored.ratePct, event.ratePct);
-    const write = (transactions: Row[] | null): SavingsPeriodWrite => ({
+    const write = (transactions: Row[] | null, status?: string): SavingsPeriodWrite => ({
+      ...(status ? { status } : {}),
       kind: event.kind,
       key: event.key,
       startDate: event.startDate ? new Date(`${event.startDate}T00:00:00.000Z`) : null,
@@ -107,15 +131,22 @@ export function planSavingsChanges(
       ratePct: event.ratePct,
       transactions,
     });
+    // Com confirmação, os juros ficam propostos (sem transações) até a pessoa dizer o que recebeu
+    const asks = plan.confirmPayments && event.kind === 'interest';
     if (!stored) {
-      if (event.gross > 0) writes.push(write(rows));
+      if (event.gross > 0) writes.push(asks ? write(null, 'proposed') : write(rows));
+    } else if (stored.status === 'proposed') {
+      if (event.gross <= 0) removeIds.push(stored.id);
+      else if (!asks) writes.push(write(rows, 'auto'));
+      else if (computedChanged) writes.push(write(null));
     } else if (stored.status === 'auto') {
       if (event.gross <= 0) removeIds.push(stored.id);
       else if (computedChanged || fingerprint(stored.transactions) !== fingerprint(rows)) writes.push(write(rows));
     } else if (computedChanged) writes.push(write(null));
   }
   for (const period of periods)
-    if (period.kind !== 'penalty' && !dueKeys.has(period.key) && period.status !== 'edited') removeIds.push(period.id);
+    if (period.kind !== 'penalty' && !dueKeys.has(period.key) && period.status !== 'edited' && period.status !== 'confirmed')
+      removeIds.push(period.id);
   return { writes, removeIds };
 }
 

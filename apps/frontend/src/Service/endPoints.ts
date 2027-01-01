@@ -124,6 +124,7 @@ export const End_Points = {
     Exchanges_Sync_Endpoint:      () => '/platform/exchanges/sync',
     Prop_Firms_Compare_Endpoint:  () => '/platform/prop-firms/compare',
     Bank_Account_Endpoint:        () => '/bank-account',
+    Bank_Account_Item_Endpoint:   (accountId: string) => `/bank-account/${accountId}`,
     Personal_Income_Summary_Endpoint:   () => '/personal-income/summary',
     Personal_Incomes_Endpoint:          () => '/personal-income/incomes',
     Personal_Income_Endpoint:           (id: string) => `/personal-income/incomes/${id}`,

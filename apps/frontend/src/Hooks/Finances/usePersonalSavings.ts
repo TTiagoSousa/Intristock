@@ -77,6 +77,8 @@ export interface Savings_Plan_Body {
   payoutPortfolioId: string | null;
   dayCount: (typeof SAVINGS_DAY_COUNTS)[number];
   taxPct: number;
+  /** Os juros ficam propostos no dia e só se gravam quando se confirma o que se recebeu */
+  confirmPayments: boolean;
   generateFrom: string | null;
   rates: Savings_Rate[];
   contributions: Savings_Contribution[];
@@ -90,7 +92,7 @@ export interface Savings_Plan extends Savings_Plan_Body {
   lastError: string | null;
 }
 
-export type Savings_Period_Status = 'auto' | 'edited' | 'skipped';
+export type Savings_Period_Status = 'auto' | 'edited' | 'skipped' | 'proposed' | 'confirmed';
 
 /** Um período: o que o motor calculou e o que ficou gravado (corrigido ou não). */
 export interface Savings_Period {
@@ -101,7 +103,7 @@ export interface Savings_Period {
   ratePct: number | null;
   capitalized: boolean;
   computed: { gross: number; tax: number };
-  recorded: { gross: number; tax: number } | null;
+  recorded: { gross: number; tax: number; fee?: number } | null;
   periodId: string | null;
   status: Savings_Period_Status | null;
   before: boolean;
@@ -162,6 +164,15 @@ export const savingsApi = {
   },
   resetPeriod: async (portfolioId: string, periodId: string) => {
     await http.post(`${End_Points.Personal_Savings_Endpoint(portfolioId)}/periods/${periodId}/reset`, {});
+    changed();
+  },
+  // O que se recebeu num pagamento de juros: o bruto, a retenção e as despesas
+  confirmPeriod: async (
+    portfolioId: string,
+    periodId: string,
+    body: { gross: number; tax: number; fee: number; date: string },
+  ) => {
+    await http.post(`${End_Points.Personal_Savings_Endpoint(portfolioId)}/periods/${periodId}/confirm`, body);
     changed();
   },
   sync: async (portfolioId: string) => {

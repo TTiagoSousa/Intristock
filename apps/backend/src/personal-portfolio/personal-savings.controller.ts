@@ -3,7 +3,7 @@ import { Request } from 'express';
 import { JwtUserAuthGuard } from 'src/auth-user/guards/jwt-user-auth.guard';
 import { JwtUserPayload } from 'src/auth-user/jwt-payload.interface';
 import { PersonalSavingsService } from './personal-savings.service';
-import { SavingsPlanDto, SavingsPlanQueryDto } from './dto/personal-savings.dto';
+import { ConfirmSavingsPeriodDto, SavingsPlanDto, SavingsPlanQueryDto } from './dto/personal-savings.dto';
 
 type AuthRequest = Request & { user: JwtUserPayload };
 
@@ -44,6 +44,17 @@ export class PersonalSavingsController {
     @Param('periodId', ParseUUIDPipe) periodId: string,
   ) {
     return this.savings.resetPeriod(req.user.id, portfolioId, periodId);
+  }
+
+  // O que se recebeu num pagamento de juros (o proposto, ou corrigir um confirmado)
+  @Post(':portfolioId/periods/:periodId/confirm')
+  confirmPeriod(
+    @Req() req: AuthRequest,
+    @Param('portfolioId', ParseUUIDPipe) portfolioId: string,
+    @Param('periodId', ParseUUIDPipe) periodId: string,
+    @Body() dto: ConfirmSavingsPeriodDto,
+  ) {
+    return this.savings.confirmPeriod(req.user.id, portfolioId, periodId, dto);
   }
 
   // Põe em dia agora

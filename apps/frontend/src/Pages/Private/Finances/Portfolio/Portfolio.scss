@@ -863,6 +863,16 @@
 
 // Um valor corrigido à mão que não bate com o calculado
 .Savings_Off{ color: var(--warn); }
+// Há pagamentos de juros à espera de se dizer o que se recebeu
+.Savings_To_Confirm{ color: var(--warn); }
+// O líquido do recebimento, por baixo dos campos
+.Savings_Receive_Net{
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+}
 
 .Savings_Upcoming{
   display: flex;

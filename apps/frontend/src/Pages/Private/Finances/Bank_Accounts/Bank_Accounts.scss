@@ -1,0 +1,20 @@
+.Bank_Accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.Bank_Accounts_Body {
+  padding: 12px 16px 16px;
+}
+
+.Bank_Accounts_Message {
+  color: var(--text-2);
+}
+
+// Um IBAN partido a meio já não se lê nem se copia
+.Bank_Accounts_Iban {
+  white-space: nowrap;
+}

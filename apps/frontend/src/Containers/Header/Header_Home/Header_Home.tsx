@@ -19,6 +19,7 @@ const PATH_LABELS: Record<string, string> = {
   ganhos: 'menu.earnings',
   despesas: 'menu.expenses',
   dividas: 'menu.debts',
+  contas: 'menu.bankAccounts',
   Portefolio: 'menu.portfolio',
   transacoes: 'menu.portfolioTransactions',
   corretoras: 'menu.portfolioConnections',

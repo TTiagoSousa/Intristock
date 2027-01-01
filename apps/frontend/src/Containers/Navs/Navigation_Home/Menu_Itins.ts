@@ -90,6 +90,7 @@ export const modules: Menu_Module[] = [
       { id: 'debts', labelKey: 'menu.debts', path: '/Finances/dividas', heading: true },
       { id: 'debts-dashboard', labelKey: 'menu.debtsDashboard', path: '/Finances/dividas', nested: true },
       { id: 'debts-register', labelKey: 'menu.debtsRegister', path: '/Finances/dividas/registo', nested: true },
+      { id: 'bank-accounts', labelKey: 'menu.bankAccounts', path: '/Finances/contas' },
     ],
   },
   {
