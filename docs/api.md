@@ -532,6 +532,7 @@ What companies ask of the current user: invitations to join, pay offers and paym
 | GET | `/personal-portfolio/:portfolioId/positions` | findPositions (`currencyId` opcional: cada posição traz `display` nessa moeda — o custo e o realizado às cotações de cada dia, o preço e o valor à de agora) | user |
 | GET | `/personal-portfolio/:portfolioId/transactions` | findTransactions | user |
 | POST | `/personal-portfolio/:portfolioId/transactions/cash` | createCashTransaction | user |
+| POST | `/personal-portfolio/:portfolioId/transactions/transfer` | createCashTransfer | user |
 | POST | `/personal-portfolio/:portfolioId/transactions/position` | createPositionTransaction | user |
 | PATCH | `/personal-portfolio/:portfolioId/transactions/:transactionId` | updateCashTransaction | user |
 | DELETE | `/personal-portfolio/:portfolioId/transactions/:transactionId` | deleteCashTransaction (uma compra ou venda à mão sai com as pernas dela, o `groupId`; recusa se uma venda a seguir ficar sem o que vender) | user |

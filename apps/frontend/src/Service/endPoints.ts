@@ -172,6 +172,7 @@ export const End_Points = {
     Personal_Goods_Prices_Available_Endpoint: () => '/personal-portfolio/goods/prices/available',
     Personal_Goods_Locations_Endpoint: () => '/personal-portfolio/goods/locations',
     Personal_Portfolio_Cash_Endpoint:   (id: string) => `/personal-portfolio/${id}/transactions/cash`,
+    Personal_Portfolio_Transfer_Endpoint: (id: string) => `/personal-portfolio/${id}/transactions/transfer`,
     Personal_Portfolio_Transactions_Endpoint: (id: string) => `/personal-portfolio/${id}/transactions`,
     Personal_Portfolio_Transaction_Endpoint: (id: string, transactionId: string) => `/personal-portfolio/${id}/transactions/${transactionId}`,
     Personal_Savings_Endpoint: (id: string) => `/personal-portfolio/savings/${id}`,

@@ -2492,7 +2492,18 @@
     "viewSplit": "Por portefólio",
     "weight": "Peso",
     "yearColumn": "Ano",
-    "chartPosition": "Posição"
+    "chartPosition": "Posição",
+    "kind_transfer": "Transferir",
+    "kindHint_transfer": "Passa dinheiro deste portefólio para outro; o total não muda",
+    "transferTo": "Para o portefólio",
+    "transferChoose": "Escolhe o portefólio",
+    "transferNoTarget": "Não há outro portefólio manual. Cria um primeiro",
+    "transferAll": "Tudo o que há nesse dia",
+    "transferAllHint": "Numa conta poupança, o saldo com os juros até esse dia",
+    "kind_cash_transfer_out": "Transferência enviada",
+    "kind_cash_transfer_in": "Transferência recebida",
+    "deleteTransferTitle": "Apagar transferência",
+    "deleteTransferMessage": "Sai dos dois portefólios (e a penalização de uma conta poupança, se a gravou). Não se desfaz."
   },
   "savings": {
     "inviteTitle": "Conta poupança ou depósito a prazo",

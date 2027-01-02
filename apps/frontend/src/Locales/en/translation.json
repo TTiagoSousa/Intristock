@@ -2492,7 +2492,18 @@
     "viewSplit": "By portfolio",
     "weight": "Weight",
     "yearColumn": "Year",
-    "chartPosition": "Position"
+    "chartPosition": "Position",
+    "kind_transfer": "Transfer",
+    "kindHint_transfer": "Moves money from this portfolio to another; the total stays the same",
+    "transferTo": "To portfolio",
+    "transferChoose": "Choose the portfolio",
+    "transferNoTarget": "There is no other manual portfolio. Create one first",
+    "transferAll": "Everything there on that day",
+    "transferAllHint": "In a savings account, the balance with the interest up to that day",
+    "kind_cash_transfer_out": "Transfer sent",
+    "kind_cash_transfer_in": "Transfer received",
+    "deleteTransferTitle": "Delete transfer",
+    "deleteTransferMessage": "It leaves both portfolios (and a savings account penalty, if one was recorded). This cannot be undone."
   },
   "savings": {
     "inviteTitle": "Savings account or term deposit",

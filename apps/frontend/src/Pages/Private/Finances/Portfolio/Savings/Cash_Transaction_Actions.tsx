@@ -17,6 +17,7 @@ import { Edit, Sliders, Trash } from '../../../../../Imports/icons';
 import { instantOf } from '../transactionTime';
 import { useCurrency } from '../../../../../Contexts/Currency_Context';
 import '../Portfolio.scss';
+import { CASH_TRANSFER, kindLabelKey } from '../transactionKind';
 
 // A linha principal de um período da conta poupança: apagá-la apaga o período (não volta)
 const MAIN_ROLES = ['savings_gross', 'savings_contribution', 'savings_maturity'];
@@ -91,7 +92,7 @@ const Edit_Popover = ({ tx, onClose }: { tx: Portfolio_Transaction; onClose: () 
       <div className="Popover_Header">
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t('savings.editTransaction')}</span>
-          <span className="Popover_Subtitle">{t(`portfolio.kind_${tx.kind}`)}</span>
+          <span className="Popover_Subtitle">{t(kindLabelKey(tx))}</span>
         </div>
         <button type="button" className="Popover_Close" onClick={onClose} aria-label={t('common.cancel')}>
           ×
@@ -178,7 +179,7 @@ const Imported_Edit_Popover = ({ tx, onClose }: { tx: Portfolio_Transaction; onC
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t('portfolio.editImportedTitle')}</span>
           <span className="Popover_Subtitle">
-            {t(`portfolio.kind_${tx.kind}`)} · {Number(tx.quantity)} {tx.asset.name}
+            {t(kindLabelKey(tx))} · {Number(tx.quantity)} {tx.asset.name}
           </span>
         </div>
         <button type="button" className="Popover_Close" onClick={onClose} aria-label={t('common.cancel')}>
@@ -273,7 +274,7 @@ const Move_Popover = ({ tx, onClose }: { tx: Portfolio_Transaction; onClose: () 
         <div className="Popover_Header_Text">
           <span className="Popover_Title">{t('portfolio.moveTitle')}</span>
           <span className="Popover_Subtitle">
-            {t(`portfolio.kind_${tx.kind}`)} · {tx.asset.name}
+            {t(kindLabelKey(tx))} · {tx.asset.name}
           </span>
         </div>
         <button type="button" className="Popover_Close" onClick={onClose} aria-label={t('common.cancel')}>
@@ -333,13 +334,15 @@ export const Cash_Transaction_Actions = ({ tx, source }: { tx: Portfolio_Transac
         {mode === 'move' && <Move_Popover tx={tx} onClose={() => setMode(null)} />}
       </td>
     );
+  // Uma transferência entre portefólios (ou uma compra ou venda feita à mão): apaga-se com as pernas dela
+  const cashTransfer = (source ?? tx.portfolio?.source) !== 'api' && tx.externalType === CASH_TRANSFER;
   // Uma compra ou venda feita à mão: apaga-se com as pernas dela (o dinheiro, a stablecoin, o depósito)
   const manualTrade =
     (source ?? tx.portfolio?.source) !== 'api' &&
     (tx.kind === 'buy' || tx.kind === 'sell') &&
     tx.asset.subClass !== 'cash' &&
     tx.asset.subClass !== 'vehicle';
-  if (manualTrade)
+  if (manualTrade || cashTransfer)
     return (
       <td className="Right Savings_Actions" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
         <button type="button" className="Row_Action Danger" aria-label={t('common.delete')} title={t('common.delete')} onClick={() => setMode('delete')}>
@@ -347,8 +350,8 @@ export const Cash_Transaction_Actions = ({ tx, source }: { tx: Portfolio_Transac
         </button>
         {mode === 'delete' && (
           <Confirm_Popover
-            title={t(tx.kind === 'buy' ? 'portfolio.deleteBuyTitle' : 'portfolio.deleteSellTitle')}
-            message={t('portfolio.deleteTradeMessage')}
+            title={t(cashTransfer ? 'portfolio.deleteTransferTitle' : tx.kind === 'buy' ? 'portfolio.deleteBuyTitle' : 'portfolio.deleteSellTitle')}
+            message={t(cashTransfer ? 'portfolio.deleteTransferMessage' : 'portfolio.deleteTradeMessage')}
             confirmText={t('common.delete')}
             busy={busy}
             error={error}

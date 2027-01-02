@@ -33,6 +33,7 @@ import Confirm_Popover from '../../../../Components/Confirm_Popover/Confirm_Popo
 import http from '../../../../Service/httpService';
 import { End_Points } from '../../../../Service/endPoints';
 import { getErrorMessage } from '../../../../Hooks/useAsyncRequest';
+import { kindLabelKey } from './transactionKind';
 
 const day = (tx: Portfolio_Transaction) => tx.date.slice(0, 10);
 const signed = (tx: Portfolio_Transaction) => (KIND_SIGN[tx.kind] ?? 0) * Number(tx.amount);
@@ -478,7 +479,7 @@ const Portfolio_Page = () => {
                           {timeOf(tx, locale) && <div className="Portfolio_Muted">{timeOf(tx, locale)}</div>}
                         </td>
                         <td>
-                          {t(`portfolio.kind_${tx.kind}`)}
+                          {t(kindLabelKey(tx))}
                           <Savings_Badge tx={tx} />
                         </td>
                         <Transaction_Asset tx={tx} />

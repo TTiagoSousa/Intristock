@@ -4,6 +4,7 @@ import { PrismaPersonalPortfolioRepository } from './repositories/prisma/prisma-
 import {
   ConnectBrokerDto,
   CreateCashTransactionDto,
+  CreateCashTransferDto,
   CreatePositionTransactionDto,
   MarketPriceQueryDto,
   MarketSearchQueryDto,
@@ -31,6 +32,8 @@ import { findPortfolioPositions } from './helpers/findPortfolioPositions';
 import { createCashTransaction } from './helpers/createCashTransaction';
 import { createPositionTransaction } from './helpers/createPositionTransaction';
 import { deleteManualTrade } from './helpers/deleteManualTrade';
+import { CASH_TRANSFER, createCashTransfer } from './helpers/createCashTransfer';
+import { deleteCashTransfer } from './helpers/deleteCashTransfer';
 import { deletePortfolio } from './helpers/deletePortfolio';
 import { findMarketPrice, searchMarkets } from './helpers/searchMarkets';
 import { summarizePortfolios, type SummaryRange } from './helpers/summarizePortfolios';
@@ -247,6 +250,13 @@ export class PersonalPortfolioService {
     return created;
   }
 
+  // Dinheiro de um portefólio para outro: as duas contas poupança (se as houver) põem-se em dia
+  async createCashTransfer(userId: string, portfolioId: string, dto: CreateCashTransferDto) {
+    const created = await createCashTransfer(userId, portfolioId, dto, this.repository, this.savingsRepository);
+    await this.savings.afterCashChange(created.portfolioIds);
+    return created;
+  }
+
   deletePortfolio(userId: string, portfolioId: string) {
     return deletePortfolio(userId, portfolioId, this.repository);
   }
@@ -265,6 +275,12 @@ export class PersonalPortfolioService {
   // Uma compra ou venda feita à mão sai com as pernas dela; o resto é dinheiro
   async deleteCashTransaction(userId: string, transactionId: string) {
     const tx = await this.repository.findOwnTransaction(userId, transactionId);
+    // Uma transferência entre portefólios sai com as duas linhas
+    if (tx && tx.externalType === CASH_TRANSFER && tx.groupId && tx.portfolio.source !== 'api' && !tx.connectionId) {
+      const transfer = await deleteCashTransfer(tx.groupId, this.repository, this.savingsRepository);
+      await this.savings.afterCashChange(transfer.portfolioIds);
+      return { deleted: true };
+    }
     if (tx && (tx.kind === 'buy' || tx.kind === 'sell') && tx.asset.subClass !== 'cash') {
       const trade = await deleteManualTrade(userId, transactionId, this.repository, this.savingsRepository);
       await this.savings.afterCashChange(trade.portfolioIds);

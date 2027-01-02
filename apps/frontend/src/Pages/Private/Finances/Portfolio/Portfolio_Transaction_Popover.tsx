@@ -33,6 +33,10 @@ interface Portfolio_Transaction_Popover_Props {
 
 type Step = 'portfolio' | 'asset' | 'form';
 
+// O dinheiro passivo: os tipos de uma transação e, à parte, passar dinheiro para outro portefólio
+type Cash_Tab = Cash_Transaction_Kind | 'transfer';
+const CASH_TABS: Cash_Tab[] = [...CASH_TRANSACTION_KINDS, 'transfer'];
+
 const NONE = '';
 
 /**
@@ -53,6 +57,7 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
     setError,
     createPortfolio,
     createCashTransaction,
+    createCashTransfer,
     createPositionTransaction,
   } = usePortfolioTransaction();
   // Os de uma corretora são só de leitura: mantém-nos a ligação
@@ -69,7 +74,10 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
   const [assetType, setAssetType] = useState<Portfolio_Asset_Type | null>(null);
   const [newName, setNewName] = useState('');
 
-  const [kind, setKind] = useState<Cash_Transaction_Kind>('deposit');
+  const [kind, setKind] = useState<Cash_Tab>('deposit');
+  // Na transferência: para onde vai e se vai tudo o que há nesse dia
+  const [toPortfolioId, setToPortfolioId] = useState(NONE);
+  const [transferAll, setTransferAll] = useState(false);
   const [amount, setAmount] = useState('');
   // Sem escolha, a moeda é a do topo
   const [chosenCurrencyId, setCurrencyId] = useState('');
@@ -113,10 +121,13 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
   const accounts = bankAccounts.filter(
     (account) => (account.status === 'active' || account.id === bankAccountId) && account.currencyId === currencyId,
   );
-  const valid = Boolean(portfolio) && value !== null && value > 0 && Boolean(currencyId) && Boolean(date);
+  const transfer = kind === 'transfer';
+  const targets = portfolios.filter((item) => item.id !== portfolio?.id);
+  const amountOk = transfer && transferAll ? true : value !== null && value > 0;
+  const valid = Boolean(portfolio) && amountOk && Boolean(currencyId) && Boolean(date) && (!transfer || Boolean(toPortfolioId));
   const cashDirty =
     kind !== 'deposit' ||
-    Boolean(amount.trim() || notes.trim() || time || bankAccountId || chosenCurrencyId) ||
+    Boolean(amount.trim() || notes.trim() || time || bankAccountId || chosenCurrencyId || toPortfolioId || transferAll) ||
     date !== initialDate;
   // Com alguma coisa escrita, o fundo não fecha e o Esc e o × perguntam antes de a deitar fora
   const dirty =
@@ -130,16 +141,28 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
 
   const submitCash = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!valid || !portfolio || value === null || saving) return;
-    const saved = await createCashTransaction(portfolio.id, {
-      kind,
-      date,
-      at: instantOf(date, time),
-      amount: value,
-      currencyId,
-      bankAccountId: bankAccountId || null,
-      notes: notes.trim() || null,
-    });
+    if (!valid || !portfolio || saving) return;
+    const saved =
+      kind === 'transfer'
+        ? await createCashTransfer(portfolio.id, {
+            toPortfolioId,
+            date,
+            at: instantOf(date, time),
+            all: transferAll,
+            amount: transferAll || value === null ? undefined : value,
+            currencyId,
+            notes: notes.trim() || null,
+          })
+        : value !== null &&
+          (await createCashTransaction(portfolio.id, {
+            kind,
+            date,
+            at: instantOf(date, time),
+            amount: value,
+            currencyId,
+            bankAccountId: bankAccountId || null,
+            notes: notes.trim() || null,
+          }));
     if (saved) {
       // O resumo, se estiver aberto, volta a pedir os números
       window.dispatchEvent(new Event(PORTFOLIO_CHANGED_EVENT));
@@ -295,7 +318,7 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
         <div className="Popover_Body Single_Column">
           <div className="Form_Field">
             <div className="Tabs">
-              {CASH_TRANSACTION_KINDS.map((option) => (
+              {CASH_TABS.map((option) => (
                 <button key={option} type="button" className={kind === option ? 'Active' : ''} aria-pressed={kind === option} onClick={() => setKind(option)}>
                   {t(`portfolio.kind_${option}`)}
                 </button>
@@ -303,11 +326,37 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
             </div>
             <span className="Field_Hint">{t(`portfolio.kindHint_${kind}`)}</span>
           </div>
-          <div className="Portfolio_Pair">
+          {transfer && (
             <div className="Form_Field">
-              <label htmlFor="portfolio-amount">{t('portfolio.amount')} *</label>
-              <Global_Input id="portfolio-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <label htmlFor="portfolio-transfer-to">{t('portfolio.transferTo')} *</label>
+              <Global_Dropdown
+                id="portfolio-transfer-to"
+                value={toPortfolioId}
+                onChange={(next) => setToPortfolioId(String(next))}
+                options={[
+                  { value: NONE, label: t('portfolio.transferChoose') },
+                  ...targets.map((item) => ({ value: item.id, label: item.name })),
+                ]}
+              />
+              {targets.length === 0 && <span className="Field_Hint">{t('portfolio.transferNoTarget')}</span>}
             </div>
+          )}
+          {transfer && (
+            <div className="Form_Field">
+              <label className="Savings_Check">
+                <input type="checkbox" checked={transferAll} onChange={(e) => setTransferAll(e.target.checked)} />
+                <span>{t('portfolio.transferAll')}</span>
+              </label>
+              <span className="Field_Hint">{t('portfolio.transferAllHint')}</span>
+            </div>
+          )}
+          <div className="Portfolio_Pair">
+            {!(transfer && transferAll) && (
+              <div className="Form_Field">
+                <label htmlFor="portfolio-amount">{t('portfolio.amount')} *</label>
+                <Global_Input id="portfolio-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              </div>
+            )}
             <div className="Form_Field">
               <label htmlFor="portfolio-currency">{t('portfolio.currency')} *</label>
               <Global_Dropdown
@@ -330,18 +379,20 @@ const Portfolio_Transaction_Popover = ({ onClose, initialPortfolioId }: Portfoli
             </div>
             <span className="Field_Hint">{t('portfolio.timeHint')}</span>
           </div>
-          <div className="Form_Field">
-            <label htmlFor="portfolio-account">{t('portfolio.account')}</label>
-            <Global_Dropdown
-              id="portfolio-account"
-              value={bankAccountId}
-              onChange={(next) => setBankAccountId(String(next))}
-              options={[
-                { value: NONE, label: t('portfolio.noAccount') },
-                ...accounts.map((account) => ({ value: account.id, label: account.name })),
-              ]}
-            />
-          </div>
+          {!transfer && (
+            <div className="Form_Field">
+              <label htmlFor="portfolio-account">{t('portfolio.account')}</label>
+              <Global_Dropdown
+                id="portfolio-account"
+                value={bankAccountId}
+                onChange={(next) => setBankAccountId(String(next))}
+                options={[
+                  { value: NONE, label: t('portfolio.noAccount') },
+                  ...accounts.map((account) => ({ value: account.id, label: account.name })),
+                ]}
+              />
+            </div>
+          )}
           <div className="Form_Field">
             <label htmlFor="portfolio-notes">{t('portfolio.notes')}</label>
             <Global_Input id="portfolio-notes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} />

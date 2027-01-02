@@ -19,6 +19,7 @@ import { PersonalPortfolioService } from './personal-portfolio.service';
 import {
   ConnectBrokerDto,
   CreateCashTransactionDto,
+  CreateCashTransferDto,
   CreatePortfolioDto,
   CreatePositionTransactionDto,
   MarketPriceQueryDto,
@@ -253,6 +254,16 @@ export class PersonalPortfolioController {
       portfolioId,
       dto,
     );
+  }
+
+  // Dinheiro de um portefólio manual para outro (um valor ou tudo), na mesma moeda
+  @Post(':portfolioId/transactions/transfer')
+  createCashTransfer(
+    @Req() req: AuthRequest,
+    @Param('portfolioId', ParseUUIDPipe) portfolioId: string,
+    @Body() dto: CreateCashTransferDto,
+  ) {
+    return this.portfolioService.createCashTransfer(req.user.id, portfolioId, dto);
   }
 
   // Corrigir uma transação de dinheiro de um portefólio manual (as da conta poupança também)

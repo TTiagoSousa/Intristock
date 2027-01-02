@@ -340,6 +340,42 @@ export class CreateCashTransactionDto {
   notes?: string | null;
 }
 
+/**
+ * Dinheiro de um portefólio manual para outro, na mesma moeda: um valor ou tudo o que há nesse dia (`all`). Fica em
+ * duas linhas ligadas (`transfer_out` e `transfer_in`, o mesmo `groupId`), que se apagam juntas.
+ */
+export class CreateCashTransferDto {
+  @IsUUID()
+  toPortfolioId: string;
+
+  @IsDateString()
+  date: string;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsDateString()
+  at?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  all?: boolean;
+
+  @ValidateIf((dto: CreateCashTransferDto) => !dto.all)
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  amount?: number;
+
+  @IsUUID()
+  currencyId: string;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(500)
+  notes?: string | null;
+}
+
 /** Para que portefólio vai um ativo ou o dinheiro de uma moeda de uma ligação (nulo = o da corretora). */
 export class SaveBrokerAllocationDto {
   @IsOptional()

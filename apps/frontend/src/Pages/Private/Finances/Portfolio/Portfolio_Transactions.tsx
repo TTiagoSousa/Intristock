@@ -22,6 +22,7 @@ import '../Earnings/Earnings.scss';
 import './Portfolio.scss';
 import { activateOnKey } from '../../../../utils/rowKeyboard';
 import { timeOf } from './transactionTime';
+import { kindLabelKey } from './transactionKind';
 
 const PAGE_SIZE = 20;
 const FILTER_KEYS = Object.keys(EMPTY_TRANSACTION_FILTERS) as (keyof Portfolio_Transaction_Filters)[];
@@ -234,7 +235,7 @@ const Portfolio_Transactions = () => {
                         </td>
                         <Transaction_Asset tx={tx} />
                         <td>
-                          {t(`portfolio.kind_${tx.kind}`)}
+                          {t(kindLabelKey(tx))}
                           <Savings_Badge tx={tx} />
                         </td>
                         <td className="Portfolio_Muted">

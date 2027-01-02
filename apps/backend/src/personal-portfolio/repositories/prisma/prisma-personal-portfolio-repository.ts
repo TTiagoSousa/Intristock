@@ -735,6 +735,7 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
         date: true,
         amount: true,
         groupId: true,
+        externalType: true,
         connectionId: true,
         createdAt: true,
         portfolio: { select: { source: true } },
@@ -776,6 +777,24 @@ export class PrismaPersonalPortfolioRepository implements PersonalPortfolioRepos
     return this.prisma.personalPortfolioTransaction.findMany({
       where: { assetId, portfolio: { userId } },
       select: { id: true, portfolioId: true, kind: true, date: true, amount: true, groupId: true, createdAt: true, connectionId: true },
+    });
+  }
+
+  /** As somas por tipo do dinheiro de uma moeda num portefólio até um dia (inclusive), para o saldo nesse dia. */
+  async sumCashByKind(portfolioId: string, currencyId: string, upTo: Date) {
+    const rows = await this.prisma.personalPortfolioTransaction.groupBy({
+      by: ['kind'],
+      where: { portfolioId, currencyId, date: { lte: upTo } },
+      _sum: { amount: true },
+    });
+    return rows.map((row) => ({ kind: row.kind, amount: Number(row._sum.amount ?? 0) }));
+  }
+
+  /** As duas linhas de uma transferência de dinheiro entre portefólios (o mesmo `groupId`). */
+  async findTransferLegs(groupId: string) {
+    return this.prisma.personalPortfolioTransaction.findMany({
+      where: { groupId, externalType: 'cash_transfer' },
+      select: { id: true, portfolioId: true, kind: true },
     });
   }
 

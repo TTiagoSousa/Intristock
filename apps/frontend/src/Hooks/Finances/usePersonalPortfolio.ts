@@ -205,6 +205,17 @@ export interface Cash_Transaction_Body {
   notes: string | null;
 }
 
+/** Dinheiro de um portefólio manual para outro, na mesma moeda: um valor ou tudo o que há nesse dia. */
+export interface Cash_Transfer_Body {
+  toPortfolioId: string;
+  date: string;
+  at?: string | null;
+  all: boolean;
+  amount?: number;
+  currencyId: string;
+  notes: string | null;
+}
+
 /** Os portefólios da pessoa e as contas dela, para o popover de adicionar uma transação. */
 export const usePortfolioTransaction = () => {
   const [portfolios, setPortfolios] = useState<Personal_Portfolio[]>([]);
@@ -260,6 +271,20 @@ export const usePortfolioTransaction = () => {
     }
   }, []);
 
+  const createCashTransfer = useCallback(async (portfolioId: string, body: Cash_Transfer_Body) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await http.post(End_Points.Personal_Portfolio_Transfer_Endpoint(portfolioId), body);
+      return true;
+    } catch (err) {
+      setError(getErrorMessage(err));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
   const createPositionTransaction = useCallback(async (portfolioId: string, body: Position_Transaction_Body) => {
     setSaving(true);
     setError(null);
@@ -283,6 +308,7 @@ export const usePortfolioTransaction = () => {
     setError,
     createPortfolio,
     createCashTransaction,
+    createCashTransfer,
     createPositionTransaction,
   };
 };
